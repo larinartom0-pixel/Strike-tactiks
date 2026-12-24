@@ -227,3 +227,80 @@ html, body {
     opacity: 0;
   }
 }
+
+/* First-launch tutorial prompt dialog */
+#st-tutorial-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 8, 14, 0.78);
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.st-tut-card {
+  width: min(440px, 92vw);
+  background: linear-gradient(180deg, rgba(16, 25, 42, 0.98), rgba(7, 11, 18, 0.99));
+  border: 1px solid rgba(0, 212, 255, 0.55);
+  border-radius: 4px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(0, 212, 255, 0.25);
+  padding: 20px 22px;
+  color: #e6f1ff;
+  box-sizing: border-box;
+}
+
+.st-tut-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #00d4ff;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.st-tut-body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b7c6da;
+  margin-bottom: 18px;
+}
+
+.st-tut-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.st-tut-btn {
+  min-height: 44px !important;
+  min-width: 120px !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 10px 18px !important;
+  margin: 0 !important;
+  border-radius: 3px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.9px !important;
+  text-transform: uppercase !important;
+  background-image: none !important;
+  cursor: pointer !important;
+}
+
+.st-tut-btn-primary {
+  background: linear-gradient(180deg, #ffb444, #d97e12) !important;
+  border: 1px solid #ffd28a !important;
+  color: #0a1019 !important;
+  text-shadow: none !important;
+}
+
+.st-tut-btn-secondary {
+  background: rgba(18, 28, 46, 0.9) !important;
+  border: 1px solid rgba(0, 212, 255, 0.45) !important;
+  color: #e6f1ff !important;
+  text-shadow: none !important;
+}

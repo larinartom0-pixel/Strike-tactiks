@@ -24,17 +24,15 @@
 
   window.__STLog = emitLog;
 
-  // Ensure the lobby main menu opens on first Android launch instead of auto-jumping
-  // into the desktop mouse tutorial (st16.js skips rendering #games_list when Show Tutorial is true).
+  // Always keep Show Tutorial false at page load so the main menu opens cleanly;
+  // the original tutorial is offered once when the user first taps New Game.
   try {
-    var initFlag = 'st_android_lobby_v1';
-    if (!localStorage.getItem(initFlag)) {
-      var rawSettings = localStorage.getItem('st_player_settings');
-      var parsedSettings = rawSettings ? JSON.parse(rawSettings) : {};
+    var rawSettings = localStorage.getItem('st_player_settings');
+    var parsedSettings = rawSettings ? JSON.parse(rawSettings) : {};
+    if (parsedSettings['Show Tutorial'] !== false) {
       parsedSettings['Show Tutorial'] = false;
       localStorage.setItem('st_player_settings', JSON.stringify(parsedSettings));
-      localStorage.setItem(initFlag, '1');
-      emitLog('INFO', 'Initialized st_player_settings (Show Tutorial = false)');
+      emitLog('INFO', 'Set st_player_settings Show Tutorial = false for lobby boot');
     }
   } catch (e) {
     emitLog('WARN', 'localStorage init skipped: ' + (e && e.message ? e.message : e));
@@ -358,7 +356,81 @@
     }
   };
 
+  var TUTORIAL_PROMPT_KEY = 'st_android_tutorial_prompted';
+  var bypassNewGamePrompt = false;
+
+  function showTutorialPrompt(triggerBtn) {
+    if (document.getElementById('st-tutorial-prompt')) return;
+
+    var overlay = document.createElement('div');
+    overlay.id = 'st-tutorial-prompt';
+    overlay.innerHTML =
+      '<div class="st-tut-card">' +
+      '<div class="st-tut-title">PLAY TUTORIAL?</div>' +
+      '<div class="st-tut-body">This is your first game. Would you like to launch the built-in Strike Tactics tutorial first to learn building, harvesting, and unit production?</div>' +
+      '<div class="st-tut-actions">' +
+      '<button type="button" id="st-tut-skip" class="st-tut-btn st-tut-btn-secondary">NEW GAME</button>' +
+      '<button type="button" id="st-tut-start" class="st-tut-btn st-tut-btn-primary">START TUTORIAL</button>' +
+      '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    function markPrompted() {
+      try { localStorage.setItem(TUTORIAL_PROMPT_KEY, '1'); } catch (e) {}
+    }
+
+    function closePrompt() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
+
+    document.getElementById('st-tut-start').addEventListener('click', function () {
+      markPrompted();
+      closePrompt();
+      if (window.STEngine && typeof window.STEngine.startTutorial === 'function') {
+        var ok = window.STEngine.startTutorial();
+        emitLog(ok ? 'INFO' : 'ERR', 'Tutorial prompt -> startTutorial() = ' + ok);
+      } else {
+        emitLog('ERR', 'Tutorial prompt: STEngine.startTutorial unavailable');
+      }
+    });
+
+    document.getElementById('st-tut-skip').addEventListener('click', function () {
+      markPrompted();
+      closePrompt();
+      emitLog('INFO', 'Tutorial prompt -> skipped to New Game');
+      bypassNewGamePrompt = true;
+      try {
+        if (triggerBtn && typeof triggerBtn.click === 'function') {
+          triggerBtn.click();
+        }
+      } finally {
+        bypassNewGamePrompt = false;
+      }
+    });
+  }
+
+  function bindNewGameTutorialPrompt() {
+    if (window.__stNewGameHooked) return;
+    window.__stNewGameHooked = true;
+    document.addEventListener('click', function (e) {
+      if (bypassNewGamePrompt) return;
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      var btn = target.closest('#new_game');
+      if (!btn) return;
+      var prompted = false;
+      try { prompted = !!localStorage.getItem(TUTORIAL_PROMPT_KEY); } catch (err) {}
+      if (prompted) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      emitLog('INFO', 'First New Game tap -> showing tutorial prompt');
+      showTutorialPrompt(btn);
+    }, true);
+  }
+
   emitLog('INFO', 'Strike Tactics Android bridge initialized');
+  bindNewGameTutorialPrompt();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       bindGameTouch();

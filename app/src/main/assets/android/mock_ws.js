@@ -144,6 +144,7 @@
         var mapSettingsJson = params[1];
         var html = params[2];
         var pn = params[4] || playerName;
+        var isTutorial = params[5] === true;
 
         var mapSettings = {};
         try { mapSettings = JSON.parse(mapSettingsJson); } catch (e) {}
@@ -157,18 +158,18 @@
           gameType: 'Standard',
           url: urlObj.url || '',
           waiting: false,
-          ranked: true,
+          ranked: !isTutorial,
           ready: false,
-          isTutorial: false,
+          isTutorial: isTutorial,
           mapSettings: mapSettings,
           mapName: mapSettings.name || '',
           mapTrueName: mapSettings.trueName || '',
-          maxPlayers: 4,
+          maxPlayers: isTutorial ? 2 : 4,
           authority: pn
         };
         rooms[newIdx].players[pn] = {
           isAI: false,
-          ready: false,
+          ready: isTutorial,
           resources: { ore: 100, carbon: 200, energy: 200 },
           dm: 1,
           dr: 1,
@@ -178,11 +179,27 @@
           player: 1,
           team: 1
         };
+        if (isTutorial) {
+          var aiKey = 'ai_tutorial';
+          rooms[newIdx].players[aiKey] = {
+            isAI: true,
+            ready: true,
+            difficulty: 'easy',
+            auth: pn,
+            dm: 1,
+            dr: 1,
+            playerKey: aiKey,
+            id: pn,
+            playerName: 'Computer',
+            player: 2,
+            team: 2
+          };
+        }
         info.currentRoom = newIdx;
 
         deliver(sock, 'game_info', [html || '']);
         broadcast('game_rooms', [JSON.stringify(rooms)]);
-        notifyAndroid('lobby', 'room_created');
+        notifyAndroid('lobby', isTutorial ? 'tutorial_room_created' : 'room_created');
         break;
       }
 

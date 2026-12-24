@@ -223,5 +223,23 @@ window.STEngine = {
       if (window.__STLog) window.__STLog("ERR", "cancelOrDeselect: " + e.message);
       return "error";
     }
+  },
+  startTutorial: function() {
+    try {
+      if (typeof playerSettings === "undefined" || typeof Vx !== "function") {
+        if (window.__STLog) window.__STLog("ERR", "startTutorial: engine lobby not ready");
+        return false;
+      }
+      playerSettings["Show Tutorial"] = true;
+      try {
+        localStorage.setItem("st_player_settings", JSON.stringify(playerSettings));
+      } catch (se) {}
+      if (window.__STLog) window.__STLog("INFO", "Launching original Strike Tactics tutorial");
+      Vx();
+      return true;
+    } catch (e) {
+      if (window.__STLog) window.__STLog("ERR", "startTutorial: " + e.message);
+      return false;
+    }
   }
 };
