@@ -1,0 +1,2820 @@
+{"frames": {
+
+"Blaze4_0020.png":
+{
+	"frame": {"x":494,"y":1,"w":331,"h":472},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":99,"y":40,"w":331,"h":472},
+	"sourceSize": {"w":512,"h":512}
+},
+"RUBBLE_01/fly/RUBBLE1_02.png":
+{
+	"frame": {"x":1332,"y":1085,"w":22,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":21,"w":22,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_03.png":
+{
+	"frame": {"x":1958,"y":1070,"w":24,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":20,"w":24,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_04.png":
+{
+	"frame": {"x":2351,"y":1011,"w":25,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":19,"w":25,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_05.png":
+{
+	"frame": {"x":1551,"y":1080,"w":26,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":18,"w":26,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_06.png":
+{
+	"frame": {"x":2011,"y":1106,"w":26,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":19,"w":26,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_07.png":
+{
+	"frame": {"x":2344,"y":1076,"w":27,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":20,"w":27,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_08.png":
+{
+	"frame": {"x":1654,"y":1,"w":29,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":21,"w":29,"h":25},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_09.png":
+{
+	"frame": {"x":1692,"y":1120,"w":29,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":20,"w":29,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_10.png":
+{
+	"frame": {"x":2373,"y":1076,"w":27,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":19,"w":27,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_11.png":
+{
+	"frame": {"x":2362,"y":1047,"w":28,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":20,"w":28,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_12.png":
+{
+	"frame": {"x":2362,"y":1047,"w":28,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":20,"w":28,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_13.png":
+{
+	"frame": {"x":1838,"y":1121,"w":29,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":22,"w":29,"h":25},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_14.png":
+{
+	"frame": {"x":2392,"y":1047,"w":28,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":21,"w":28,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_15.png":
+{
+	"frame": {"x":1966,"y":1031,"w":25,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":19,"w":25,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_16.png":
+{
+	"frame": {"x":2039,"y":1105,"w":25,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":17,"w":25,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_17.png":
+{
+	"frame": {"x":4049,"y":691,"w":26,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":16,"w":26,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_18.png":
+{
+	"frame": {"x":1954,"y":1099,"w":27,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":16,"w":27,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_19.png":
+{
+	"frame": {"x":1983,"y":1099,"w":26,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":16,"w":26,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_20.png":
+{
+	"frame": {"x":1898,"y":1097,"w":24,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":24,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_21.png":
+{
+	"frame": {"x":2261,"y":1103,"w":22,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":18,"w":22,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_22.png":
+{
+	"frame": {"x":2147,"y":1040,"w":23,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":20,"w":23,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_23.png":
+{
+	"frame": {"x":2147,"y":1040,"w":23,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":20,"w":23,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_24.png":
+{
+	"frame": {"x":2456,"y":1112,"w":24,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":21,"w":24,"h":25},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_25.png":
+{
+	"frame": {"x":1984,"y":1069,"w":25,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":20,"w":25,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_26.png":
+{
+	"frame": {"x":2372,"y":1105,"w":26,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":19,"w":26,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_27.png":
+{
+	"frame": {"x":2314,"y":1105,"w":27,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":19,"w":27,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_28.png":
+{
+	"frame": {"x":2422,"y":1047,"w":28,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":20,"w":28,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_29.png":
+{
+	"frame": {"x":1836,"y":1097,"w":28,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":22,"w":28,"h":22},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_30.png":
+{
+	"frame": {"x":1781,"y":1122,"w":27,"h":24},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":21,"w":27,"h":24},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_31.png":
+{
+	"frame": {"x":1723,"y":1120,"w":27,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":20,"w":27,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_32.png":
+{
+	"frame": {"x":2402,"y":1076,"w":27,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":20,"w":27,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_33.png":
+{
+	"frame": {"x":1752,"y":1120,"w":27,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":22,"w":27,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_34.png":
+{
+	"frame": {"x":1752,"y":1120,"w":27,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":22,"w":27,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_35.png":
+{
+	"frame": {"x":2172,"y":1039,"w":25,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":22,"w":25,"h":25},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_36.png":
+{
+	"frame": {"x":2047,"y":1031,"w":25,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":20,"w":25,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_37.png":
+{
+	"frame": {"x":2400,"y":1105,"w":26,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":18,"w":26,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_38.png":
+{
+	"frame": {"x":2428,"y":1105,"w":26,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":17,"w":26,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_39.png":
+{
+	"frame": {"x":2066,"y":1105,"w":26,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":16,"w":26,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_40.png":
+{
+	"frame": {"x":2456,"y":1079,"w":24,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":24,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_41.png":
+{
+	"frame": {"x":2180,"y":1104,"w":22,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":22,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_42.png":
+{
+	"frame": {"x":2202,"y":1069,"w":23,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":23,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_01/fly/RUBBLE1_43.png":
+{
+	"frame": {"x":2074,"y":1031,"w":24,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":19,"w":24,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_02.png":
+{
+	"frame": {"x":2411,"y":983,"w":28,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":15,"w":28,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_03.png":
+{
+	"frame": {"x":1444,"y":1113,"w":28,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":15,"w":28,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_04.png":
+{
+	"frame": {"x":2977,"y":1066,"w":25,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":15,"w":25,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_05.png":
+{
+	"frame": {"x":2094,"y":1069,"w":25,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":17,"w":25,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_06.png":
+{
+	"frame": {"x":1993,"y":1031,"w":25,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":20,"w":25,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_07.png":
+{
+	"frame": {"x":2343,"y":1105,"w":27,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":19,"w":27,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_08.png":
+{
+	"frame": {"x":2472,"y":1015,"w":28,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":17,"w":28,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_09.png":
+{
+	"frame": {"x":1504,"y":1113,"w":27,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":16,"w":27,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_10.png":
+{
+	"frame": {"x":1533,"y":1113,"w":27,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":17,"w":27,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_11.png":
+{
+	"frame": {"x":2285,"y":1103,"w":27,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":19,"w":27,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_12.png":
+{
+	"frame": {"x":2285,"y":1103,"w":27,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":19,"w":27,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_13.png":
+{
+	"frame": {"x":2502,"y":1015,"w":28,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":18,"w":28,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_14.png":
+{
+	"frame": {"x":2332,"y":1043,"w":28,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":16,"w":28,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_15.png":
+{
+	"frame": {"x":2452,"y":1047,"w":28,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":28,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_16.png":
+{
+	"frame": {"x":2472,"y":983,"w":29,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":29,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_17.png":
+{
+	"frame": {"x":2410,"y":1017,"w":29,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":20,"w":29,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_18.png":
+{
+	"frame": {"x":2503,"y":983,"w":29,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":18,"w":29,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_19.png":
+{
+	"frame": {"x":1562,"y":1113,"w":27,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":15,"w":27,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_20.png":
+{
+	"frame": {"x":1869,"y":1097,"w":27,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":14,"w":27,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_21.png":
+{
+	"frame": {"x":1591,"y":1105,"w":27,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":14,"w":27,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_22.png":
+{
+	"frame": {"x":1474,"y":1113,"w":28,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":15,"w":28,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_23.png":
+{
+	"frame": {"x":1474,"y":1113,"w":28,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":15,"w":28,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_24.png":
+{
+	"frame": {"x":2094,"y":1104,"w":27,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":15,"w":27,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_25.png":
+{
+	"frame": {"x":3034,"y":1064,"w":26,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":15,"w":26,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_26.png":
+{
+	"frame": {"x":3034,"y":1101,"w":25,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":17,"w":25,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_27.png":
+{
+	"frame": {"x":2121,"y":1069,"w":25,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":19,"w":25,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_28.png":
+{
+	"frame": {"x":2482,"y":1083,"w":26,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":19,"w":26,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_29.png":
+{
+	"frame": {"x":2510,"y":1083,"w":26,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":17,"w":26,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_30.png":
+{
+	"frame": {"x":2123,"y":1104,"w":26,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":16,"w":26,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_31.png":
+{
+	"frame": {"x":2512,"y":1047,"w":27,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":17,"w":27,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_32.png":
+{
+	"frame": {"x":2204,"y":1103,"w":26,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":19,"w":26,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_33.png":
+{
+	"frame": {"x":2148,"y":1069,"w":26,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":17,"w":26,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_34.png":
+{
+	"frame": {"x":2148,"y":1069,"w":26,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":17,"w":26,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_35.png":
+{
+	"frame": {"x":2256,"y":1069,"w":26,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":15,"w":26,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_36.png":
+{
+	"frame": {"x":2038,"y":1069,"w":26,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":14,"w":26,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_37.png":
+{
+	"frame": {"x":2227,"y":1069,"w":27,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":27,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_38.png":
+{
+	"frame": {"x":2284,"y":1073,"w":28,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":19,"w":28,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_39.png":
+{
+	"frame": {"x":2441,"y":1016,"w":29,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":18,"w":29,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_40.png":
+{
+	"frame": {"x":2151,"y":1104,"w":27,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":15,"w":27,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_41.png":
+{
+	"frame": {"x":2917,"y":1067,"w":26,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":14,"w":26,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_42.png":
+{
+	"frame": {"x":2918,"y":1105,"w":26,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":14,"w":26,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_02/fly/RUBBLE02_43.png":
+{
+	"frame": {"x":2066,"y":1069,"w":26,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":15,"w":26,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_02.png":
+{
+	"frame": {"x":3997,"y":925,"w":33,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":13,"w":33,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_03.png":
+{
+	"frame": {"x":3959,"y":925,"w":36,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":11,"w":36,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_04.png":
+{
+	"frame": {"x":2885,"y":1028,"w":36,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":11,"w":36,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_05.png":
+{
+	"frame": {"x":2826,"y":760,"w":32,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":13,"w":32,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_06.png":
+{
+	"frame": {"x":783,"y":589,"w":31,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":15,"w":31,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_07.png":
+{
+	"frame": {"x":2826,"y":939,"w":31,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":31,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_08.png":
+{
+	"frame": {"x":1684,"y":811,"w":34,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":20,"w":34,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_09.png":
+{
+	"frame": {"x":1254,"y":1085,"w":37,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":23,"w":37,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_10.png":
+{
+	"frame": {"x":3035,"y":1038,"w":37,"h":21},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":25,"w":37,"h":21},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_11.png":
+{
+	"frame": {"x":1774,"y":1065,"w":37,"h":21},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":25,"w":37,"h":21},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_12.png":
+{
+	"frame": {"x":1813,"y":1065,"w":37,"h":21},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":25,"w":37,"h":21},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_13.png":
+{
+	"frame": {"x":2239,"y":1010,"w":36,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":24,"w":36,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_14.png":
+{
+	"frame": {"x":2826,"y":873,"w":32,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":21,"w":32,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_15.png":
+{
+	"frame": {"x":3004,"y":1064,"w":28,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":18,"w":28,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_16.png":
+{
+	"frame": {"x":1121,"y":1109,"w":28,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":16,"w":28,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_17.png":
+{
+	"frame": {"x":4010,"y":624,"w":29,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":15,"w":29,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_18.png":
+{
+	"frame": {"x":4010,"y":662,"w":30,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":17,"w":30,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_19.png":
+{
+	"frame": {"x":4040,"y":862,"w":35,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":20,"w":35,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_20.png":
+{
+	"frame": {"x":1293,"y":1085,"w":37,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":24,"w":37,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_21.png":
+{
+	"frame": {"x":2932,"y":1004,"w":37,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":22,"w":37,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_22.png":
+{
+	"frame": {"x":1646,"y":746,"w":35,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":20,"w":35,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_23.png":
+{
+	"frame": {"x":2277,"y":1010,"w":36,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":20,"w":36,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_24.png":
+{
+	"frame": {"x":1924,"y":1070,"w":32,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":17,"w":32,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_25.png":
+{
+	"frame": {"x":2232,"y":1103,"w":27,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":17,"w":27,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_26.png":
+{
+	"frame": {"x":2122,"y":1034,"w":23,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":18,"w":23,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_27.png":
+{
+	"frame": {"x":2176,"y":1069,"w":24,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":27,"y":19,"w":24,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_28.png":
+{
+	"frame": {"x":2976,"y":1102,"w":26,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":27,"y":16,"w":26,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_29.png":
+{
+	"frame": {"x":4035,"y":486,"w":28,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":27,"y":13,"w":28,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_30.png":
+{
+	"frame": {"x":1413,"y":1113,"w":29,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":27,"y":13,"w":29,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_31.png":
+{
+	"frame": {"x":2239,"y":1038,"w":29,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":27,"y":14,"w":29,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_32.png":
+{
+	"frame": {"x":2378,"y":1017,"w":30,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":15,"w":30,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_33.png":
+{
+	"frame": {"x":2270,"y":1038,"w":29,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":29,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_34.png":
+{
+	"frame": {"x":2301,"y":1042,"w":29,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":17,"w":29,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_35.png":
+{
+	"frame": {"x":2314,"y":1074,"w":28,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":19,"w":28,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_36.png":
+{
+	"frame": {"x":2441,"y":983,"w":29,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":17,"w":29,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_37.png":
+{
+	"frame": {"x":1924,"y":1099,"w":28,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":16,"w":28,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_38.png":
+{
+	"frame": {"x":2020,"y":1031,"w":25,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":25,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_39.png":
+{
+	"frame": {"x":2482,"y":1115,"w":22,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":26,"y":16,"w":22,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_40.png":
+{
+	"frame": {"x":2585,"y":824,"w":22,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":17,"w":22,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_41.png":
+{
+	"frame": {"x":2011,"y":1069,"w":25,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":18,"w":25,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_42.png":
+{
+	"frame": {"x":2482,"y":1047,"w":28,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":20,"w":28,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_03/fly/RUBBLE03_43.png":
+{
+	"frame": {"x":1249,"y":1113,"w":31,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":21,"w":31,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.1.png":
+{
+	"frame": {"x":2961,"y":1034,"w":34,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":18,"w":34,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.10.png":
+{
+	"frame": {"x":2553,"y":908,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":18,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.11.png":
+{
+	"frame": {"x":1050,"y":1103,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.12.png":
+{
+	"frame": {"x":4035,"y":997,"w":37,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":37,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.13.png":
+{
+	"frame": {"x":1211,"y":1109,"w":36,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":36,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.14.png":
+{
+	"frame": {"x":1646,"y":681,"w":35,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":35,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.15.png":
+{
+	"frame": {"x":2997,"y":1034,"w":36,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":20,"w":36,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.16.png":
+{
+	"frame": {"x":1646,"y":774,"w":35,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":21,"w":35,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.17.png":
+{
+	"frame": {"x":2122,"y":1006,"w":38,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":22,"w":38,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.18.png":
+{
+	"frame": {"x":3038,"y":976,"w":39,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":22,"w":39,"h":26},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.19.png":
+{
+	"frame": {"x":4024,"y":1122,"w":40,"h":24},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":23,"w":40,"h":24},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.2.png":
+{
+	"frame": {"x":4041,"y":592,"w":34,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":17,"w":34,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.20.png":
+{
+	"frame": {"x":4035,"y":973,"w":40,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":23,"w":40,"h":22},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.21.png":
+{
+	"frame": {"x":1924,"y":1047,"w":38,"h":21},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":23,"w":38,"h":21},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.22.png":
+{
+	"frame": {"x":4010,"y":699,"w":37,"h":23},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":22,"w":37,"h":23},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.23.png":
+{
+	"frame": {"x":1614,"y":1,"w":38,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":21,"w":38,"h":25},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.24.png":
+{
+	"frame": {"x":2971,"y":1004,"w":37,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":20,"w":37,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.25.png":
+{
+	"frame": {"x":1731,"y":1071,"w":36,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":20,"w":36,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.26.png":
+{
+	"frame": {"x":1693,"y":1071,"w":36,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":19,"w":36,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.27.png":
+{
+	"frame": {"x":2315,"y":1011,"w":34,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":19,"w":34,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.28.png":
+{
+	"frame": {"x":1852,"y":1065,"w":34,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":18,"w":34,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.29.png":
+{
+	"frame": {"x":4041,"y":625,"w":34,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":17,"w":34,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.3.png":
+{
+	"frame": {"x":4035,"y":1031,"w":37,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":16,"w":37,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.30.png":
+{
+	"frame": {"x":2923,"y":1032,"w":36,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":16,"w":36,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.31.png":
+{
+	"frame": {"x":4024,"y":286,"w":39,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":16,"w":39,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.32.png":
+{
+	"frame": {"x":1600,"y":823,"w":40,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":16,"w":40,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.33.png":
+{
+	"frame": {"x":1642,"y":823,"w":40,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":17,"w":40,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.34.png":
+{
+	"frame": {"x":4024,"y":354,"w":39,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":17,"w":39,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.35.png":
+{
+	"frame": {"x":1356,"y":1080,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":17,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.36.png":
+{
+	"frame": {"x":1888,"y":1065,"w":34,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":34,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.37.png":
+{
+	"frame": {"x":1395,"y":1080,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":18,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.38.png":
+{
+	"frame": {"x":1434,"y":1080,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.39.png":
+{
+	"frame": {"x":2553,"y":790,"w":37,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":37,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.4.png":
+{
+	"frame": {"x":4024,"y":320,"w":39,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":16,"w":39,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.5.png":
+{
+	"frame": {"x":4024,"y":387,"w":40,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":16,"w":40,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.6.png":
+{
+	"frame": {"x":4024,"y":420,"w":40,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":17,"w":40,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.7.png":
+{
+	"frame": {"x":4024,"y":453,"w":39,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":17,"w":39,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.8.png":
+{
+	"frame": {"x":1617,"y":1071,"w":36,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":17,"w":36,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_04/fly/RUBBLE4.9.png":
+{
+	"frame": {"x":1620,"y":1104,"w":34,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":34,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_02.png":
+{
+	"frame": {"x":1720,"y":811,"w":34,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":16,"w":34,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_03.png":
+{
+	"frame": {"x":1282,"y":1113,"w":31,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":16,"w":31,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_04.png":
+{
+	"frame": {"x":1151,"y":1109,"w":28,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":26,"y":15,"w":28,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_05.png":
+{
+	"frame": {"x":2885,"y":1067,"w":30,"h":39},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":14,"w":30,"h":39},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_06.png":
+{
+	"frame": {"x":4044,"y":935,"w":31,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":31,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_07.png":
+{
+	"frame": {"x":4044,"y":935,"w":31,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":31,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_08.png":
+{
+	"frame": {"x":3049,"y":1004,"w":31,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":20,"w":31,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_09.png":
+{
+	"frame": {"x":2201,"y":1010,"w":36,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":23,"w":36,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_10.png":
+{
+	"frame": {"x":2553,"y":941,"w":38,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":21,"w":38,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_11.png":
+{
+	"frame": {"x":1579,"y":1071,"w":36,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":21,"w":36,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_12.png":
+{
+	"frame": {"x":2826,"y":906,"w":32,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":22,"w":32,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_13.png":
+{
+	"frame": {"x":2826,"y":906,"w":32,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":22,"w":32,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_14.png":
+{
+	"frame": {"x":3004,"y":1101,"w":28,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":19,"w":28,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_15.png":
+{
+	"frame": {"x":1089,"y":1109,"w":30,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":17,"w":30,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_16.png":
+{
+	"frame": {"x":2826,"y":799,"w":32,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":18,"w":32,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_17.png":
+{
+	"frame": {"x":1381,"y":1113,"w":30,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":17,"w":30,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_18.png":
+{
+	"frame": {"x":1646,"y":715,"w":35,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":18,"w":35,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_19.png":
+{
+	"frame": {"x":1646,"y":715,"w":35,"h":29},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":18,"w":35,"h":29},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_20.png":
+{
+	"frame": {"x":3010,"y":1004,"w":37,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":20,"w":37,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_21.png":
+{
+	"frame": {"x":1655,"y":1071,"w":36,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":17,"w":36,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_22.png":
+{
+	"frame": {"x":4042,"y":658,"w":33,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":16,"w":33,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_23.png":
+{
+	"frame": {"x":2945,"y":1066,"w":30,"h":34},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":30,"h":34},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_24.png":
+{
+	"frame": {"x":4010,"y":584,"w":28,"h":38},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":14,"w":28,"h":38},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_25.png":
+{
+	"frame": {"x":4010,"y":584,"w":28,"h":38},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":14,"w":28,"h":38},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_26.png":
+{
+	"frame": {"x":2885,"y":1108,"w":31,"h":38},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":14,"w":31,"h":38},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_27.png":
+{
+	"frame": {"x":2826,"y":836,"w":32,"h":35},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":17,"w":32,"h":35},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_28.png":
+{
+	"frame": {"x":1656,"y":1104,"w":34,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":21,"w":34,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_29.png":
+{
+	"frame": {"x":1926,"y":1017,"w":38,"h":28},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":22,"w":38,"h":28},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_30.png":
+{
+	"frame": {"x":1473,"y":1080,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":21,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_31.png":
+{
+	"frame": {"x":1473,"y":1080,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":21,"w":37,"h":31},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_32.png":
+{
+	"frame": {"x":4041,"y":524,"w":34,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":22,"w":34,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_33.png":
+{
+	"frame": {"x":1315,"y":1113,"w":31,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":20,"w":31,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_34.png":
+{
+	"frame": {"x":2946,"y":1102,"w":28,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":23,"y":18,"w":28,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_35.png":
+{
+	"frame": {"x":4044,"y":896,"w":31,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":17,"w":31,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_36.png":
+{
+	"frame": {"x":1348,"y":1113,"w":31,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":18,"w":31,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_37.png":
+{
+	"frame": {"x":1348,"y":1113,"w":31,"h":33},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":18,"w":31,"h":33},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_38.png":
+{
+	"frame": {"x":1769,"y":1088,"w":32,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":20,"y":18,"w":32,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_39.png":
+{
+	"frame": {"x":2162,"y":1010,"w":37,"h":27},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":20,"w":37,"h":27},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_40.png":
+{
+	"frame": {"x":1010,"y":1103,"w":38,"h":30},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":18,"w":38,"h":30},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_41.png":
+{
+	"frame": {"x":4041,"y":558,"w":34,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":16,"w":34,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_42.png":
+{
+	"frame": {"x":1803,"y":1088,"w":31,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":16,"w":31,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_43.png":
+{
+	"frame": {"x":1803,"y":1088,"w":31,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":16,"w":31,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_44.png":
+{
+	"frame": {"x":1181,"y":1109,"w":28,"h":37},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":26,"y":15,"w":28,"h":37},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_45.png":
+{
+	"frame": {"x":2553,"y":824,"w":30,"h":39},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":14,"w":30,"h":39},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_46.png":
+{
+	"frame": {"x":4044,"y":1065,"w":31,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":16,"w":31,"h":36},
+	"sourceSize": {"w":70,"h":70}
+},
+"RUBBLE_05/fly/rubble5_47.png":
+{
+	"frame": {"x":2378,"y":983,"w":31,"h":32},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":20,"w":31,"h":32},
+	"sourceSize": {"w":70,"h":70}
+},
+"bullets.png":
+{
+	"frame": {"x":894,"y":683,"w":24,"h":18},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":24,"h":18},
+	"sourceSize": {"w":24,"h":18}
+},
+"bullets_white.png":
+{
+	"frame": {"x":2425,"y":538,"w":150,"h":13},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":4,"w":150,"h":13},
+	"sourceSize": {"w":155,"h":22}
+},
+"cannonball1.png":
+{
+	"frame": {"x":3678,"y":1140,"w":6,"h":6},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":6,"h":6},
+	"sourceSize": {"w":6,"h":6}
+},
+"castor_fireball3/explode/FireballExplosion3_0000.png":
+{
+	"frame": {"x":2171,"y":794,"w":191,"h":190},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":36,"y":33,"w":191,"h":190},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0002.png":
+{
+	"frame": {"x":1774,"y":811,"w":206,"h":204},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":29,"y":22,"w":206,"h":204},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0004.png":
+{
+	"frame": {"x":2609,"y":760,"w":215,"h":210},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":24,"y":19,"w":215,"h":210},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0006.png":
+{
+	"frame": {"x":3082,"y":503,"w":218,"h":221},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":16,"w":218,"h":221},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0008.png":
+{
+	"frame": {"x":2860,"y":747,"w":220,"h":227},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":15,"w":220,"h":227},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0010.png":
+{
+	"frame": {"x":3799,"y":259,"w":223,"h":233},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":11,"w":223,"h":233},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0012.png":
+{
+	"frame": {"x":2384,"y":553,"w":223,"h":235},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":10,"w":223,"h":235},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0014.png":
+{
+	"frame": {"x":3541,"y":491,"w":228,"h":238},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":9,"w":228,"h":238},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0016.png":
+{
+	"frame": {"x":2627,"y":279,"w":229,"h":245},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":3,"w":229,"h":245},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0018.png":
+{
+	"frame": {"x":1940,"y":304,"w":234,"h":248},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":0,"w":234,"h":248},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0020.png":
+{
+	"frame": {"x":3300,"y":729,"w":223,"h":229},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":17,"y":21,"w":223,"h":229},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0022.png":
+{
+	"frame": {"x":2156,"y":554,"w":226,"h":238},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":13,"w":226,"h":238},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0024.png":
+{
+	"frame": {"x":3082,"y":726,"w":216,"h":232},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":20,"w":216,"h":232},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0026.png":
+{
+	"frame": {"x":2860,"y":510,"w":220,"h":235},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":19,"y":18,"w":220,"h":235},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0028.png":
+{
+	"frame": {"x":1934,"y":559,"w":220,"h":239},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":16,"y":14,"w":220,"h":239},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0030.png":
+{
+	"frame": {"x":715,"y":704,"w":219,"h":241},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":13,"w":219,"h":241},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0032.png":
+{
+	"frame": {"x":2858,"y":265,"w":198,"h":243},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":36,"y":13,"w":198,"h":243},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0034.png":
+{
+	"frame": {"x":2425,"y":290,"w":200,"h":246},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":30,"y":9,"w":200,"h":246},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0036.png":
+{
+	"frame": {"x":3750,"y":731,"w":207,"h":228},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":28,"y":4,"w":207,"h":228},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0038.png":
+{
+	"frame": {"x":936,"y":627,"w":176,"h":180},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":41,"y":41,"w":176,"h":180},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0040.png":
+{
+	"frame": {"x":936,"y":809,"w":175,"h":178},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":38,"y":42,"w":175,"h":178},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0042.png":
+{
+	"frame": {"x":3272,"y":960,"w":173,"h":175},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":37,"y":43,"w":173,"h":175},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0044.png":
+{
+	"frame": {"x":3447,"y":960,"w":171,"h":171},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":39,"y":45,"w":171,"h":171},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0046.png":
+{
+	"frame": {"x":3746,"y":961,"w":168,"h":167},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":41,"y":46,"w":168,"h":167},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0048.png":
+{
+	"frame": {"x":2553,"y":972,"w":164,"h":164},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":44,"y":46,"w":164,"h":164},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0050.png":
+{
+	"frame": {"x":1,"y":986,"w":161,"h":147},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":45,"y":49,"w":161,"h":147},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0052.png":
+{
+	"frame": {"x":164,"y":986,"w":154,"h":136},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":48,"y":51,"w":154,"h":136},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0054.png":
+{
+	"frame": {"x":320,"y":986,"w":145,"h":122},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":51,"y":56,"w":145,"h":122},
+	"sourceSize": {"w":256,"h":256}
+},
+"castor_fireball3/explode/FireballExplosion3_0056.png":
+{
+	"frame": {"x":996,"y":989,"w":112,"h":112},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":56,"y":61,"w":112,"h":112},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_exp3/explode/Exp660000.png":
+{
+	"frame": {"x":3916,"y":961,"w":117,"h":116},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":96,"y":88,"w":117,"h":116},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660004.png":
+{
+	"frame": {"x":2719,"y":976,"w":164,"h":169},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":67,"y":54,"w":164,"h":169},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660008.png":
+{
+	"frame": {"x":481,"y":948,"w":189,"h":198},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":52,"y":40,"w":189,"h":198},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660012.png":
+{
+	"frame": {"x":1353,"y":857,"w":213,"h":221},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":39,"y":29,"w":213,"h":221},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660016.png":
+{
+	"frame": {"x":481,"y":704,"w":232,"h":242},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":29,"y":20,"w":232,"h":242},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660020.png":
+{
+	"frame": {"x":2796,"y":1,"w":251,"h":262},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":12,"w":251,"h":262},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660024.png":
+{
+	"frame": {"x":2530,"y":1,"w":264,"h":276},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":8,"w":264,"h":276},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660028.png":
+{
+	"frame": {"x":2252,"y":1,"w":276,"h":287},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":3,"y":6,"w":276,"h":287},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660032.png":
+{
+	"frame": {"x":1115,"y":331,"w":282,"h":299},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":6,"w":282,"h":299},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660036.png":
+{
+	"frame": {"x":827,"y":330,"w":286,"h":295},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":8,"w":286,"h":295},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660040.png":
+{
+	"frame": {"x":827,"y":28,"w":290,"h":300},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":7,"w":290,"h":300},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660044.png":
+{
+	"frame": {"x":1969,"y":1,"w":281,"h":300},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":7,"w":281,"h":300},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660048.png":
+{
+	"frame": {"x":1403,"y":28,"w":281,"h":301},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":6,"w":281,"h":301},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660052.png":
+{
+	"frame": {"x":1686,"y":1,"w":281,"h":301},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":6,"w":281,"h":301},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660056.png":
+{
+	"frame": {"x":1119,"y":28,"w":282,"h":301},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":6,"w":282,"h":301},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_exp3/explode/Exp660060.png":
+{
+	"frame": {"x":1399,"y":331,"w":282,"h":302},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":5,"w":282,"h":302},
+	"sourceSize": {"w":307,"h":307}
+},
+"cloud_original/explode/cloud_explosion_original_00.png":
+{
+	"frame": {"x":3620,"y":1085,"w":56,"h":61},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":101,"y":97,"w":56,"h":61},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_02.png":
+{
+	"frame": {"x":3959,"y":724,"w":110,"h":110},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":73,"y":73,"w":110,"h":110},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_04.png":
+{
+	"frame": {"x":2364,"y":794,"w":187,"h":187},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":34,"y":34,"w":187,"h":187},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_06.png":
+{
+	"frame": {"x":2627,"y":526,"w":231,"h":232},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":13,"y":12,"w":231,"h":232},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_08.png":
+{
+	"frame": {"x":1683,"y":559,"w":249,"h":250},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":4,"y":3,"w":249,"h":250},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_10.png":
+{
+	"frame": {"x":3821,"y":1,"w":254,"h":255},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":2,"y":0,"w":254,"h":255},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_12.png":
+{
+	"frame": {"x":3307,"y":1,"w":255,"h":256},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":1,"y":0,"w":255,"h":256},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_14.png":
+{
+	"frame": {"x":3049,"y":1,"w":256,"h":256},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":256,"h":256},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_16.png":
+{
+	"frame": {"x":3564,"y":1,"w":255,"h":256},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":1,"y":0,"w":255,"h":256},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_18.png":
+{
+	"frame": {"x":1686,"y":304,"w":252,"h":253},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":3,"y":1,"w":252,"h":253},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_20.png":
+{
+	"frame": {"x":2176,"y":303,"w":247,"h":248},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":4,"w":247,"h":248},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_22.png":
+{
+	"frame": {"x":3058,"y":259,"w":242,"h":242},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":7,"y":6,"w":242,"h":242},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_24.png":
+{
+	"frame": {"x":3302,"y":491,"w":237,"h":236},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":9,"w":237,"h":236},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_26.png":
+{
+	"frame": {"x":3771,"y":494,"w":237,"h":228},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":13,"w":237,"h":228},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_28.png":
+{
+	"frame": {"x":1359,"y":635,"w":239,"h":219},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":17,"w":239,"h":219},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_30.png":
+{
+	"frame": {"x":1114,"y":632,"w":243,"h":223},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":13,"y":14,"w":243,"h":223},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_32.png":
+{
+	"frame": {"x":494,"y":475,"w":245,"h":227},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":11,"y":12,"w":245,"h":227},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_34.png":
+{
+	"frame": {"x":3551,"y":259,"w":246,"h":229},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":11,"w":246,"h":229},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_36.png":
+{
+	"frame": {"x":3302,"y":259,"w":247,"h":230},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":9,"y":10,"w":247,"h":230},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_38.png":
+{
+	"frame": {"x":1113,"y":857,"w":238,"h":226},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":9,"w":238,"h":226},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_40.png":
+{
+	"frame": {"x":3525,"y":731,"w":223,"h":225},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":12,"w":223,"h":225},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_42.png":
+{
+	"frame": {"x":1568,"y":856,"w":204,"h":213},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":34,"y":24,"w":204,"h":213},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_44.png":
+{
+	"frame": {"x":1982,"y":800,"w":187,"h":204},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":33,"y":27,"w":187,"h":204},
+	"sourceSize": {"w":256,"h":256}
+},
+"cloud_original/explode/cloud_explosion_original_46.png":
+{
+	"frame": {"x":3082,"y":960,"w":188,"h":178},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":32,"y":41,"w":188,"h":178},
+	"sourceSize": {"w":256,"h":256}
+},
+"cruise1.png":
+{
+	"frame": {"x":1,"y":1135,"w":80,"h":10},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":80,"h":10},
+	"sourceSize": {"w":80,"h":10}
+},
+"cruise_missile/down/cruise_00.png":
+{
+	"frame": {"x":164,"y":1124,"w":150,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":150,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_01.png":
+{
+	"frame": {"x":164,"y":1124,"w":150,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":150,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_02.png":
+{
+	"frame": {"x":316,"y":1124,"w":150,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":150,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_03.png":
+{
+	"frame": {"x":1774,"y":1017,"w":150,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":150,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_04.png":
+{
+	"frame": {"x":1774,"y":1041,"w":148,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":148,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_05.png":
+{
+	"frame": {"x":2171,"y":986,"w":146,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":146,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_06.png":
+{
+	"frame": {"x":1110,"y":1085,"w":142,"h":22},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":29,"w":142,"h":22},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_07.png":
+{
+	"frame": {"x":1982,"y":1006,"w":138,"h":23},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":28,"w":138,"h":23},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_08.png":
+{
+	"frame": {"x":874,"y":1109,"w":134,"h":24},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":28,"w":134,"h":24},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_09.png":
+{
+	"frame": {"x":3916,"y":1079,"w":126,"h":24},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":7,"y":28,"w":126,"h":24},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_10.png":
+{
+	"frame": {"x":3959,"y":836,"w":116,"h":24},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":11,"y":28,"w":116,"h":24},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_11.png":
+{
+	"frame": {"x":3916,"y":1122,"w":106,"h":24},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":28,"w":106,"h":24},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_12.png":
+{
+	"frame": {"x":1428,"y":1,"w":96,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":21,"y":27,"w":96,"h":25},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_13.png":
+{
+	"frame": {"x":1526,"y":1,"w":86,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":25,"y":27,"w":86,"h":25},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_14.png":
+{
+	"frame": {"x":741,"y":534,"w":76,"h":25},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":31,"y":27,"w":76,"h":25},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_15.png":
+{
+	"frame": {"x":3959,"y":897,"w":68,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":35,"y":27,"w":68,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_16.png":
+{
+	"frame": {"x":741,"y":561,"w":62,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":39,"y":27,"w":62,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_17.png":
+{
+	"frame": {"x":2932,"y":976,"w":56,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":43,"y":27,"w":56,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_18.png":
+{
+	"frame": {"x":884,"y":627,"w":50,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":45,"y":27,"w":50,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_19.png":
+{
+	"frame": {"x":1600,"y":711,"w":44,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":49,"y":27,"w":44,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_20.png":
+{
+	"frame": {"x":1600,"y":739,"w":44,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":51,"y":27,"w":44,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_21.png":
+{
+	"frame": {"x":2990,"y":976,"w":46,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":53,"y":27,"w":46,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_22.png":
+{
+	"frame": {"x":874,"y":947,"w":46,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":55,"y":27,"w":46,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_23.png":
+{
+	"frame": {"x":1600,"y":767,"w":44,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":57,"y":27,"w":44,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_24.png":
+{
+	"frame": {"x":4024,"y":258,"w":46,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":57,"y":27,"w":46,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_25.png":
+{
+	"frame": {"x":1600,"y":795,"w":44,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":59,"y":27,"w":44,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_26.png":
+{
+	"frame": {"x":884,"y":655,"w":44,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":59,"y":27,"w":44,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"cruise_missile/down/cruise_27.png":
+{
+	"frame": {"x":884,"y":655,"w":44,"h":26},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":59,"y":27,"w":44,"h":26},
+	"sourceSize": {"w":160,"h":80}
+},
+"energy_ball1.png":
+{
+	"frame": {"x":2506,"y":1115,"w":20,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":4,"y":0,"w":20,"h":31},
+	"sourceSize": {"w":30,"h":39}
+},
+"energy_ball2.png":
+{
+	"frame": {"x":2528,"y":1115,"w":20,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":4,"y":0,"w":20,"h":31},
+	"sourceSize": {"w":30,"h":39}
+},
+"energy_ball3.png":
+{
+	"frame": {"x":2100,"y":1031,"w":20,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":4,"y":0,"w":20,"h":31},
+	"sourceSize": {"w":30,"h":39}
+},
+"flame2.png":
+{
+	"frame": {"x":741,"y":589,"w":40,"h":36},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":0,"w":40,"h":36},
+	"sourceSize": {"w":63,"h":36}
+},
+"flash.png":
+{
+	"frame": {"x":1,"y":1,"w":491,"h":491},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":253,"y":259,"w":491,"h":491},
+	"sourceSize": {"w":1000,"h":1000}
+},
+"laser1.png":
+{
+	"frame": {"x":741,"y":475,"w":79,"h":57},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":79,"h":57},
+	"sourceSize": {"w":79,"h":57}
+},
+"laser1_single.png":
+{
+	"frame": {"x":3959,"y":862,"w":79,"h":33},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":79,"h":33},
+	"sourceSize": {"w":79,"h":33}
+},
+"laser1_sm.png":
+{
+	"frame": {"x":1512,"y":1080,"w":37,"h":31},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":4,"w":37,"h":31},
+	"sourceSize": {"w":40,"h":40}
+},
+"lbeam1.png":
+{
+	"frame": {"x":827,"y":1,"w":599,"h":25},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":599,"h":25},
+	"sourceSize": {"w":599,"h":25}
+},
+"machine1.png":
+{
+	"frame": {"x":1940,"y":554,"w":35,"h":3},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":16,"w":35,"h":3},
+	"sourceSize": {"w":35,"h":35}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_000.png":
+{
+	"frame": {"x":822,"y":475,"w":3,"h":3},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":0,"w":3,"h":3},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0000.png":
+{
+	"frame": {"x":3678,"y":1085,"w":47,"h":53},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":46,"y":24,"w":47,"h":53},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0001.png":
+{
+	"frame": {"x":835,"y":627,"w":47,"h":53},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":46,"y":24,"w":47,"h":53},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0002.png":
+{
+	"frame": {"x":2885,"y":976,"w":45,"h":50},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":47,"y":25,"w":45,"h":50},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0003.png":
+{
+	"frame": {"x":2319,"y":986,"w":38,"h":23},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":46,"y":41,"w":38,"h":23},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0004.png":
+{
+	"frame": {"x":1810,"y":1122,"w":26,"h":23},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":41,"y":41,"w":26,"h":23},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0005.png":
+{
+	"frame": {"x":835,"y":682,"w":27,"h":20},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":43,"y":41,"w":27,"h":20},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0006.png":
+{
+	"frame": {"x":864,"y":683,"w":28,"h":19},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":44,"y":41,"w":28,"h":19},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0007.png":
+{
+	"frame": {"x":1646,"y":802,"w":29,"h":19},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":46,"y":41,"w":29,"h":19},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash2/flash/MuzzleFlashSingleSide8_0008.png":
+{
+	"frame": {"x":822,"y":475,"w":3,"h":3},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":0,"w":3,"h":3},
+	"sourceSize": {"w":102,"h":102}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_000.png":
+{
+	"frame": {"x":822,"y":475,"w":3,"h":3},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":0,"w":3,"h":3},
+	"sourceSize": {"w":45,"h":75}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0000.png":
+{
+	"frame": {"x":741,"y":627,"w":45,"h":75},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":45,"h":75},
+	"sourceSize": {"w":45,"h":75}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0001.png":
+{
+	"frame": {"x":788,"y":627,"w":45,"h":75},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":45,"h":75},
+	"sourceSize": {"w":45,"h":75}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0002.png":
+{
+	"frame": {"x":1600,"y":635,"w":44,"h":74},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":44,"h":74},
+	"sourceSize": {"w":44,"h":74}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0003.png":
+{
+	"frame": {"x":1646,"y":635,"w":35,"h":44},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":35,"h":44},
+	"sourceSize": {"w":35,"h":44}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0004.png":
+{
+	"frame": {"x":4010,"y":494,"w":23,"h":44},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":23,"h":44},
+	"sourceSize": {"w":23,"h":44}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0005.png":
+{
+	"frame": {"x":4010,"y":540,"w":24,"h":42},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":0,"w":24,"h":42},
+	"sourceSize": {"w":24,"h":43}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0006.png":
+{
+	"frame": {"x":2582,"y":865,"w":25,"h":41},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":25,"h":41},
+	"sourceSize": {"w":25,"h":41}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0007.png":
+{
+	"frame": {"x":2553,"y":865,"w":27,"h":41},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":27,"h":41},
+	"sourceSize": {"w":27,"h":41}
+},
+"mflash_drone/flash/MuzzleFlashSingleSide8_0008.png":
+{
+	"frame": {"x":822,"y":475,"w":3,"h":3},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":0,"w":3,"h":3},
+	"sourceSize": {"w":45,"h":75}
+},
+"missile1.png":
+{
+	"frame": {"x":3058,"y":503,"w":20,"h":5},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":20,"h":5},
+	"sourceSize": {"w":20,"h":5}
+},
+"purple_laser1.png":
+{
+	"frame": {"x":3916,"y":1105,"w":120,"h":15},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":120,"h":15},
+	"sourceSize": {"w":120,"h":15}
+},
+"purple_laser2.png":
+{
+	"frame": {"x":1359,"y":632,"w":34,"h":1},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":34,"h":1},
+	"sourceSize": {"w":34,"h":1}
+},
+"scorch1.png":
+{
+	"frame": {"x":672,"y":948,"w":200,"h":195},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":5,"w":200,"h":195},
+	"sourceSize": {"w":200,"h":200}
+},
+"shockwave.png":
+{
+	"frame": {"x":1,"y":494,"w":478,"h":490},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":81,"y":11,"w":478,"h":490},
+	"sourceSize": {"w":640,"h":512}
+},
+"smoke.png":
+{
+	"frame": {"x":3620,"y":958,"w":124,"h":125},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":3,"w":124,"h":125},
+	"sourceSize": {"w":128,"h":128}
+},
+"smoke2.png":
+{
+	"frame": {"x":874,"y":989,"w":120,"h":118},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":0,"y":2,"w":120,"h":118},
+	"sourceSize": {"w":120,"h":120}
+},
+"spark1.png":
+{
+	"frame": {"x":672,"y":1145,"w":9,"h":1},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":9,"h":1},
+	"sourceSize": {"w":9,"h":1}
+}},
+"meta": {
+	"app": "http://www.codeandweb.com/texturepacker",
+	"version": "1.0",
+	"image": "bullets.png",
+	"format": "RGBA8888",
+	"size": {"w":4076,"h":1147},
+	"scale": "1",
+	"smartupdate": "$TexturePacker:SmartUpdate:d450f8f534bae7a045372e5603332d7a:4c1320ac6bf752fbeade70e0f4076c87:878d09cf2bf4ec0dfb23d5bcf7e0eb82$"
+}
+}
