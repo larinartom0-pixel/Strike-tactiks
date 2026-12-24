@@ -55,34 +55,37 @@ class StrikeWebController {
 }
 
 private class AndroidGameBridge(
-    private val onStateChanged: (String) -> Unit,
-    private val onHudStateChanged: (Boolean, Boolean, Int) -> Unit,
-    private val onLog: (String, String) -> Unit
+    private val onStateChangedCallback: (String) -> Unit,
+    private val onHudStateChangedCallback: (Boolean, Boolean, Int) -> Unit,
+    private val onLogCallback: (String, String) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @JavascriptInterface
     fun onGameStateChanged(state: String) {
-        mainHandler.post { onStateChanged(state) }
+        mainHandler.post { onStateChangedCallback(state) }
     }
 
     @JavascriptInterface
     fun onGameEvent(type: String, payload: String) {
         mainHandler.post {
+            if (payload.isNotEmpty()) {
+                onLogCallback("NET", "Event: $type ($payload)")
+            }
             if (type == "playing" || type == "lobby" || type == "loading") {
-                onStateChanged(type)
+                onStateChangedCallback(type)
             }
         }
     }
 
     @JavascriptInterface
     fun onHudStateChanged(hasSelection: Boolean, isPlacing: Boolean, count: Int) {
-        mainHandler.post { onHudStateChanged(hasSelection, isPlacing, count) }
+        mainHandler.post { onHudStateChangedCallback(hasSelection, isPlacing, count) }
     }
 
     @JavascriptInterface
     fun onLog(level: String, message: String) {
-        mainHandler.post { onLog(level, message) }
+        mainHandler.post { onLogCallback(level, message) }
     }
 }
 

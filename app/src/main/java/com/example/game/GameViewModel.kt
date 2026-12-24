@@ -125,9 +125,10 @@ class GameViewModel : ViewModel() {
                 else -> "INFO"
             }
         }
+        val timestamp = synchronized(timeFormat) { timeFormat.format(Date()) }
         val entry = LogEntry(
             id = nextLogId++,
-            timestamp = timeFormat.format(Date()),
+            timestamp = timestamp,
             level = normalized,
             message = message.take(400)
         )

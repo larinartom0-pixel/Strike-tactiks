@@ -169,12 +169,15 @@ object LocalAssetInterceptor {
                 val apiJs = context.assets.open("android/engine_api.js")
                     .bufferedReader(Charsets.UTF_8).use { it.readText() }
 
+                val hnPatched = js.contains(HN_ORIGINAL)
+                val edPatched = js.contains(EDITOR_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, api=true)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

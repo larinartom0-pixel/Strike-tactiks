@@ -24,6 +24,22 @@
 
   window.__STLog = emitLog;
 
+  // Ensure the lobby main menu opens on first Android launch instead of auto-jumping
+  // into the desktop mouse tutorial (st16.js skips rendering #games_list when Show Tutorial is true).
+  try {
+    var initFlag = 'st_android_lobby_v1';
+    if (!localStorage.getItem(initFlag)) {
+      var rawSettings = localStorage.getItem('st_player_settings');
+      var parsedSettings = rawSettings ? JSON.parse(rawSettings) : {};
+      parsedSettings['Show Tutorial'] = false;
+      localStorage.setItem('st_player_settings', JSON.stringify(parsedSettings));
+      localStorage.setItem(initFlag, '1');
+      emitLog('INFO', 'Initialized st_player_settings (Show Tutorial = false)');
+    }
+  } catch (e) {
+    emitLog('WARN', 'localStorage init skipped: ' + (e && e.message ? e.message : e));
+  }
+
   // Hook console.* and uncaught runtime errors for the in-app Logger dialog
   ['log', 'warn', 'error'].forEach(function (method) {
     var orig = console[method];

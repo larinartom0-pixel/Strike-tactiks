@@ -102,6 +102,80 @@ html, body {
   height: auto !important;
 }
 
+/* Mobile landscape layout for main menu lobby dialog */
+.ui-dialog.game_room_browser {
+  width: 96vw !important;
+  max-width: 960px !important;
+  max-height: 94vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+#game_room_browser_dialog_parent.lobby {
+  padding: 6px !important;
+  background: rgba(7, 11, 18, 0.82) !important;
+  border: 1px solid rgba(0, 212, 255, 0.25) !important;
+  border-radius: 4px !important;
+}
+
+#game_room_browser_dialog_parent.lobby .ui-dialog-titlebar {
+  height: 48px !important;
+  background-size: 180px auto !important;
+  background-position: 8px center !important;
+  left: 0 !important;
+  margin-bottom: 4px !important;
+}
+
+#game_room_browser_dialog_parent.lobby #game_room_browser_dialog {
+  width: 71% !important;
+  margin-left: 1% !important;
+  min-height: 180px !important;
+  height: auto !important;
+  max-height: 76vh !important;
+  overflow-y: auto !important;
+}
+
+#game_room_browser_dialog_parent.lobby #lobby_online,
+#game_room_browser_dialog_parent.lobby #logged_in_box {
+  width: 26% !important;
+  margin-right: 1% !important;
+  height: auto !important;
+  max-height: 170px !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+}
+
+#game_room_browser_dialog_parent.lobby #lobby_online_container,
+#game_room_browser_dialog_parent.lobby #logged_in_box_container {
+  padding: 8px 10px !important;
+}
+
+#game_room_browser_dialog_parent.lobby #server_player_list {
+  margin-top: 6px !important;
+  max-height: 72px !important;
+}
+
+#game_room_browser_dialog_parent.lobby #logged_in_box {
+  margin-top: 6px !important;
+}
+
+#unit_a_cont {
+  display: none !important;
+}
+
+#lobby_buttons {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
+}
+
+#lobby_buttons button {
+  margin-bottom: 0 !important;
+  min-height: 40px !important;
+}
+
 /* Two-finger live selection box */
 .st-select-box {
   position: fixed;
