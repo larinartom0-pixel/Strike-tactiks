@@ -12,6 +12,9 @@ object LocalAssetInterceptor {
     const val VIRTUAL_HOST = "striketactics.local"
     const val ENTRY_URL = "https://$VIRTUAL_HOST/play"
 
+    @Volatile
+    private var cachedPatchedSt16: ByteArray? = null
+
     private val mimeTypes = mapOf(
         "html" to "text/html",
         "htm" to "text/html",
@@ -34,6 +37,28 @@ object LocalAssetInterceptor {
         "ttf" to "font/ttf",
         "txt" to "text/plain"
     )
+
+    private val gaScriptRegex = Regex(
+        """<script>\s*window\.dataLayer[\s\S]*?</script>""",
+        RegexOption.IGNORE_CASE
+    )
+    private val socketIoScriptRegex = Regex(
+        """<script[^>]*socket\.io\.js[^>]*></script>""",
+        RegexOption.IGNORE_CASE
+    )
+    private val cloudflareScriptRegex = Regex(
+        """<script>\(function\(\)\{function c\(\)\{[\s\S]*?\}\)\(\);</script>""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private const val HN_ORIGINAL =
+        """if(z.input.activePointer.rightButton.isDown||W!="gameObject"){z.sound.play("cancel",.25);tm();return}if(z.input.activePointer.leftButton.isDown){"""
+    private const val HN_PATCHED =
+        """if(z.input.activePointer.rightButton.isDown||W!="gameObject"){z.sound.play("cancel",.25);tm();return}if(z.input.activePointer.leftButton.isDown&&(!window.__ST_MOBILE_MODE||window.__ST_MOBILE_PLACE_CONFIRM)){"""
+    private const val EDITOR_ORIGINAL =
+        """wi.lastDestination={x:z.input.activePointer.worldX,y:z.input.activePointer.worldY};if(z.input.activePointer.leftButton.isDown){"""
+    private const val EDITOR_PATCHED =
+        """wi.lastDestination={x:z.input.activePointer.worldX,y:z.input.activePointer.worldY};if(z.input.activePointer.leftButton.isDown&&(!window.__ST_MOBILE_MODE||window.__ST_MOBILE_PLACE_CONFIRM)){"""
 
     fun intercept(
         context: Context,
@@ -63,6 +88,14 @@ object LocalAssetInterceptor {
         val assetPath = resolveAssetPath(decodedPath, uri)
             ?: return emptyResponse(404, "Not Found")
 
+        // Dynamically patch entry HTML & st16.js in memory so strike-mock/site stays untouched in Git
+        if (assetPath == "play") {
+            return servePatchedPlay(context, onLog)
+        }
+        if (assetPath == "game_vx/js/cc/st16.js") {
+            return servePatchedSt16(context, onLog)
+        }
+
         return try {
             val stream = context.assets.open(assetPath)
             val mime = guessMimeType(assetPath)
@@ -84,25 +117,107 @@ object LocalAssetInterceptor {
         }
     }
 
+    private fun servePatchedPlay(
+        context: Context,
+        onLog: ((String, String) -> Unit)?
+    ): WebResourceResponse {
+        return try {
+            var html = context.assets.open("play").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val headInject = """
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+                <link rel="stylesheet" href="/android/mobile_patch.css" />
+            """.trimIndent()
+
+            if (!html.contains("mobile_patch.css")) {
+                html = html.replaceFirst("</head>", "$headInject\n</head>")
+            }
+            html = gaScriptRegex.replace(html, "")
+            html = socketIoScriptRegex.replace(html, "")
+            html = cloudflareScriptRegex.replace(html, "")
+            if (!html.contains("mock_ws.js")) {
+                val target = """<script src="/game_vx/js/cc/st16.js"></script>"""
+                val replacement = """
+                    <script src="/android/mock_ws.js"></script>
+                    <script src="/android/touch_bridge.js"></script>
+                    <script src="/game_vx/js/cc/st16.js"></script>
+                """.trimIndent()
+                html = html.replaceFirst(target, replacement)
+            }
+
+            WebResourceResponse(
+                "text/html",
+                "UTF-8",
+                200,
+                "OK",
+                mapOf("Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST"),
+                ByteArrayInputStream(html.toByteArray(Charsets.UTF_8))
+            )
+        } catch (e: IOException) {
+            onLog?.invoke("ERR", "Failed to load play: ${e.message}")
+            emptyResponse(500, "Failed to load play")
+        }
+    }
+
+    private fun servePatchedSt16(
+        context: Context,
+        onLog: ((String, String) -> Unit)?
+    ): WebResourceResponse {
+        val bytes = cachedPatchedSt16 ?: synchronized(this) {
+            cachedPatchedSt16 ?: try {
+                var js = context.assets.open("game_vx/js/cc/st16.js")
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val apiJs = context.assets.open("android/engine_api.js")
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+                js = js.replace(HN_ORIGINAL, HN_PATCHED)
+                js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
+
+                val closingIdx = js.lastIndexOf("})();")
+                if (closingIdx != -1) {
+                    js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
+                } else {
+                    onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
+                    js = js + "\n" + apiJs
+                }
+
+                js.toByteArray(Charsets.UTF_8).also { cachedPatchedSt16 = it }
+            } catch (e: IOException) {
+                onLog?.invoke("ERR", "Failed to patch st16.js: ${e.message}")
+                return emptyResponse(500, "Failed to load engine")
+            }
+        }
+
+        return WebResourceResponse(
+            "application/javascript",
+            "UTF-8",
+            200,
+            "OK",
+            mapOf(
+                "Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST",
+                "Cache-Control" to "no-store"
+            ),
+            ByteArrayInputStream(bytes)
+        )
+    }
+
     private fun resolveAssetPath(decodedPath: String, uri: Uri): String? {
         return when {
             decodedPath.isEmpty() || decodedPath == "play" -> {
                 val page = uri.getQueryParameter("page")
                 if (page.isNullOrEmpty() || page == "0") {
-                    "site/play"
+                    "play"
                 } else {
                     val sanitized = page.filter { it.isDigit() }
-                    if (sanitized.isEmpty()) "site/play" else "site/play_page_$sanitized.html"
+                    if (sanitized.isEmpty()) "play" else "play_page_$sanitized.html"
                 }
             }
-            decodedPath.startsWith("android/") -> decodedPath
-            else -> "site/$decodedPath"
+            else -> decodedPath
         }
     }
 
     private fun guessMimeType(assetPath: String): String {
-        if (assetPath == "site/play" || assetPath.endsWith(".html")) return "text/html"
-        if (assetPath == "site/views/ajax") return "application/json"
+        if (assetPath == "play" || assetPath.endsWith(".html")) return "text/html"
+        if (assetPath == "views/ajax") return "application/json"
         val dot = assetPath.lastIndexOf('.')
         if (dot == -1 || dot == assetPath.length - 1) return "application/octet-stream"
         val ext = assetPath.substring(dot + 1).lowercase(Locale.US)
