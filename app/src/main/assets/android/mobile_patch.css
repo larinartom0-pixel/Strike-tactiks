@@ -1,0 +1,155 @@
+/* Mobile landscape layout & dark sci-fi fallbacks for missing decorative PNGs */
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+  background: #070b12 !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+  touch-action: none !important;
+}
+
+#game, #game canvas {
+  width: 100vw !important;
+  height: 100vh !important;
+  touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Crisp fallbacks for missing decorative background PNGs */
+#unit_info {
+  background-image: linear-gradient(160deg, rgba(12, 18, 28, 0.94), rgba(7, 11, 18, 0.96)) !important;
+  border: 1px solid rgba(0, 212, 255, 0.35) !important;
+  border-radius: 4px 0 0 0 !important;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.55) !important;
+  max-width: 240px !important;
+  max-height: 220px !important;
+  font-size: 11px !important;
+}
+
+#welcome_not_logged_in_parent.ui-dialog {
+  background-image: linear-gradient(180deg, rgba(14, 21, 34, 0.96), rgba(7, 11, 18, 0.98)) !important;
+  border: 1px solid rgba(0, 212, 255, 0.45) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72) !important;
+  max-width: 92vw !important;
+  max-height: 88vh !important;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+}
+
+.cell.tech {
+  background-image: linear-gradient(135deg, rgba(20, 30, 48, 0.92), rgba(10, 15, 24, 0.96)) !important;
+  border: 1px solid rgba(0, 212, 255, 0.32) !important;
+  border-radius: 3px !important;
+}
+
+#set_u_grid #close,
+#block-views-game_assets-block #close {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300D4FF' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E") !important;
+  width: 28px !important;
+  height: 28px !important;
+  cursor: pointer !important;
+}
+
+#block-views-game_assets-block table tr.odd {
+  background: rgba(12, 18, 30, 0.85) !important;
+}
+
+#block-views-game_assets-block table tr.even {
+  background: rgba(20, 28, 44, 0.85) !important;
+}
+
+/* Allow smooth vertical scrolling inside lobby dialogs and map pickers */
+.ui-dialog,
+.ui-dialog-content,
+#game_room_browser_dialog,
+#create_game_dialog,
+#map_browser,
+.view-maps .view-content,
+#unit_list,
+#command_window_container {
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.ui-dialog {
+  max-width: 94vw !important;
+  max-height: 90vh !important;
+  box-sizing: border-box !important;
+}
+
+#resources {
+  top: 4px !important;
+  left: 50% !important;
+  transform: translateX(-50%) scale(0.92) !important;
+  transform-origin: top center !important;
+  background: rgba(6, 10, 16, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 2px !important;
+  padding: 2px 10px !important;
+}
+
+#load_screen {
+  background: radial-gradient(circle at center, #111d33 0%, #070b12 78%) !important;
+}
+
+#load_logo {
+  max-width: 72vw !important;
+  height: auto !important;
+}
+
+/* Two-finger live selection box */
+.st-select-box {
+  position: fixed;
+  display: none;
+  border: 1.5px solid #00d4ff;
+  background: rgba(0, 212, 255, 0.16);
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.45), inset 0 0 10px rgba(0, 212, 255, 0.14);
+  pointer-events: none;
+  z-index: 999998;
+}
+
+/* Order & selection tap ripples */
+.st-order-ripple,
+.st-select-ripple,
+.st-place-ripple {
+  position: fixed;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  margin-top: -19px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 999999;
+  animation: st-ripple-anim 0.36s ease-out forwards;
+}
+
+.st-order-ripple {
+  border: 2px solid #ff9e2c;
+  box-shadow: 0 0 10px rgba(255, 158, 44, 0.75);
+}
+
+.st-select-ripple {
+  border: 2px solid #00d4ff;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.75);
+}
+
+.st-place-ripple {
+  border: 2px solid #2ee59d;
+  box-shadow: 0 0 12px rgba(46, 229, 157, 0.85);
+}
+
+@keyframes st-ripple-anim {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}

@@ -1,3 +1,29 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">Strike Tactics</string>
+    <string name="loading_title">STRIKE TACTICS</string>
+    <string name="loading_subtitle">Initializing tactical command offline…</string>
+    <string name="cd_toggle_audio">Toggle audio</string>
+    <string name="cd_reload_game">Reload game</string>
+    <string name="cd_open_logger">Open game logger</string>
+    <string name="cd_zoom_slider">Zoom slider. Drag down to zoom in, drag up to zoom out.</string>
+    <string name="cd_cancel_selection">Cancel placement or clear selection</string>
+    <string name="zoom_label">ZOOM</string>
+    <string name="btn_clear_sel">CLR</string>
+    <string name="btn_cancel_build">X</string>
+    <string name="btn_log">LOG</string>
+    <string name="place_hint">TAP: PREVIEW  •  DOUBLE-TAP: BUILD</string>
+    <string name="exit_dialog_title">Exit Strike Tactics?</string>
+    <string name="exit_dialog_message">Your current offline skirmish will be closed.</string>
+    <string name="exit_confirm">Exit</string>
+    <string name="exit_cancel">Stay</string>
+    <string name="logger_title">TACTICAL LOG</string>
+    <string name="logger_empty">No logs recorded yet.</string>
+    <string name="logger_copy">COPY</string>
+    <string name="logger_clear">CLEAR</string>
+    <string name="logger_close">CLOSE</string>
+    <string name="logger_copied">Logs copied to clipboard</string>
+    <string name="filter_all">ALL</string>
+    <string name="filter_err">ERR</string>
+    <string name="filter_net">NET</string>
+    <string name="filter_input">IN</string>
 </resources>

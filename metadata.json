@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Strike Tactics",
+  "description": "Offline Android port of Strike Tactics sci-fi RTS with full skirmish maps, AI opponents, bundled audio, and mobile touch controls.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
