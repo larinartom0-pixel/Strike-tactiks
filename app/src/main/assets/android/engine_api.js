@@ -622,5 +622,18 @@ window.STEngine = {
     } catch (e) {
       if (cb) cb();
     }
+  },
+  togglePlayersTab: function() {
+    try {
+      if (!this.isInGame()) return false;
+      if (typeof Dw === "function") {
+        Dw(true);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      if (window.__STLog) window.__STLog("ERR", "togglePlayersTab: " + e.message);
+      return false;
+    }
   }
 };

@@ -95,6 +95,15 @@
 
   var readyMap = {};
   var readyFallbackTimer = null;
+  var inMatch = false;
+  var currentLocalRoomIdx = null;
+  var remoteRoomIndexMap = {}; // remoteRoomId -> numeric index (>=3000)
+  var indexToRemoteRoomId = {}; // numeric index -> remoteRoomId
+  var nextRemoteIndex = 3000;
+  var lobbyPollTimer = null;
+  var lobbyPollInFlight = false;
+  var disconnectAiTimers = {}; // playerKey -> timeoutId
+  var AI_REPLACE_DELAY_MS = 10000;
 
   function p2pActive() {
     return !!(window.STP2P && typeof window.STP2P.isActive === 'function' && window.STP2P.isActive());
@@ -102,6 +111,15 @@
 
   function p2pIsHost() {
     return !!(window.STP2P && typeof window.STP2P.isHost === 'function' && window.STP2P.isHost());
+  }
+
+  function getRemoteIdx(remoteId) {
+    if (!remoteRoomIndexMap[remoteId]) {
+      var assigned = nextRemoteIndex++;
+      remoteRoomIndexMap[remoteId] = assigned;
+      indexToRemoteRoomId[assigned] = remoteId;
+    }
+    return remoteRoomIndexMap[remoteId];
   }
 
   function broadcast(n, params, excludeSock, fromRemote) {
@@ -131,12 +149,129 @@
   }
 
   function getHostRoomIdx() {
+    if (currentLocalRoomIdx && rooms[currentLocalRoomIdx]) return currentLocalRoomIdx;
     var keys = Object.keys(rooms);
     for (var i = 0; i < keys.length; i++) {
-      if (String(keys[i]) !== '0') return keys[i];
+      if (String(keys[i]) !== '0' && !rooms[keys[i]]._isRemoteListing) return keys[i];
     }
     return 2542;
   }
+
+  function clearAiTimer(pKey) {
+    if (disconnectAiTimers[pKey]) {
+      clearTimeout(disconnectAiTimers[pKey]);
+      delete disconnectAiTimers[pKey];
+    }
+  }
+
+  function clearAllAiTimers() {
+    Object.keys(disconnectAiTimers).forEach(clearAiTimer);
+  }
+
+  function replacePlayerWithMediumAi(pKey, reason) {
+    clearAiTimer(pKey);
+    var idx = getHostRoomIdx();
+    var r = rooms[idx];
+    if (!r || !r.players || !r.players[pKey]) return;
+    var p = r.players[pKey];
+    if (p.isAI || p.isObserver || Number(p.team) === 0) return;
+    var oldName = p.playerName || pKey;
+    var hostName = r.authority || oldName;
+    p.isAI = true;
+    p.difficulty = 'medium';
+    p.auth = hostName;
+    p.disconnected = true;
+    delete p.peerId;
+    if (oldName.indexOf('(AI)') === -1) {
+      p.playerName = oldName + ' (AI)';
+    }
+    if (window.__STLog) {
+      window.__STLog('NET', oldName + ' replaced by Medium AI (' + (reason || 'left') + ')');
+    }
+    broadcast('st_ai_takeover', [pKey, hostName, 'medium']);
+    broadcast('chat message', [oldName + ' left — Medium AI took over.', true]);
+    broadcast('game_rooms', [JSON.stringify(rooms)]);
+  }
+
+  function pollRemoteLobbyRooms() {
+    if (!window.STP2P || typeof window.STP2P.listRooms !== 'function') return;
+    if (inMatch || p2pActive() || lobbyPollInFlight) return;
+    if (currentLocalRoomIdx && rooms[currentLocalRoomIdx]) return;
+    lobbyPollInFlight = true;
+    window.STP2P.listRooms()
+      .then(function (list) {
+        if (inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+        var seen = {};
+        if (!rooms[0]) rooms[0] = { index: 0, players: {}, gameType: 'Standard' };
+        (Array.isArray(list) ? list : []).forEach(function (rm) {
+          if (!rm || !rm.id) return;
+          var meta = rm.meta || {};
+          var numIdx = getRemoteIdx(rm.id);
+          seen[String(numIdx)] = true;
+          var fakePlayers = {};
+          var hName = rm.hostName || 'Host';
+          fakePlayers[hName] = { playerName: hName, player: 1, team: 1, isAI: false };
+          var count = Math.max(1, parseInt(rm.playerCount, 10) || 1);
+          for (var i = 1; i < count; i++) {
+            fakePlayers['__p_' + i] = { playerName: 'Player ' + (i + 1), player: i + 1, team: i + 1, isAI: false };
+          }
+          rooms[numIdx] = {
+            index: numIdx,
+            _isRemoteListing: true,
+            _p2pRoomId: rm.id,
+            players: fakePlayers,
+            gameType: meta.gameType || 'Standard',
+            url: meta.url || '/game_vx/js/data/maps/four_beaches.json',
+            waiting: true,
+            running: !!meta.running,
+            ranked: false,
+            ready: false,
+            mapName: meta.mapName || rm.name || rm.id,
+            mapTrueName: meta.mapName || rm.name || rm.id,
+            maxPlayers: Math.max(2, parseInt(rm.maxPlayers, 10) || 4),
+            authority: hName
+          };
+        });
+        Object.keys(rooms).forEach(function (k) {
+          if (k !== '0' && rooms[k] && rooms[k]._isRemoteListing && !seen[k]) {
+            delete rooms[k];
+          }
+        });
+        sendToMainClient('game_rooms', [JSON.stringify(rooms)]);
+      })
+      .catch(function () {
+        // Offline or server waking up — stay quiet and keep local lobby working
+      })
+      .finally(function () {
+        lobbyPollInFlight = false;
+      });
+  }
+
+  function startLobbyPolling() {
+    if (lobbyPollTimer) return;
+    setTimeout(pollRemoteLobbyRooms, 900);
+    lobbyPollTimer = setInterval(pollRemoteLobbyRooms, 4000);
+  }
+
+  function resetToMainLobby(kickedMsg) {
+    clearAllAiTimers();
+    inMatch = false;
+    currentLocalRoomIdx = null;
+    if (window.STP2P && p2pActive()) {
+      window.STP2P.leaveRoom();
+    }
+    var lobbyPlayers = {};
+    clients.forEach(function (ci) {
+      if (ci && ci.playerName) lobbyPlayers[ci.playerName] = { playerName: ci.playerName };
+    });
+    rooms = { 0: { index: 0, players: lobbyPlayers, gameType: 'Standard' } };
+    sendToMainClient('game_rooms', [JSON.stringify(rooms)]);
+    if (kickedMsg && window.__STLog) window.__STLog('WARN', kickedMsg);
+    notifyAndroid('lobby', kickedMsg ? 'kicked' : 'lobby');
+    setTimeout(pollRemoteLobbyRooms, 400);
+  }
+
+  window.__ST_resetToLobby = resetToMainLobby;
 
   function ensurePeerInHostRoom(peerId, peerName) {
     var idx = getHostRoomIdx();
@@ -145,7 +280,9 @@
     sanitizePlayers(r);
     var pKey = peerName || ('peer_' + String(peerId).slice(-4));
     if (r.players[pKey]) {
+      clearAiTimer(pKey);
       r.players[pKey].peerId = peerId;
+      r.players[pKey].disconnected = false;
       broadcast('game_rooms', [JSON.stringify(rooms)]);
       return;
     }
@@ -161,7 +298,7 @@
     });
     var slot = 1;
     while (slot <= maxP && used[slot]) slot++;
-    var isObs = slot > maxP;
+    var isObs = slot > maxP || inMatch;
     r.players[pKey] = {
       isAI: false,
       isObserver: isObs,
@@ -184,18 +321,29 @@
     var idx = getHostRoomIdx();
     var r = rooms[idx];
     if (!r || !r.players) return;
-    var removedKey = null;
+    var leftKey = null;
     Object.keys(r.players).forEach(function (k) {
       if (r.players[k] && r.players[k].peerId === peerId) {
-        removedKey = k;
-        delete r.players[k];
+        leftKey = k;
       }
     });
-    if (removedKey) {
-      delete readyMap[removedKey];
-      broadcast('game_rooms', [JSON.stringify(rooms)]);
-      broadcast('player_left', [removedKey]);
+    if (!leftKey) return;
+    var target = r.players[leftKey];
+    if (inMatch && target && !target.isAI && !target.isObserver && Number(target.team) !== 0) {
+      // Mid-battle disconnect: keep units alive and let a Medium AI take over after 10s
+      target.disconnected = true;
+      delete target.peerId;
+      clearAiTimer(leftKey);
+      broadcast('chat message', [(target.playerName || leftKey) + ' disconnected — Medium AI in 10s if they don\'t return.', true]);
+      disconnectAiTimers[leftKey] = setTimeout(function () {
+        replacePlayerWithMediumAi(leftKey, 'disconnected');
+      }, AI_REPLACE_DELAY_MS);
+      return;
     }
+    delete r.players[leftKey];
+    delete readyMap[leftKey];
+    broadcast('game_rooms', [JSON.stringify(rooms)]);
+    if (!inMatch) return;
   }
 
   function checkAllPlayersReady(room) {
@@ -221,21 +369,35 @@
       onMessage: function (fromId, fromName, msg) {
         if (!msg || typeof msg !== 'object') return;
         if (msg.st_s2c && !p2pIsHost()) {
+          if (msg.n === 'st_kicked') {
+            sendToMainClient('st_kicked', msg.params || ['Removed by host']);
+            resetToMainLobby((msg.params && msg.params[0]) || 'Removed by host');
+            return;
+          }
           if (msg.n === 'game_rooms' && msg.params && msg.params[0]) {
             try {
               var parsedRooms = JSON.parse(msg.params[0]);
               rooms = parsedRooms;
               var rk = Object.keys(parsedRooms).find(function (k) { return String(k) !== '0'; });
-              if (rk && window.STEngine && typeof window.STEngine.ensureMapForRoom === 'function') {
-                window.STEngine.ensureMapForRoom(parsedRooms[rk], function () {
-                  sendToMainClient('game_rooms', msg.params);
-                });
-                return;
+              if (rk) {
+                currentLocalRoomIdx = Number(rk) || rk;
+                if (window.STEngine && typeof window.STEngine.ensureMapForRoom === 'function') {
+                  window.STEngine.ensureMapForRoom(parsedRooms[rk], function () {
+                    sendToMainClient('game_rooms', msg.params);
+                  });
+                  return;
+                }
               }
             } catch (e) {}
           }
           if (msg.n === 'game_state' || msg.n === 'all_players_ready') {
+            inMatch = true;
             notifyAndroid('playing', msg.n);
+          }
+          if (msg.n === 'end_game_from_server') {
+            inMatch = false;
+            sendToMainClient('end_game_from_server', ['unranked']);
+            return;
           }
           sendToMainClient(msg.n, msg.params || []);
           return;
@@ -271,7 +433,7 @@
     var playerName = info.playerName;
     var isPing = info.isPing;
 
-    if (n !== 'ping_from_client' && window.__STLog) {
+    if (n !== 'ping_from_client' && n !== '003' && n !== 'eco_stats' && window.__STLog) {
       window.__STLog('NET', '← ' + n + (isPing ? ' (ping)' : ''));
     }
 
@@ -297,12 +459,38 @@
         rooms[0].players[playerName] = { playerName: playerName };
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         notifyAndroid('lobby', 'finished_loading');
+        startLobbyPolling();
         break;
       }
 
       case 'join_game': {
         var idx = params[0] != null ? params[0] : 0;
+        var targetRoom = rooms[idx];
+        // Clicking a remote online room inside the native #games_list table joins via P2P!
+        if (!overrideInfo && targetRoom && targetRoom._isRemoteListing && targetRoom._p2pRoomId && window.STP2P) {
+          var rid = targetRoom._p2pRoomId;
+          var myNick = window.STP2P.getPlayerName() || playerName;
+          if (window.STEngine && typeof window.STEngine.setEnginePlayerName === 'function') {
+            window.STEngine.setEnginePlayerName(myNick);
+          }
+          info.playerName = myNick;
+          if (window.__STLog) window.__STLog('NET', 'Joining online room ' + rid + '...');
+          window.STP2P.joinRoom(rid)
+            .then(function () {
+              currentLocalRoomIdx = idx;
+              if (window.__STLog) window.__STLog('NET', 'Connected to room ' + rid + ' — waiting for host state');
+            })
+            .catch(function (err) {
+              if (window.__STLog) window.__STLog('ERR', 'Failed to join room ' + rid + ': ' + (err && err.message ? err.message : err));
+              pollRemoteLobbyRooms();
+            });
+          break;
+        }
         info.currentRoom = idx;
+        if (String(idx) === '0') {
+          resetToMainLobby(null);
+          break;
+        }
         if (!rooms[idx]) rooms[idx] = { index: idx, players: {}, gameType: 'Standard' };
         rooms[idx].players[playerName] = { playerName: playerName };
         broadcast('game_rooms', [JSON.stringify(rooms)]);
@@ -378,10 +566,31 @@
           };
         }
         info.currentRoom = newIdx;
+        currentLocalRoomIdx = newIdx;
+        inMatch = false;
+        clearAllAiTimers();
 
         deliver(sock, 'game_info', [html || '']);
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         notifyAndroid('lobby', isTutorial ? 'tutorial_room_created' : 'room_created');
+
+        // Automatically publish every non-tutorial room to the online server so it appears in others' #games_list!
+        if (!isTutorial && window.STP2P && typeof window.STP2P.createRoom === 'function') {
+          var pubName = mapSettings.name || (pn + "'s Room");
+          var pubMeta = {
+            url: urlObj.url || '',
+            mapName: mapSettings.name || pubName,
+            gameType: 'Standard',
+            running: false
+          };
+          window.STP2P.createRoom(pubName, roomMaxPlayers, pubMeta)
+            .then(function (rm) {
+              if (window.__STLog) window.__STLog('NET', 'Room published online: ' + rm.id + ' (' + rm.name + ')');
+            })
+            .catch(function (err) {
+              if (window.__STLog) window.__STLog('WARN', 'Online room publish skipped (offline): ' + (err && err.message ? err.message : err));
+            });
+        }
         break;
       }
 
@@ -443,6 +652,16 @@
             targetP.team = 0;
             targetP.player = 0;
           } else {
+            // Host kicked a remote player — notify them immediately so they return cleanly to lobby
+            if (!targetP.isAI && targetP.peerId && window.STP2P && p2pIsHost()) {
+              try {
+                window.STP2P.sendToPeer(targetP.peerId, {
+                  st_s2c: true,
+                  n: 'st_kicked',
+                  params: ['You were kicked by the host.']
+                });
+              } catch (e) {}
+            }
             delete rDel.players[pkDel];
           }
         }
@@ -561,6 +780,8 @@
         if (!rStart) break;
         sanitizePlayers(rStart);
         readyMap = {};
+        inMatch = true;
+        clearAllAiTimers();
         if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
         if (p2pActive() && p2pIsHost()) {
           // Deliver customized playerNum + isHost=true to host, and per-peer playerNum + isHost=false to each peer
@@ -689,12 +910,24 @@
         break;
 
       case 'end_game':
-      case 'surrender':
+      case 'surrender': {
+        if (n === 'surrender' && p2pActive() && p2pIsHost() && overrideInfo && overrideInfo._peerId) {
+          // A remote player surrendered mid-game: replace them with a Medium AI shortly instead of ending the whole match
+          var sKey = overrideInfo.playerName;
+          broadcast('chat message', [sKey + ' left — Medium AI taking over.', true]);
+          setTimeout(function () {
+            replacePlayerWithMediumAi(sKey, 'surrendered');
+          }, 3000);
+          break;
+        }
+        inMatch = false;
+        clearAllAiTimers();
         if (p2pActive() && p2pIsHost()) {
-          broadcast('end_game_from_server', [params[0] || n]);
+          broadcast('end_game_from_server', ['unranked']);
         }
         notifyAndroid('lobby', n);
         break;
+      }
 
       default:
         break;

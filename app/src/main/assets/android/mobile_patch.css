@@ -1483,287 +1483,72 @@ body.st-editor-mode #publish_map {
   display: none !important;
 }
 
-/* Online WebRTC P2P button, Match Setup badge & Rooms modal */
-.st-p2p-lobby-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  margin-left: 6px !important;
-  padding: 0 12px !important;
-  min-height: 36px !important;
-  height: 36px !important;
-  width: auto !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.7px !important;
-  color: #e6f4ff !important;
-  background: linear-gradient(180deg, #1b5c9e, #0e3866) !important;
-  border: 1px solid #6ec4ff !important;
-  border-radius: 3px !important;
-  text-shadow: none !important;
-  white-space: nowrap !important;
-  cursor: pointer !important;
-  box-sizing: border-box !important;
-}
-
+/* Match Setup subtle room badge, tappable #games_list rows, and in-game top-left TAB button */
 .st-p2p-room-badge {
   display: inline-flex !important;
   align-items: center !important;
   margin-left: 8px !important;
-  padding: 2px 8px !important;
-  min-height: 22px !important;
-  height: auto !important;
-  width: auto !important;
-  font-size: 10.5px !important;
+  padding: 2px 7px !important;
+  min-height: 20px !important;
+  font-size: 10px !important;
   font-weight: 700 !important;
+  letter-spacing: 0.4px !important;
   color: #8ed0ff !important;
   background: rgba(27, 92, 158, 0.35) !important;
   border: 1px solid rgba(110, 196, 255, 0.55) !important;
   border-radius: 3px !important;
-  background-image: none !important;
   vertical-align: middle !important;
+}
+
+#game_room_browser_dialog_parent.lobby #games_list tbody tr[data-num] {
   cursor: pointer !important;
 }
 
-.st-p2p-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1000001;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(4, 8, 14, 0.8);
-  padding: 12px;
-  box-sizing: border-box;
-  touch-action: pan-y !important;
+#game_room_browser_dialog_parent.lobby #games_list tbody tr[data-num]:active td {
+  background: rgba(110, 196, 255, 0.22) !important;
 }
 
-.st-p2p-card {
-  width: min(520px, 94vw);
-  max-height: 88vh;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(15, 24, 39, 0.98), rgba(7, 11, 18, 0.99));
-  border: 1px solid rgba(142, 169, 196, 0.55);
-  border-radius: 5px;
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.8);
-  color: #e6f1ff;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.st-p2p-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-bottom: 1px solid rgba(142, 169, 196, 0.25);
-  padding-bottom: 6px;
-}
-
-.st-p2p-title {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #ffe693;
-  white-space: nowrap;
-}
-
-.st-p2p-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #b7c6da;
-  margin-left: auto;
-}
-
-.st-p2p-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #8ea9c4;
-}
-
-.st-p2p-dot.online {
-  background: #2ee59d;
-  box-shadow: 0 0 8px rgba(46, 229, 157, 0.8);
-}
-
-.st-p2p-dot.offline {
-  background: #ff4d5a;
-  box-shadow: 0 0 8px rgba(255, 77, 90, 0.75);
-}
-
-.st-p2p-close {
-  min-width: 32px !important;
-  width: 32px !important;
-  height: 30px !important;
-  min-height: 30px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  font-size: 18px !important;
-  line-height: 1 !important;
-  color: #cfe4fa !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(142, 169, 196, 0.35) !important;
-  border-radius: 3px !important;
-  background-image: none !important;
-}
-
-.st-p2p-active-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 10px;
-  background: rgba(46, 229, 157, 0.12);
-  border: 1px solid rgba(46, 229, 157, 0.45);
-  border-radius: 4px;
-}
-
-.st-p2p-active-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11.5px;
-  color: #e6fff5;
-}
-
-.st-p2p-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.st-p2p-label {
-  font-size: 11.5px;
-  color: #b7c6da;
-  white-space: nowrap;
-}
-
-.st-p2p-input {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  height: 34px !important;
-  padding: 4px 9px !important;
-  font-size: 12px !important;
-  color: #e6f1ff !important;
-  background: rgba(6, 10, 18, 0.88) !important;
-  border: 1px solid rgba(142, 169, 196, 0.4) !important;
-  border-radius: 3px !important;
-  box-sizing: border-box !important;
-  user-select: text !important;
-  -webkit-user-select: text !important;
-}
-
-.st-p2p-btn {
+.st-tab-btn {
+  position: fixed !important;
+  top: 8px !important;
+  left: 52px !important;
+  z-index: 99990 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  min-height: 34px !important;
-  height: 34px !important;
-  width: auto !important;
-  padding: 0 12px !important;
-  margin: 0 !important;
-  font-size: 11.5px !important;
+  min-width: 48px !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
-  color: #dce9f7 !important;
-  background: rgba(20, 31, 48, 0.95) !important;
-  border: 1px solid rgba(142, 169, 196, 0.45) !important;
-  border-radius: 3px !important;
+  letter-spacing: 0.9px !important;
+  color: #ffe693 !important;
+  background: rgba(12, 18, 28, 0.86) !important;
+  border: 1px solid rgba(142, 169, 196, 0.65) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5) !important;
   background-image: none !important;
   text-shadow: none !important;
-  white-space: nowrap !important;
-  cursor: pointer !important;
-  box-sizing: border-box !important;
+  touch-action: manipulation !important;
 }
 
-.st-p2p-btn-primary {
-  color: #0a1019 !important;
-  background: linear-gradient(180deg, #ffe693, #d19b32) !important;
-  border-color: #fff0b8 !important;
+.st-tab-btn:active {
+  background: rgba(255, 230, 147, 0.25) !important;
+  border-color: #ffe693 !important;
 }
 
-.st-p2p-btn-join {
-  color: #0a1019 !important;
-  background: linear-gradient(180deg, #8ed0ff, #4a9ae0) !important;
-  border-color: #d6efff !important;
-  min-width: 64px !important;
-}
-
-.st-p2p-btn-danger {
+.st-kick-toast {
+  position: fixed !important;
+  top: 18% !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 1000002 !important;
+  padding: 10px 18px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
   color: #ffd7db !important;
-  background: rgba(168, 36, 48, 0.85) !important;
-  border-color: rgba(255, 110, 122, 0.65) !important;
+  background: rgba(120, 22, 32, 0.95) !important;
+  border: 1px solid rgba(255, 110, 122, 0.8) !important;
+  border-radius: 5px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65) !important;
 }
-
-.st-p2p-rooms-list {
-  flex: 1 1 auto;
-  min-height: 84px;
-  max-height: 38vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 4px;
-  background: rgba(5, 8, 14, 0.55);
-  border: 1px solid rgba(142, 169, 196, 0.25);
-  border-radius: 3px;
-  touch-action: pan-y !important;
-}
-
-.st-p2p-room-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 9px;
-  background: rgba(16, 24, 38, 0.85);
-  border: 1px solid rgba(142, 169, 196, 0.22);
-  border-radius: 3px;
-}
-
-.st-p2p-room-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.st-p2p-room-name {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #e6f1ff;
-}
-
-.st-p2p-code {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #6ec4ff;
-  margin-left: 4px;
-}
-
-.st-p2p-room-sub {
-  font-size: 11px;
-  color: #9cb2ca;
-}
-
-.st-p2p-joined-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #2ee59d;
-  border: 1px solid rgba(46, 229, 157, 0.5);
-  padding: 3px 8px;
-  border-radius: 3px;
-}
-
-.st-p2p-empty {
-  padding: 18px 10px;
-  text-align: center;
-  font-size: 12px;
-  color: #8ea9c4;
-}
-
-

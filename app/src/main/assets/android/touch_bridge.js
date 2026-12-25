@@ -780,6 +780,7 @@
       var eng = engine();
       syncEditorUi(eng);
       syncP2PUi();
+      syncInGameTabButton(eng);
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');
       var loadVisible = load && window.getComputedStyle(load).display !== 'none';
@@ -1237,254 +1238,106 @@
   }
 
   // =========================================================================
-  // Online WebRTC P2P Rooms UI (larinarten.pythonanywhere.com)
+  // Native Lobby Integration & In-Game TAB Button (no separate P2P button)
   // =========================================================================
-  var p2pRefreshTimer = null;
-
   function syncP2PUi() {
+    // Ensure old separate ONLINE P2P button & modal are never present
+    var oldBtn = document.getElementById('st-p2p-lobby-btn');
+    if (oldBtn && oldBtn.parentNode) oldBtn.parentNode.removeChild(oldBtn);
+    var oldModal = document.getElementById('st-p2p-modal');
+    if (oldModal && oldModal.parentNode) oldModal.parentNode.removeChild(oldModal);
+
+    // Keep subtle online room code badge inside Match Setup (.not_lobby)
     var p2p = window.STP2P;
-    if (!p2p) return;
-
-    // 1. Add "ONLINE P2P" button right beside New Game / Map Editor in lobby
-    var mapEdBtn = document.getElementById('map_editor_button');
-    if (mapEdBtn && mapEdBtn.parentNode && !document.getElementById('st-p2p-lobby-btn')) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'st-p2p-lobby-btn';
-      btn.className = 'st-p2p-lobby-btn';
-      btn.textContent = 'ONLINE P2P';
-      btn.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        openP2PModal();
-      });
-      mapEdBtn.parentNode.appendChild(btn);
-    }
-
-    // 2. Show live P2P room code badge inside Match Setup (.not_lobby)
     var parent = document.getElementById('game_room_browser_dialog_parent');
     var titleEl = document.querySelector('#current_room h4.game_room_title');
     var existingBadge = document.getElementById('st-p2p-room-badge');
-    var snap = p2p.getSnapshot();
-    if (parent && parent.classList.contains('not_lobby') && titleEl && snap.active && snap.room) {
-      if (!existingBadge) {
-        existingBadge = document.createElement('button');
-        existingBadge.type = 'button';
-        existingBadge.id = 'st-p2p-room-badge';
-        existingBadge.className = 'st-p2p-room-badge';
-        existingBadge.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          openP2PModal();
-        });
-        titleEl.appendChild(existingBadge);
+    if (p2p && parent && parent.classList.contains('not_lobby') && titleEl) {
+      var snap = p2p.getSnapshot();
+      if (snap.active && snap.room) {
+        if (!existingBadge) {
+          existingBadge = document.createElement('span');
+          existingBadge.id = 'st-p2p-room-badge';
+          existingBadge.className = 'st-p2p-room-badge';
+          titleEl.appendChild(existingBadge);
+        }
+        var role = snap.isHost ? 'HOST' : 'PEER';
+        existingBadge.textContent = snap.room.id + ' · ' + role + ' · ' + (snap.connectedCount + 1);
+      } else if (existingBadge && existingBadge.parentNode) {
+        existingBadge.parentNode.removeChild(existingBadge);
       }
-      var role = snap.isHost ? 'HOST' : 'PEER';
-      existingBadge.textContent = 'P2P ' + snap.room.id + ' · ' + role + ' · ' + (snap.connectedCount + 1);
     } else if (existingBadge && existingBadge.parentNode) {
       existingBadge.parentNode.removeChild(existingBadge);
     }
   }
 
-  function closeP2PModal() {
-    if (p2pRefreshTimer) { clearInterval(p2pRefreshTimer); p2pRefreshTimer = null; }
-    var m = document.getElementById('st-p2p-modal');
-    if (m && m.parentNode) m.parentNode.removeChild(m);
-  }
-
-  function renderP2PRoomsList(roomsArr, errMsg) {
-    var listEl = document.getElementById('st-p2p-rooms-list');
-    if (!listEl) return;
-    if (errMsg) {
-      listEl.innerHTML = '<div class="st-p2p-empty">Server error: ' + escapeHtml(errMsg) + '</div>';
+  function syncInGameTabButton(eng) {
+    var inGame = !!(eng && typeof eng.isInGame === 'function' && eng.isInGame());
+    var btn = document.getElementById('st-tab-btn');
+    if (!inGame) {
+      if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
       return;
     }
-    if (!roomsArr || roomsArr.length === 0) {
-      listEl.innerHTML = '<div class="st-p2p-empty">No open rooms yet. Create one above!</div>';
-      return;
-    }
-    var snap = window.STP2P ? window.STP2P.getSnapshot() : { active: false, room: null };
-    listEl.innerHTML = roomsArr.map(function (rm) {
-      var isCurrent = snap.active && snap.room && snap.room.id === rm.id;
-      var full = rm.playerCount >= rm.maxPlayers && !isCurrent;
-      return (
-        '<div class="st-p2p-room-row">' +
-        '<div class="st-p2p-room-info">' +
-        '<div class="st-p2p-room-name">' + escapeHtml(rm.name || rm.id) + ' <span class="st-p2p-code">' + escapeHtml(rm.id) + '</span></div>' +
-        '<div class="st-p2p-room-sub">Host: ' + escapeHtml(rm.hostName || 'Host') + ' · ' + rm.playerCount + '/' + rm.maxPlayers + '</div>' +
-        '</div>' +
-        (isCurrent
-          ? '<span class="st-p2p-joined-tag">' + (snap.isHost ? 'HOSTING' : 'JOINED') + '</span>'
-          : '<button type="button" class="st-p2p-btn st-p2p-btn-join" data-rid="' + escapeHtml(rm.id) + '"' + (full ? ' disabled' : '') + '>' + (full ? 'FULL' : 'JOIN') + '</button>') +
-        '</div>'
-      );
-    }).join('');
-
-    var joinBtns = listEl.querySelectorAll('.st-p2p-btn-join');
-    for (var i = 0; i < joinBtns.length; i++) {
-      joinBtns[i].addEventListener('click', function () {
-        var rid = this.getAttribute('data-rid');
-        var p2p = window.STP2P;
-        if (!p2p || !rid) return;
-        var nickInput = document.getElementById('st-p2p-nick');
-        if (nickInput) p2p.setPlayerName(nickInput.value);
-        var eng = engine();
-        if (eng && typeof eng.setEnginePlayerName === 'function') {
-          eng.setEnginePlayerName(p2p.getPlayerName());
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'st-tab-btn';
+      btn.className = 'st-tab-btn';
+      btn.textContent = 'TAB';
+      btn.setAttribute('aria-label', 'Players list');
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var e2 = engine();
+        if (e2 && typeof e2.togglePlayersTab === 'function') {
+          e2.togglePlayersTab();
         }
-        var selfBtn = this;
-        selfBtn.disabled = true;
-        selfBtn.textContent = '...';
-        p2p.joinRoom(rid)
-          .then(function () {
-            setP2PStatus('Joined ' + rid + ' — connecting WebRTC...', true);
-            updateP2PActiveBanner();
-            refreshP2PRooms();
-          })
-          .catch(function (err) {
-            setP2PStatus('Join failed: ' + (err && err.message ? err.message : err), false);
-            selfBtn.disabled = false;
-            selfBtn.textContent = 'JOIN';
-          });
       });
-    }
-  }
-
-  function setP2PStatus(text, ok) {
-    var dot = document.getElementById('st-p2p-dot');
-    var stEl = document.getElementById('st-p2p-status-text');
-    if (dot) {
-      dot.classList.toggle('online', ok === true);
-      dot.classList.toggle('offline', ok === false);
-    }
-    if (stEl) stEl.textContent = text;
-  }
-
-  function updateP2PActiveBanner() {
-    var box = document.getElementById('st-p2p-active-box');
-    var p2p = window.STP2P;
-    if (!box || !p2p) return;
-    var snap = p2p.getSnapshot();
-    if (!snap.active || !snap.room) {
-      box.style.display = 'none';
-      return;
-    }
-    box.style.display = 'flex';
-    box.innerHTML =
-      '<div class="st-p2p-active-info">' +
-      '<strong>' + (snap.isHost ? 'Hosting: ' : 'In Room: ') + escapeHtml(snap.room.name) + ' (' + escapeHtml(snap.room.id) + ')</strong>' +
-      '<span>Peers connected: ' + snap.connectedCount + ' · ' + escapeHtml(snap.statusText) + '</span>' +
-      '</div>' +
-      '<button type="button" id="st-p2p-leave-btn" class="st-p2p-btn st-p2p-btn-danger">Leave</button>';
-    var leaveBtn = document.getElementById('st-p2p-leave-btn');
-    if (leaveBtn) {
-      leaveBtn.addEventListener('click', function () {
-        p2p.leaveRoom().then(function () {
-          updateP2PActiveBanner();
-          refreshP2PRooms();
-        });
+      ['touchstart', 'touchmove', 'touchend'].forEach(function (evName) {
+        btn.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: true });
       });
+      document.body.appendChild(btn);
     }
   }
 
-  function refreshP2PRooms() {
-    var p2p = window.STP2P;
-    if (!p2p) return;
-    p2p.listRooms()
-      .then(function (arr) {
-        setP2PStatus('Online · ' + arr.length + ' room(s)', true);
-        renderP2PRoomsList(arr, null);
-      })
-      .catch(function (err) {
-        setP2PStatus('Offline / unreachable', false);
-        renderP2PRoomsList([], err && err.message ? err.message : String(err));
-      });
+  function bindGamesListSingleTap() {
+    if (window.__stGamesListTapBound) return;
+    window.__stGamesListTapBound = true;
+    document.addEventListener('click', function (e) {
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      var row = target.closest('#games_list tbody tr[data-num]');
+      if (!row) return;
+      var num = row.getAttribute('data-num');
+      if (!num || num === '0') return;
+      // Trigger the game's original dblclick join handler on a single mobile tap
+      var evt = document.createEvent('MouseEvents');
+      evt.initEvent('dblclick', true, true);
+      row.dispatchEvent(evt);
+    }, false);
   }
 
-  function openP2PModal() {
-    if (!window.STP2P) return;
-    if (document.getElementById('st-p2p-modal')) {
-      refreshP2PRooms();
-      updateP2PActiveBanner();
-      return;
+  window.__ST_onKicked = function (msg) {
+    emitLog('WARN', String(msg || 'Removed by host'));
+    var toast = document.createElement('div');
+    toast.className = 'st-kick-toast';
+    toast.textContent = String(msg || 'You were kicked by the host.');
+    document.body.appendChild(toast);
+    setTimeout(function () {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 3200);
+    if (typeof window.__ST_resetToLobby === 'function') {
+      window.__ST_resetToLobby(null);
     }
-    var p2p = window.STP2P;
-    var overlay = document.createElement('div');
-    overlay.id = 'st-p2p-modal';
-    overlay.className = 'st-p2p-modal';
-    overlay.innerHTML =
-      '<div class="st-p2p-card">' +
-      '<div class="st-p2p-header">' +
-      '<div class="st-p2p-title">ONLINE P2P ROOMS</div>' +
-      '<div class="st-p2p-status"><span id="st-p2p-dot" class="st-p2p-dot"></span><span id="st-p2p-status-text">Connecting...</span></div>' +
-      '<button type="button" id="st-p2p-close" class="st-p2p-close">&times;</button>' +
-      '</div>' +
-      '<div id="st-p2p-active-box" class="st-p2p-active-box" style="display:none"></div>' +
-      '<div class="st-p2p-row">' +
-      '<label class="st-p2p-label" for="st-p2p-nick">Name</label>' +
-      '<input type="text" id="st-p2p-nick" class="st-p2p-input" maxlength="20" value="' + escapeHtml(p2p.getPlayerName()) + '" />' +
-      '<button type="button" id="st-p2p-refresh" class="st-p2p-btn">Refresh</button>' +
-      '</div>' +
-      '<div class="st-p2p-row">' +
-      '<input type="text" id="st-p2p-room-name" class="st-p2p-input" maxlength="32" placeholder="Room name (e.g. Battle 2v2)" />' +
-      '<button type="button" id="st-p2p-create" class="st-p2p-btn st-p2p-btn-primary">Create &amp; Host</button>' +
-      '</div>' +
-      '<div id="st-p2p-rooms-list" class="st-p2p-rooms-list"><div class="st-p2p-empty">Loading rooms...</div></div>' +
-      '</div>';
-    document.body.appendChild(overlay);
+    setTimeout(function () {
+      window.location.href = '/play';
+    }, 900);
+  };
 
-    ['touchstart', 'touchmove', 'touchend'].forEach(function (evName) {
-      overlay.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: true });
-    });
-
-    document.getElementById('st-p2p-close').addEventListener('click', closeP2PModal);
-    document.getElementById('st-p2p-refresh').addEventListener('click', refreshP2PRooms);
-    document.getElementById('st-p2p-nick').addEventListener('change', function () {
-      var clean = p2p.setPlayerName(this.value);
-      this.value = clean;
-      var eng = engine();
-      if (eng && typeof eng.setEnginePlayerName === 'function') eng.setEnginePlayerName(clean);
-    });
-    document.getElementById('st-p2p-create').addEventListener('click', function () {
-      var nickInput = document.getElementById('st-p2p-nick');
-      var nameInput = document.getElementById('st-p2p-room-name');
-      var cleanNick = p2p.setPlayerName(nickInput ? nickInput.value : '');
-      var eng = engine();
-      if (eng && typeof eng.setEnginePlayerName === 'function') eng.setEnginePlayerName(cleanNick);
-      var btn = this;
-      btn.disabled = true;
-      btn.textContent = '...';
-      p2p.createRoom(nameInput ? nameInput.value : '', 4, {})
-        .then(function (rm) {
-          closeP2PModal();
-          emitLog('INFO', 'Hosting P2P room ' + rm.id + ' — pick a map!');
-          // Open Strike Tactics Map Selection so Host picks the map
-          var ng = document.getElementById('new_game');
-          if (ng) {
-            bypassNewGamePrompt = true;
-            try { ng.click(); } finally { bypassNewGamePrompt = false; }
-          }
-        })
-        .catch(function (err) {
-          setP2PStatus('Create failed: ' + (err && err.message ? err.message : err), false);
-          btn.disabled = false;
-          btn.textContent = 'Create & Host';
-        });
-    });
-
-    updateP2PActiveBanner();
-    refreshP2PRooms();
-    p2pRefreshTimer = setInterval(function () {
-      if (document.getElementById('st-p2p-modal')) {
-        updateP2PActiveBanner();
-        refreshP2PRooms();
-      }
-    }, 5000);
-  }
+  bindGamesListSingleTap();
 
   if (window.STP2P && typeof window.STP2P.onChange === 'function') {
     window.STP2P.onChange(function () {
-      if (document.getElementById('st-p2p-modal')) updateP2PActiveBanner();
       syncP2PUi();
     });
   }

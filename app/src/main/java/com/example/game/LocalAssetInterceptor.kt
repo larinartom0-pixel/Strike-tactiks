@@ -135,7 +135,48 @@ object LocalAssetInterceptor {
         """if(z.input.activePointer.leftButton.isDown){var r;if(ji[0]!=undefined){r=Phaser.Math.distance(a[0],a[1],ji[0],ji[1])}else{r=999999}"""
     private const val DG_PAINT_PATCHED =
         """if(z.input.activePointer.leftButton.isDown&&(!window.__ST_MOBILE_MODE||window.__ST_MOBILE_PLACE_CONFIRM)){var r;if(ji[0]!=undefined){r=Phaser.Math.distance(a[0],a[1],ji[0],ji[1])}else{r=999999}"""
+    private const val NW_TEX_ORIGINAL =
+        """var d=I[i].unitType;var c="all";if(r!=1){c="all-"+r}"""
+    private const val NW_TEX_PATCHED =
+        """var d=I[i].unitType;var _cr=((Math.max(1,parseInt(r,10)||1)-1)%4)+1;var c=_cr==1?"all":"all-"+_cr;"""
+    private const val XE_FN_ORIGINAL =
+        """function xe(e,t){var i=e.toFixed(t),"""
+    private const val XE_FN_PATCHED =
+        """function xe(e,t){if(typeof e!=="number"||!isFinite(e)){e=Number(e);if(!isFinite(e))e=0}var i=e.toFixed(t),"""
+    private const val PHASER_DOC_TM_ORIGINAL =
+        """this._documentTouchMove=function(e){e.preventDefault()}"""
+    private const val PHASER_DOC_TM_PATCHED =
+        """this._documentTouchMove=function(e){if(e.cancelable)e.preventDefault()}"""
+    private const val PHASER_TOUCH_PD_ORIGINAL =
+        """if(this.preventDefault){e.preventDefault()}"""
+    private const val PHASER_TOUCH_PD_PATCHED =
+        """if(this.preventDefault&&e.cancelable){e.preventDefault()}"""
+    private const val AI_LOOP_ORIGINAL =
+        """function s_(b){var x=0;var w=setInterval(function(){x++;var e=F.players[b].difficulty;"""
+    private const val AI_LOOP_PATCHED =
+        """function s_(b){var x=0;var w=setInterval(function(){if(!O||!F||!F.players||!F.players[b]){clearInterval(w);return}x++;var e=F.players[b].difficulty||"medium";"""
+    private const val GUN_ROT_ORIGINAL =
+        """var a=[i,e.guns[i].sprite.rotation.toFixed(3),e.guns[i].targetingGround,n];"""
+    private const val GUN_ROT_PATCHED =
+        """var a=[i,(e.guns[i].sprite&&typeof e.guns[i].sprite.rotation==="number"?e.guns[i].sprite.rotation:0).toFixed(3),e.guns[i].targetingGround,n];"""
+    private const val END_GAME_ON_ORIGINAL =
+        """Y.on("end_game_from_server",function(e){if(F==undefined||F.index==0){return}setTimeout(function(){wb(e)},2e3)});"""
+    private const val END_GAME_ON_PATCHED =
+        """Y.on("end_game_from_server",function(e){if(F==undefined||F.index==0){return}var _ev=(typeof e==="string"&&(e.charAt(0)==="{"||e==="unranked"))?e:"unranked";setTimeout(function(){wb(_ev)},2e3)});Y.on("st_kicked",function(msg){if(typeof window.__ST_onKicked==="function"){window.__ST_onKicked(msg||"Removed by host")}else{qw()}});Y.on("st_ai_takeover",function(pk,authName,diff){if(!O||!F||!F.players||!F.players[pk])return;var _d=diff||"medium";var _an=authName||F.authority||playerName;F.players[pk].isAI=true;F.players[pk].difficulty=_d;F.players[pk].auth=_an;if(!F.players[pk].globals){F.players[pk].globals={ranStartActions:true,finishedStartActions:true}}if(!F.players[pk].resources){F.players[pk].resources={ore:100,carbon:200,energy:200}}if(F.players[pk].playerName&&F.players[pk].playerName.indexOf("(AI)")===-1){F.players[pk].playerName+=" (AI)"}U.forEachAlive(function(u){if(u.playerKey==pk){u.isAI=true;if(_an==playerName){u.isAuth=true}}});if(_an==playerName&&typeof s_==="function"){s_(pk)}if(typeof _==="function"){_(F.players[pk].playerName+" took over (Medium AI)")}});"""
+    private const val DW_FN_ORIGINAL =
+        """var t="players_in_room";if($("#"+t).length>0){if(e){if($("#"+t).dialog("isOpen")){$("#"+t).dialog("close")}else{$("#"+t).dialog("open")}return}else{$("#"+t).dialog("open")}return}"""
+    private const val DW_FN_PATCHED =
+        """var t="players_in_room";if($("#"+t).length>0){if(e&&$("#"+t).dialog("isOpen")){$("#"+t).dialog("close");return}var _tb="<table><thead><th>Player</th><th>Team</th><th>Ping</th><th>Status</th></thead><tbody>";for(var _pa in F.players){var _po=F.players[_pa];if(!_po||typeof _po!=="object")continue;var _pr=_po.ping;if(_pa=="/#"+Y.id||_po.isAI){_pr="N/A"}var _pc=(playerColors[_po.player]||playerColors[0]).hex.split("x")[1];var _ps=_po.isAI?("AI ("+(_po.difficulty||"med")+")"):(_po.team==0?"Observer":"Connected");_tb+='<tr id="'+Lx(_pa)+'_player"><td><span style="color: #'+_pc+'">'+(_po.playerName||_pa)+"</span></td><td>"+(_po.team==0?"Obs":_po.team)+'</td><td id="'+Lx(_pa)+'_ping">'+Jx(_pr)+'</td><td class="connected">'+_ps+"</td></tr>"}_tb+="</tbody></table>";$("#"+t).html(_tb).dialog("open");return}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
+    private val techIconFallbacks = mapOf(
+        "game_vx/assets/ui/tech_icons/attack.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#1b1214" stroke="#ff5e6c" stroke-width="3"/><path d="M18 46L44 20M34 18h12v12M16 38l10 10M24 30l10 10" stroke="#ffb3ba" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="46" cy="18" r="3" fill="#ffdf7a"/></svg>""",
+        "game_vx/assets/ui/tech_icons/armor.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#101e2b" stroke="#6ec4ff" stroke-width="3"/><path d="M32 10L50 17v15c0 11-8 19-18 23-10-4-18-12-18-23V17l18-7z" fill="#1f4e78" stroke="#bde3ff" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 17v31M21 26h22" stroke="#ffe693" stroke-width="3" stroke-linecap="round"/></svg>""",
+        "game_vx/assets/ui/tech_icons/stealth.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#141824" stroke="#9b8cff" stroke-width="3"/><path d="M10 32s9-14 22-14 22 14 22 14-9 14-22 14-22-14-22-14z" fill="none" stroke="#c8beff" stroke-width="3.5"/><circle cx="32" cy="32" r="6" fill="#9b8cff"/><path d="M16 48L48 16" stroke="#ffdf7a" stroke-width="4" stroke-linecap="round"/></svg>""",
+        "game_vx/assets/ui/tech_icons/super.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#241b0c" stroke="#ffcc4d" stroke-width="3"/><circle cx="32" cy="32" r="16" fill="none" stroke="#ffe693" stroke-width="3" stroke-dasharray="6 4"/><circle cx="32" cy="32" r="8" fill="#ff9d2e"/><path d="M32 8v10M32 46v10M8 32h10M46 32h10" stroke="#ffe693" stroke-width="3.5" stroke-linecap="round"/></svg>""",
+        "game_vx/assets/ui/tech_icons/cannon.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#16202a" stroke="#42e8ff" stroke-width="3"/><path d="M14 42l22-22 8 8-22 22z" fill="#2d7ea3" stroke="#9cf5ff" stroke-width="3"/><circle cx="46" cy="18" r="6" fill="#e6ffff" stroke="#42e8ff" stroke-width="2.5"/><path d="M14 48h28" stroke="#8ea9c4" stroke-width="4" stroke-linecap="round"/></svg>""",
+        "game_vx/assets/ui/tech_icons/ionic_thrusters.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#0d2226" stroke="#2ee59d" stroke-width="3"/><path d="M16 40l14-24h10L28 32h14L24 52l4-12H16z" fill="#2ee59d" stroke="#d8fff0" stroke-width="2" stroke-linejoin="round"/></svg>""",
+        "game_vx/assets/ui/tech_icons/radar.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#0e2218" stroke="#53f08c" stroke-width="3"/><circle cx="32" cy="32" r="20" fill="none" stroke="#53f08c" stroke-width="2.5" opacity="0.65"/><circle cx="32" cy="32" r="12" fill="none" stroke="#53f08c" stroke-width="2" opacity="0.65"/><path d="M32 32L47 17" stroke="#c8ffd9" stroke-width="3.5" stroke-linecap="round"/><circle cx="40" cy="24" r="3" fill="#ffe693"/><circle cx="24" cy="39" r="2.5" fill="#53f08c"/></svg>"""
+    )
 
     fun intercept(
         context: Context,
@@ -181,6 +222,20 @@ object LocalAssetInterceptor {
         }
         if (assetPath == "game_vx/js/cc/st16.js") {
             return servePatchedSt16(context, onLog)
+        }
+        val techSvg = techIconFallbacks[assetPath]
+        if (techSvg != null) {
+            return WebResourceResponse(
+                "image/svg+xml",
+                "UTF-8",
+                200,
+                "OK",
+                mapOf(
+                    "Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST",
+                    "Cache-Control" to "public, max-age=86400"
+                ),
+                ByteArrayInputStream(techSvg.toByteArray(Charsets.UTF_8))
+            )
         }
 
         return try {
@@ -277,6 +332,13 @@ object LocalAssetInterceptor {
                 val uoPatched = js.contains(UX_OBS_ORIGINAL)
                 val mwPatched = js.contains(MW_FN_ORIGINAL) && js.contains(MW_LOOP_ORIGINAL)
                 val dgPatched = js.contains(DG_PAINT_ORIGINAL)
+                val nwPatched = js.contains(NW_TEX_ORIGINAL)
+                val xePatched = js.contains(XE_FN_ORIGINAL)
+                val touchPatched = js.contains(PHASER_DOC_TM_ORIGINAL) && js.contains(PHASER_TOUCH_PD_ORIGINAL)
+                val aiPatched = js.contains(AI_LOOP_ORIGINAL)
+                val gunPatched = js.contains(GUN_ROT_ORIGINAL)
+                val egPatched = js.contains(END_GAME_ON_ORIGINAL)
+                val dwPatched = js.contains(DW_FN_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -298,11 +360,19 @@ object LocalAssetInterceptor {
                 js = js.replace(MW_FN_ORIGINAL, MW_FN_PATCHED)
                 js = js.replace(MW_LOOP_ORIGINAL, MW_LOOP_PATCHED)
                 js = js.replace(DG_PAINT_ORIGINAL, DG_PAINT_PATCHED)
+                js = js.replace(NW_TEX_ORIGINAL, NW_TEX_PATCHED)
+                js = js.replace(XE_FN_ORIGINAL, XE_FN_PATCHED)
+                js = js.replace(PHASER_DOC_TM_ORIGINAL, PHASER_DOC_TM_PATCHED)
+                js = js.replace(PHASER_TOUCH_PD_ORIGINAL, PHASER_TOUCH_PD_PATCHED)
+                js = js.replace(AI_LOOP_ORIGINAL, AI_LOOP_PATCHED)
+                js = js.replace(GUN_ROT_ORIGINAL, GUN_ROT_PATCHED)
+                js = js.replace(END_GAME_ON_ORIGINAL, END_GAME_ON_PATCHED)
+                js = js.replace(DW_FN_ORIGINAL, DW_FN_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
