@@ -93,10 +93,162 @@
     }, 1);
   }
 
-  function broadcast(n, params, excludeSock) {
+  var readyMap = {};
+  var readyFallbackTimer = null;
+
+  function p2pActive() {
+    return !!(window.STP2P && typeof window.STP2P.isActive === 'function' && window.STP2P.isActive());
+  }
+
+  function p2pIsHost() {
+    return !!(window.STP2P && typeof window.STP2P.isHost === 'function' && window.STP2P.isHost());
+  }
+
+  function broadcast(n, params, excludeSock, fromRemote) {
     clients.forEach(function (_info, sock) {
       if (sock !== excludeSock && sock.readyState === 1) {
         deliver(sock, n, params);
+      }
+    });
+    if (!fromRemote && p2pActive() && p2pIsHost()) {
+      window.STP2P.broadcast({ st_s2c: true, n: n, params: params });
+    }
+  }
+
+  function sendToMainClient(n, params) {
+    var sent = false;
+    clients.forEach(function (info, sock) {
+      if (!info.isPing && sock.readyState === 1) {
+        deliver(sock, n, params);
+        sent = true;
+      }
+    });
+    if (!sent) {
+      clients.forEach(function (_info, sock) {
+        if (sock.readyState === 1) deliver(sock, n, params);
+      });
+    }
+  }
+
+  function getHostRoomIdx() {
+    var keys = Object.keys(rooms);
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i]) !== '0') return keys[i];
+    }
+    return 2542;
+  }
+
+  function ensurePeerInHostRoom(peerId, peerName) {
+    var idx = getHostRoomIdx();
+    var r = rooms[idx];
+    if (!r) return;
+    sanitizePlayers(r);
+    var pKey = peerName || ('peer_' + String(peerId).slice(-4));
+    if (r.players[pKey]) {
+      r.players[pKey].peerId = peerId;
+      broadcast('game_rooms', [JSON.stringify(rooms)]);
+      return;
+    }
+    var activeKeys = Object.keys(r.players).filter(function (k) {
+      var p = r.players[k];
+      return p && !p.isObserver && Number(p.team) !== 0;
+    });
+    var maxP = r.maxPlayers || 4;
+    var used = {};
+    activeKeys.forEach(function (k) {
+      var p = r.players[k];
+      if (p && p.player > 0) used[p.player] = true;
+    });
+    var slot = 1;
+    while (slot <= maxP && used[slot]) slot++;
+    var isObs = slot > maxP;
+    r.players[pKey] = {
+      isAI: false,
+      isObserver: isObs,
+      ready: false,
+      resources: { ore: 100, carbon: 200, energy: 200 },
+      dm: 1,
+      dr: 1,
+      peerId: peerId,
+      playerKey: pKey,
+      id: pKey,
+      playerName: pKey,
+      player: isObs ? 0 : slot,
+      team: isObs ? 0 : slot
+    };
+    if (window.__STLog) window.__STLog('NET', 'P2P peer joined room: ' + pKey + (isObs ? ' (Observer)' : (' (Slot #' + slot + ')')));
+    broadcast('game_rooms', [JSON.stringify(rooms)]);
+  }
+
+  function removePeerFromHostRoom(peerId) {
+    var idx = getHostRoomIdx();
+    var r = rooms[idx];
+    if (!r || !r.players) return;
+    var removedKey = null;
+    Object.keys(r.players).forEach(function (k) {
+      if (r.players[k] && r.players[k].peerId === peerId) {
+        removedKey = k;
+        delete r.players[k];
+      }
+    });
+    if (removedKey) {
+      delete readyMap[removedKey];
+      broadcast('game_rooms', [JSON.stringify(rooms)]);
+      broadcast('player_left', [removedKey]);
+    }
+  }
+
+  function checkAllPlayersReady(room) {
+    if (!room || !room.players) return true;
+    var humans = Object.keys(room.players).filter(function (k) {
+      var p = room.players[k];
+      return p && typeof p === 'object' && !p.isAI && !p.isObserver && Number(p.team) !== 0;
+    });
+    if (humans.length === 0) return true;
+    return humans.every(function (k) { return !!readyMap[k]; });
+  }
+
+  if (window.STP2P && typeof window.STP2P.setHandlers === 'function') {
+    window.STP2P.setHandlers({
+      onPeerJoin: function (peerId, peerName) {
+        if (!p2pIsHost()) return;
+        ensurePeerInHostRoom(peerId, peerName);
+      },
+      onPeerLeave: function (peerId) {
+        if (!p2pIsHost()) return;
+        removePeerFromHostRoom(peerId);
+      },
+      onMessage: function (fromId, fromName, msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.st_s2c && !p2pIsHost()) {
+          if (msg.n === 'game_rooms' && msg.params && msg.params[0]) {
+            try {
+              var parsedRooms = JSON.parse(msg.params[0]);
+              rooms = parsedRooms;
+              var rk = Object.keys(parsedRooms).find(function (k) { return String(k) !== '0'; });
+              if (rk && window.STEngine && typeof window.STEngine.ensureMapForRoom === 'function') {
+                window.STEngine.ensureMapForRoom(parsedRooms[rk], function () {
+                  sendToMainClient('game_rooms', msg.params);
+                });
+                return;
+              }
+            } catch (e) {}
+          }
+          if (msg.n === 'game_state' || msg.n === 'all_players_ready') {
+            notifyAndroid('playing', msg.n);
+          }
+          sendToMainClient(msg.n, msg.params || []);
+          return;
+        }
+        if (msg.st_c2s && p2pIsHost()) {
+          var fakeInfo = {
+            playerName: msg.playerName || fromName || ('peer_' + String(fromId).slice(-4)),
+            isPing: false,
+            currentRoom: getHostRoomIdx(),
+            _peerId: fromId
+          };
+          handleClientMessage(null, { n: msg.n, params: msg.params || [] }, fakeInfo);
+        }
       }
     });
   }
@@ -111,8 +263,8 @@
     });
   }
 
-  function handleClientMessage(sock, msg) {
-    var info = clients.get(sock);
+  function handleClientMessage(sock, msg, overrideInfo) {
+    var info = overrideInfo || clients.get(sock);
     if (!info || !msg) return;
     var n = msg.n;
     var params = msg.params || [];
@@ -121,6 +273,18 @@
 
     if (n !== 'ping_from_client' && window.__STLog) {
       window.__STLog('NET', '← ' + n + (isPing ? ' (ping)' : ''));
+    }
+
+    // Joined P2P peer forwards multiplayer actions to the authoritative host
+    if (!overrideInfo && !isPing && p2pActive() && !p2pIsHost() &&
+        n !== 'ping_from_client' && n !== 'finished_loading' && n !== 'request_new_room') {
+      var myP2PName = (window.STP2P && window.STP2P.getPlayerName()) || playerName;
+      if (n === 'player_ready') {
+        window.STP2P.sendToHost({ st_c2s: true, n: n, params: params, playerName: myP2PName });
+        return;
+      }
+      window.STP2P.sendToHost({ st_c2s: true, n: n, params: params, playerName: myP2PName });
+      return;
     }
 
     switch (n) {
@@ -396,7 +560,28 @@
         var rStart = rooms[info.currentRoom];
         if (!rStart) break;
         sanitizePlayers(rStart);
-        broadcast('game_state', [1, JSON.stringify(rStart), true, 1]);
+        readyMap = {};
+        if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
+        if (p2pActive() && p2pIsHost()) {
+          // Deliver customized playerNum + isHost=true to host, and per-peer playerNum + isHost=false to each peer
+          var hostSlot = (rStart.players[playerName] && rStart.players[playerName].player) || 1;
+          sendToMainClient('game_state', [hostSlot, JSON.stringify(rStart), true, hostSlot]);
+          var peerSnap = window.STP2P.getSnapshot();
+          (peerSnap.peers || []).forEach(function (pr) {
+            var pObj = null;
+            Object.keys(rStart.players).forEach(function (k) {
+              if (rStart.players[k] && rStart.players[k].peerId === pr.id) pObj = rStart.players[k];
+            });
+            var pSlot = (pObj && pObj.player) || 0;
+            window.STP2P.sendToPeer(pr.id, {
+              st_s2c: true,
+              n: 'game_state',
+              params: [pSlot, JSON.stringify(rStart), false, pSlot]
+            });
+          });
+        } else {
+          broadcast('game_state', [1, JSON.stringify(rStart), true, 1]);
+        }
         notifyAndroid('playing', 'start_game');
         break;
       }
@@ -406,6 +591,20 @@
         if (rReady && rReady.players[playerName]) {
           rReady.players[playerName].ready = true;
         }
+        readyMap[playerName] = true;
+        if (p2pActive() && p2pIsHost() && rReady && !checkAllPlayersReady(rReady)) {
+          if (!readyFallbackTimer) {
+            readyFallbackTimer = setTimeout(function () {
+              readyFallbackTimer = null;
+              broadcast('all_players_ready', []);
+              broadcast('game_rooms', [JSON.stringify(rooms)]);
+              notifyAndroid('playing', 'all_players_ready');
+            }, 9000);
+          }
+          broadcast('game_rooms', [JSON.stringify(rooms)]);
+          break;
+        }
+        if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
         broadcast('all_players_ready', []);
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         notifyAndroid('playing', 'all_players_ready');
@@ -458,7 +657,31 @@
       }
 
       case '001':
-        broadcast('death_from_server', [params[0]]);
+        broadcast('death_from_server', [params[0], params[1]]);
+        break;
+
+      case '003':
+        if (p2pActive() && p2pIsHost() && params[0]) {
+          broadcast('move_from_server', [params[0]], sock);
+        }
+        break;
+
+      case 'finished_building_client':
+        if (p2pActive() && p2pIsHost()) {
+          broadcast('finished_building_server', [params[0]], sock);
+        }
+        break;
+
+      case 'finished_tech':
+        if (p2pActive() && p2pIsHost()) {
+          broadcast('finished_tech_from_server', [params[0], params[1], playerName], sock);
+        }
+        break;
+
+      case 'eco_stats':
+        if (p2pActive() && p2pIsHost() && params[0]) {
+          broadcast('eco_stats_from_server', [params[0]], sock);
+        }
         break;
 
       case 'chat message':
@@ -467,6 +690,9 @@
 
       case 'end_game':
       case 'surrender':
+        if (p2pActive() && p2pIsHost()) {
+          broadcast('end_game_from_server', [params[0] || n]);
+        }
         notifyAndroid('lobby', n);
         break;
 

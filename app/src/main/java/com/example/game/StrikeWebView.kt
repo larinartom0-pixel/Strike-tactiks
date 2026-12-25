@@ -146,7 +146,11 @@ fun StrikeWebView(
                     override fun shouldInterceptRequest(
                         view: WebView,
                         request: WebResourceRequest
-                    ): WebResourceResponse {
+                    ): WebResourceResponse? {
+                        val host = request.url.host?.lowercase()
+                        if (host == "larinarten.pythonanywhere.com") {
+                            return null
+                        }
                         return LocalAssetInterceptor.intercept(view.context, request, onLog)
                     }
 

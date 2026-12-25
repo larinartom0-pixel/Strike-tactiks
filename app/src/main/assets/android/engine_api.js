@@ -590,5 +590,37 @@ window.STEngine = {
     } catch (e) {
       return false;
     }
+  },
+  setEnginePlayerName: function(name) {
+    try {
+      if (typeof playerName !== "undefined" && name) {
+        playerName = String(name).trim().slice(0, 20);
+      }
+      return typeof playerName !== "undefined" ? playerName : "";
+    } catch (e) {
+      return "";
+    }
+  },
+  ensureMapForRoom: function(roomObj, cb) {
+    try {
+      if (!roomObj || !roomObj.url) { if (cb) cb(); return; }
+      if (typeof L !== "undefined" && L[roomObj.url]) {
+        if (cb) cb();
+        return;
+      }
+      fetch(roomObj.url)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (typeof L !== "undefined" && data) {
+            L[roomObj.url] = data;
+          }
+          if (cb) cb();
+        })
+        .catch(function() {
+          if (cb) cb();
+        });
+    } catch (e) {
+      if (cb) cb();
+    }
   }
 };

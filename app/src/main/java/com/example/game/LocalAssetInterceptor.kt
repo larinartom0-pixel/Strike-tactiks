@@ -224,6 +224,7 @@ object LocalAssetInterceptor {
             if (!html.contains("mock_ws.js")) {
                 val target = """<script src="/game_vx/js/cc/st16.js"></script>"""
                 val replacement = """
+                    <script src="/android/p2p_client.js"></script>
                     <script src="/android/mock_ws.js"></script>
                     <script src="/android/touch_bridge.js"></script>
                     <script src="/game_vx/js/cc/st16.js"></script>
