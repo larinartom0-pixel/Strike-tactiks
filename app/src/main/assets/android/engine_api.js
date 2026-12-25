@@ -1,5 +1,13 @@
 window.__ST_MOBILE_MODE = true;
 window.__ST_MOBILE_PLACE_CONFIRM = false;
+window.__ST_getMinimapScale = function() {
+  var baseH = Math.max(240, window.innerHeight || 380);
+  var baseScale = Math.max(0.42, Math.min(0.62, (baseH * 0.255) / 180));
+  var uiScale = parseFloat(document.documentElement.style.getPropertyValue("--st-ui-scale"));
+  if (!isFinite(uiScale) || uiScale <= 0) uiScale = 0.64;
+  var factor = Math.max(0.75, Math.min(1.25, uiScale / 0.64));
+  return Math.max(0.38, Math.min(0.72, baseScale * factor));
+};
 window.STEngine = {
   isReady: function() {
     return typeof z !== "undefined" && !!z && typeof z.camera !== "undefined";
@@ -24,6 +32,29 @@ window.STEngine = {
   },
   getZoom: function() {
     return (typeof n === "number" && isFinite(n) && n > 0) ? n : 1;
+  },
+  refreshMinimap: function() {
+    try {
+      if (typeof _g === "function") _g();
+      if (typeof wg === "function") wg();
+    } catch (e) {}
+  },
+  _getMiniMapBounds: function() {
+    if (typeof or === "undefined" || !or || typeof rr === "undefined" || !rr || typeof miniMap === "undefined" || !miniMap) {
+      return null;
+    }
+    var zoom = (typeof n === "number" && n > 0) ? n : 1;
+    var ms = (typeof window.__ST_getMinimapScale === "function") ? window.__ST_getMinimapScale() : 1;
+    var s = zoom * ms;
+    var ox = rr.fixedToCamera ? rr.cameraOffset.x : rr.x;
+    var oy = rr.fixedToCamera ? rr.cameraOffset.y : rr.y;
+    var size = (typeof renderWH === "number" && renderWH > 0 ? renderWH : 180) * s;
+    return {
+      s: s,
+      left: ox + miniMap.x * s,
+      top: oy + miniMap.y * s,
+      size: size
+    };
   },
   _getCanvasMetrics: function() {
     var canvas = (typeof z !== "undefined" && z && z.canvas) ? z.canvas : document.querySelector("#game canvas");
@@ -92,13 +123,10 @@ window.STEngine = {
   },
   _isOnMiniMap: function(pt) {
     try {
-      if (typeof or === "undefined" || !or || typeof miniMap === "undefined" || !miniMap) return false;
-      var scale = (typeof n === "number" && n > 0) ? n : 1;
-      var mmX = miniMap.x * scale;
-      var mmY = miniMap.y * scale;
-      var mmW = (typeof renderWH === "number" && renderWH > 0 ? renderWH : 200) * scale;
-      var mmH = (typeof renderWH === "number" && renderWH > 0 ? renderWH : 200) * scale;
-      return pt.px >= mmX - 24 * scale && pt.px <= mmX + mmW + 8 * scale && pt.py >= mmY - 8 * scale && pt.py <= mmY + mmH + 24 * scale;
+      var b = this._getMiniMapBounds();
+      if (!b) return false;
+      var pad = 12 * b.s;
+      return pt.px >= b.left - pad && pt.px <= b.left + b.size + pad && pt.py >= b.top - pad && pt.py <= b.top + b.size + pad;
     } catch (e) {
       return false;
     }
@@ -129,7 +157,7 @@ window.STEngine = {
       var maxY = Math.max(0, z.world.height + padB - h);
       z.camera.x = Math.max(-padB, Math.min(maxX, centerX - w / 2));
       z.camera.y = Math.max(-padB, Math.min(maxY, centerY - h / 2));
-      if (typeof wg === "function") wg();
+      this.refreshMinimap();
       return n;
     } catch (e) {
       if (window.__STLog) window.__STLog("ERR", "STEngine.setZoom: " + e.message);
@@ -223,16 +251,18 @@ window.STEngine = {
       // Minimap tap -> pan camera there directly
       if (this._isOnMiniMap(pt)) {
         try {
-          var scale = (typeof n === "number" && n > 0) ? n : 1;
+          var b = this._getMiniMapBounds();
           var res = (typeof resolution === "number" && resolution > 0) ? resolution : 0.05;
-          var mx = (pt.px - miniMap.x * scale) / (res * scale);
-          var my = (pt.py - miniMap.y * scale) / (res * scale);
-          if (isFinite(mx) && isFinite(my)) {
-            var m = this._getCanvasMetrics();
-            z.camera.x = mx - m.viewW / 2;
-            z.camera.y = my - m.viewH / 2;
-            if (typeof wg === "function") wg();
-            return "minimap";
+          if (b) {
+            var mx = (pt.px - b.left) / (res * b.s);
+            var my = (pt.py - b.top) / (res * b.s);
+            if (isFinite(mx) && isFinite(my)) {
+              var m = this._getCanvasMetrics();
+              z.camera.x = mx - m.viewW / 2;
+              z.camera.y = my - m.viewH / 2;
+              if (typeof wg === "function") wg();
+              return "minimap";
+            }
           }
         } catch (me) {}
       }

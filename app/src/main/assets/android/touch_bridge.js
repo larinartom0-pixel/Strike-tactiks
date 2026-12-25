@@ -76,20 +76,20 @@
     return selectBoxEl;
   }
 
-  // UI Scale management (default 0.78 on mobile landscape, configurable 50%-120% in Options)
+  // UI Scale management (default 0.64 on mobile landscape, configurable 40%-115% in Options)
   var UI_SCALE_KEY = 'st_android_ui_scale';
-  var DEFAULT_UI_SCALE = 0.78;
+  var DEFAULT_UI_SCALE = 0.64;
 
   function loadUiScale() {
     try {
       var saved = parseFloat(localStorage.getItem(UI_SCALE_KEY));
-      if (isFinite(saved) && saved >= 0.5 && saved <= 1.2) return saved;
+      if (isFinite(saved) && saved >= 0.4 && saved <= 1.15) return saved;
     } catch (e) {}
     return DEFAULT_UI_SCALE;
   }
 
   function applyUiScale(scale, persist) {
-    var clamped = Math.max(0.5, Math.min(1.2, Number(scale) || DEFAULT_UI_SCALE));
+    var clamped = Math.max(0.4, Math.min(1.15, Number(scale) || DEFAULT_UI_SCALE));
     document.documentElement.style.setProperty('--st-ui-scale', clamped.toFixed(2));
     var valEl = document.getElementById('st-ui-scale-val');
     if (valEl) valEl.textContent = Math.round(clamped * 100) + '%';
@@ -100,6 +100,11 @@
     if (persist) {
       try { localStorage.setItem(UI_SCALE_KEY, clamped.toFixed(2)); } catch (e) {}
     }
+    try {
+      if (window.STEngine && typeof window.STEngine.refreshMinimap === 'function') {
+        window.STEngine.refreshMinimap();
+      }
+    } catch (e) {}
     try {
       if (window.AndroidBridge && typeof window.AndroidBridge.onUiScaleChanged === 'function') {
         window.AndroidBridge.onUiScaleChanged(clamped);
@@ -120,7 +125,7 @@
       '<span class="slider_label">UI Scale:</span>' +
       '<strong id="st-ui-scale-val">' + Math.round(currentUiScale * 100) + '%</strong>' +
       '</div>' +
-      '<input type="range" id="st-ui-scale-slider" min="50" max="120" step="2" value="' + Math.round(currentUiScale * 100) + '" />';
+      '<input type="range" id="st-ui-scale-slider" min="40" max="115" step="2" value="' + Math.round(currentUiScale * 100) + '" />';
     list.insertBefore(li, list.firstChild);
 
     var slider = document.getElementById('st-ui-scale-slider');
@@ -373,6 +378,10 @@
         emitLog('INFO', 'State -> ' + state);
         if (state === 'playing') {
           applyUiScale(currentUiScale, false);
+          if (eng && typeof eng.refreshMinimap === 'function') {
+            setTimeout(function () { eng.refreshMinimap(); }, 250);
+            setTimeout(function () { eng.refreshMinimap(); }, 900);
+          }
         }
         try {
           if (window.AndroidBridge && typeof window.AndroidBridge.onGameStateChanged === 'function') {

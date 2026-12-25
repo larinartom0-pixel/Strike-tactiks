@@ -44,7 +44,7 @@ data class GameUiState(
     val logs: List<LogEntry> = emptyList(),
     val errorCount: Int = 0,
     val showExitDialog: Boolean = false,
-    val uiScale: Float = 0.78f
+    val uiScale: Float = 0.64f
 )
 
 class GameViewModel : ViewModel() {
@@ -105,7 +105,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun onUiScaleChanged(scale: Float) {
-        _uiState.update { it.copy(uiScale = scale.coerceIn(0.5f, 1.2f)) }
+        _uiState.update { it.copy(uiScale = scale.coerceIn(0.4f, 1.15f)) }
     }
 
     fun toggleMute() {

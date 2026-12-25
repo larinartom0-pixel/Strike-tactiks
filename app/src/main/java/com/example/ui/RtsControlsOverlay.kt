@@ -92,9 +92,11 @@ import com.example.ui.theme.TacticalTextMuted
 import com.example.ui.theme.VoidNavy
 import kotlin.math.roundToInt
 
-// Strike Tactics authentic dark gunmetal styling (sharp 2-3dp bevels)
-private val StrikePanelBg = Color(0xCC060A10)
-private val StrikeBorder = Color(0x6692B4D6)
+// Strike Tactics authentic dark gunmetal styling (sharp 2-3dp bevels, silver-blue steel, muted gold)
+private val StrikePanelBg = Color(0xD90A0F17)
+private val StrikeBorder = Color(0x888EA9C4)
+private val StrikeAccentBlue = Color(0xFF6EC4FF)
+private val StrikeAccentGold = Color(0xFFFFE693)
 
 @Composable
 fun RtsControlsOverlay(
@@ -122,8 +124,8 @@ fun RtsControlsOverlay(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 6.dp, end = 8.dp),
-            shape = RoundedCornerShape(3.dp),
+                .padding(top = 4.dp, end = 6.dp),
+            shape = RoundedCornerShape(2.dp),
             color = StrikePanelBg,
             border = BorderStroke(1.dp, StrikeBorder)
         ) {
@@ -136,8 +138,8 @@ fun RtsControlsOverlay(
                         Icon(
                             imageVector = Icons.Filled.Terminal,
                             contentDescription = stringResource(R.string.cd_open_logger),
-                            tint = if (state.errorCount > 0) DangerRed else ElectricCyan,
-                            modifier = Modifier.size(17.dp)
+                            tint = if (state.errorCount > 0) DangerRed else StrikeAccentBlue,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     if (state.errorCount > 0) {
@@ -164,8 +166,8 @@ fun RtsControlsOverlay(
                     Icon(
                         imageVector = if (state.isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
                         contentDescription = stringResource(R.string.cd_toggle_audio),
-                        tint = if (state.isMuted) OrderAmber else TacticalText,
-                        modifier = Modifier.size(17.dp)
+                        tint = if (state.isMuted) StrikeAccentGold else TacticalText,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
                 IconButton(
@@ -176,7 +178,7 @@ fun RtsControlsOverlay(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.cd_reload_game),
                         tint = TacticalTextMuted,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -205,14 +207,14 @@ fun RtsControlsOverlay(
             }
         }
 
-        // LEFT: Smooth vertical zoom slider (drag UP = zoom OUT, drag DOWN = zoom IN)
+        // LEFT (above minimap): Compact vertical zoom slider (drag UP = zoom OUT, drag DOWN = zoom IN)
         AnimatedVisibility(
             visible = state.phase == GamePhase.PLAYING,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(180)),
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
+                .align(Alignment.TopStart)
+                .padding(start = 6.dp, top = 46.dp)
         ) {
             StrikeZoomSlider(
                 position = state.zoomPosition,
@@ -322,9 +324,9 @@ private fun StrikeZoomSlider(
     onDoubleTapReset: () -> Unit
 ) {
     val zoomDesc = stringResource(R.string.cd_zoom_slider)
-    val clampedScale = uiScale.coerceIn(0.6f, 1.15f)
-    val trackHeightDp = (146f * clampedScale).coerceIn(104f, 172f).dp
-    val handleHeightDp = 24.dp
+    val clampedScale = uiScale.coerceIn(0.45f, 1.15f)
+    val trackHeightDp = (108f * (clampedScale / 0.64f).coerceIn(0.8f, 1.25f)).coerceIn(84f, 134f).dp
+    val handleHeightDp = 20.dp
     var trackHeightPx by remember { mutableFloatStateOf(1f) }
 
     // Map position (0f = top/2.35 zoomed out, 1f = bottom/0.60 zoomed in) to display scale
@@ -335,10 +337,10 @@ private fun StrikeZoomSlider(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(48.dp)
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(2.dp))
             .background(StrikePanelBg)
-            .border(1.dp, StrikeBorder, RoundedCornerShape(3.dp))
-            .padding(vertical = 6.dp)
+            .border(1.dp, StrikeBorder, RoundedCornerShape(2.dp))
+            .padding(vertical = 4.dp)
             .semantics { contentDescription = zoomDesc }
             .testTag("zoom_slider")
     ) {
@@ -346,14 +348,14 @@ private fun StrikeZoomSlider(
             imageVector = Icons.Filled.Remove,
             contentDescription = null,
             tint = TacticalTextMuted,
-            modifier = Modifier.size(14.dp)
+            modifier = Modifier.size(12.dp)
         )
         Text(
             text = displayZoom,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-            color = ElectricCyan
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+            color = StrikeAccentGold
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
 
         Box(
             modifier = Modifier
@@ -379,42 +381,38 @@ private fun StrikeZoomSlider(
                     }
                 }
         ) {
-            // Tactical steel track + graduation ticks + glowing fill
+            // Tactical steel track + graduation ticks + steel-blue fill
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
-                val topPad = 14.dp.toPx()
-                val bottomPad = size.height - 14.dp.toPx()
+                val topPad = 10.dp.toPx()
+                val bottomPad = size.height - 10.dp.toPx()
                 val span = (bottomPad - topPad).coerceAtLeast(1f)
                 val knobY = topPad + position * span
 
-                // Tick marks
-                for (i in 0..8) {
-                    val ty = topPad + (i / 8f) * span
-                    val halfW = if (i % 4 == 0) 11.dp.toPx() else 6.dp.toPx()
+                for (i in 0..6) {
+                    val ty = topPad + (i / 6f) * span
+                    val halfW = if (i % 3 == 0) 9.dp.toPx() else 5.dp.toPx()
                     drawLine(
-                        color = StrikeBorder.copy(alpha = if (i % 4 == 0) 0.7f else 0.35f),
+                        color = StrikeBorder.copy(alpha = if (i % 3 == 0) 0.72f else 0.35f),
                         start = Offset(cx - halfW, ty),
                         end = Offset(cx + halfW, ty),
                         strokeWidth = 1.dp.toPx()
                     )
                 }
-                // Central vertical rail
                 drawLine(
                     color = HairlineBorder,
                     start = Offset(cx, topPad),
                     end = Offset(cx, bottomPad),
                     strokeWidth = 3.dp.toPx()
                 )
-                // Active cyan fill from top down to handle (shows zoom-in intensity)
                 drawLine(
-                    color = ElectricCyan.copy(alpha = 0.75f),
+                    color = StrikeAccentBlue.copy(alpha = 0.78f),
                     start = Offset(cx, topPad),
                     end = Offset(cx, knobY),
                     strokeWidth = 3.dp.toPx()
                 )
             }
 
-            // Sliding bevelled gunmetal handle
             val usablePx = (trackHeightPx - with(androidx.compose.ui.platform.LocalDensity.current) { handleHeightDp.toPx() }).coerceAtLeast(0f)
             val yOffset = (position * usablePx).roundToInt()
             Box(
@@ -422,29 +420,29 @@ private fun StrikeZoomSlider(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .offset { IntOffset(0, yOffset) }
-                    .width(34.dp)
+                    .width(30.dp)
                     .height(handleHeightDp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF1F324D), Color(0xFF0E1726))
+                            listOf(Color(0xFF283A52), Color(0xFF101824))
                         )
                     )
-                    .border(1.dp, ElectricCyan, RoundedCornerShape(2.dp))
+                    .border(1.dp, StrikeAccentGold.copy(alpha = 0.85f), RoundedCornerShape(2.dp))
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Box(modifier = Modifier.width(16.dp).height(1.5.dp).background(ElectricCyan))
-                    Box(modifier = Modifier.width(16.dp).height(1.5.dp).background(ElectricCyan.copy(alpha = 0.6f)))
+                    Box(modifier = Modifier.width(14.dp).height(1.dp).background(StrikeAccentGold))
+                    Box(modifier = Modifier.width(14.dp).height(1.dp).background(StrikeAccentBlue.copy(alpha = 0.7f)))
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Icon(
             imageVector = Icons.Filled.Add,
             contentDescription = null,
-            tint = ElectricCyan,
-            modifier = Modifier.size(14.dp)
+            tint = StrikeAccentBlue,
+            modifier = Modifier.size(12.dp)
         )
     }
 }
@@ -459,25 +457,25 @@ private fun CancelSelectionButton(
 ) {
     val active = hasSelection || isPlacing
     val accent = when {
-        isPlacing -> OrderAmber
-        hasSelection -> ElectricCyan
+        isPlacing -> StrikeAccentGold
+        hasSelection -> StrikeAccentBlue
         else -> TacticalTextMuted
     }
     val bg = when {
         isPlacing -> AmberMuted
-        hasSelection -> CyanMuted
+        hasSelection -> Color(0xAA17314A)
         else -> StrikePanelBg
     }
-    val btnSize = (54f * uiScale.coerceIn(0.8f, 1.15f)).coerceAtLeast(48f).dp
+    val btnSize = (50f * (uiScale / 0.64f).coerceIn(0.95f, 1.15f)).coerceAtLeast(48f).dp
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .size(btnSize)
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(2.dp))
             .background(bg)
-            .border(1.dp, if (active) accent else StrikeBorder, RoundedCornerShape(3.dp))
+            .border(1.dp, if (active) accent else StrikeBorder, RoundedCornerShape(2.dp))
             .clickable(onClick = onClick)
             .testTag("cancel_selection_button")
     ) {
@@ -489,7 +487,7 @@ private fun CancelSelectionButton(
                 imageVector = if (isPlacing) Icons.Filled.Close else Icons.Filled.Deselect,
                 contentDescription = stringResource(R.string.cd_cancel_selection),
                 tint = accent,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
             Text(
                 text = when {
@@ -497,7 +495,7 @@ private fun CancelSelectionButton(
                     selectionCount > 0 -> "${stringResource(R.string.btn_clear_sel)} $selectionCount"
                     else -> stringResource(R.string.btn_clear_sel)
                 },
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
                 color = accent,
                 maxLines = 1
             )

@@ -59,6 +59,26 @@ object LocalAssetInterceptor {
         """wi.lastDestination={x:z.input.activePointer.worldX,y:z.input.activePointer.worldY};if(z.input.activePointer.leftButton.isDown){"""
     private const val EDITOR_PATCHED =
         """wi.lastDestination={x:z.input.activePointer.worldX,y:z.input.activePointer.worldY};if(z.input.activePointer.leftButton.isDown&&(!window.__ST_MOBILE_MODE||window.__ST_MOBILE_PLACE_CONFIRM)){"""
+    private const val FULLSCREEN_BTN_ORIGINAL =
+        """function se(){$("#full_screen_button").show();if($("#full_screen_button").length>0){return}"""
+    private const val FULLSCREEN_BTN_PATCHED =
+        """function se(){$("#full_screen_button").hide();return;if($("#full_screen_button").length>0){return}"""
+    private const val MINIMAP_POS_ORIGINAL =
+        """function _g(){if(rr==undefined){return}rr.forEach(function(e){if(miniMapUI.height==undefined||e.doNotPosition){return}var t;if(e.needsOffset){t=124}else{t=0}e.y=z.camera.height-340+t})}"""
+    private const val MINIMAP_POS_PATCHED =
+        """function _g(){if(rr==undefined){return}var ms=(typeof window.__ST_getMinimapScale==="function")?window.__ST_getMinimapScale():1;var s=n*ms;rr.scale.setTo(s);if(rr.fixedToCamera){rr.cameraOffset.setTo(0,z.camera.height-340*s)}else{rr.x=0;rr.y=z.camera.height-340*s}rr.forEach(function(e){if(miniMapUI.height==undefined||e.doNotPosition){return}e.y=e.needsOffset?124:0})}"""
+    private const val CG_SCALE_ORIGINAL =
+        """if(or&&rr!=undefined){rr.scale.setTo(n)}"""
+    private const val CG_SCALE_PATCHED =
+        """if(or&&rr!=undefined){_g()}"""
+    private const val VC_ORIGINAL =
+        """function vc(){if(!or){return false}if(z.input.activePointer.x<200*n+miniMap.x&&z.input.activePointer.y>miniMap.y*n){return true}else{return false}}"""
+    private const val VC_PATCHED =
+        """function vc(){if(!or||typeof rr==="undefined"||!rr||typeof miniMap==="undefined"||!miniMap){return false}var ms=(typeof window.__ST_getMinimapScale==="function")?window.__ST_getMinimapScale():1;var s=n*ms;var ox=rr.fixedToCamera?rr.cameraOffset.x:rr.x;var oy=rr.fixedToCamera?rr.cameraOffset.y:rr.y;var mx=ox+miniMap.x*s;var my=oy+miniMap.y*s;var rw=(typeof renderWH==="number"?renderWH:180)*s;return z.input.activePointer.x>=mx-12*s&&z.input.activePointer.x<=mx+rw+12*s&&z.input.activePointer.y>=my-12*s&&z.input.activePointer.y<=my+rw+12*s}"""
+    private const val BC_ORIGINAL =
+        """var e=z.input.activePointer.x-miniMap.x*n;var t=z.input.activePointer.y-miniMap.y*n;ar=true;var e=Math.abs(e)/(resolution*n);var t=Math.abs(t)/(resolution*n);"""
+    private const val BC_PATCHED =
+        """var ms=(typeof window.__ST_getMinimapScale==="function")?window.__ST_getMinimapScale():1;var s=n*ms;var ox=rr.fixedToCamera?rr.cameraOffset.x:rr.x;var oy=rr.fixedToCamera?rr.cameraOffset.y:rr.y;var e=z.input.activePointer.x-(ox+miniMap.x*s);var t=z.input.activePointer.y-(oy+miniMap.y*s);ar=true;var e=Math.abs(e)/(resolution*s);var t=Math.abs(t)/(resolution*s);"""
 
     fun intercept(
         context: Context,
@@ -171,13 +191,20 @@ object LocalAssetInterceptor {
 
                 val hnPatched = js.contains(HN_ORIGINAL)
                 val edPatched = js.contains(EDITOR_ORIGINAL)
+                val mmPatched = js.contains(MINIMAP_POS_ORIGINAL) && js.contains(CG_SCALE_ORIGINAL)
+                val fsPatched = js.contains(FULLSCREEN_BTN_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
+                js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
+                js = js.replace(MINIMAP_POS_ORIGINAL, MINIMAP_POS_PATCHED)
+                js = js.replace(CG_SCALE_ORIGINAL, CG_SCALE_PATCHED)
+                js = js.replace(VC_ORIGINAL, VC_PATCHED)
+                js = js.replace(BC_ORIGINAL, BC_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, api=true)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
