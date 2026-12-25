@@ -76,6 +76,86 @@
     return selectBoxEl;
   }
 
+  // UI Scale management (default 0.78 on mobile landscape, configurable 50%-120% in Options)
+  var UI_SCALE_KEY = 'st_android_ui_scale';
+  var DEFAULT_UI_SCALE = 0.78;
+
+  function loadUiScale() {
+    try {
+      var saved = parseFloat(localStorage.getItem(UI_SCALE_KEY));
+      if (isFinite(saved) && saved >= 0.5 && saved <= 1.2) return saved;
+    } catch (e) {}
+    return DEFAULT_UI_SCALE;
+  }
+
+  function applyUiScale(scale, persist) {
+    var clamped = Math.max(0.5, Math.min(1.2, Number(scale) || DEFAULT_UI_SCALE));
+    document.documentElement.style.setProperty('--st-ui-scale', clamped.toFixed(2));
+    var valEl = document.getElementById('st-ui-scale-val');
+    if (valEl) valEl.textContent = Math.round(clamped * 100) + '%';
+    var sliderEl = document.getElementById('st-ui-scale-slider');
+    if (sliderEl && Math.abs(parseFloat(sliderEl.value) - clamped * 100) > 1) {
+      sliderEl.value = String(Math.round(clamped * 100));
+    }
+    if (persist) {
+      try { localStorage.setItem(UI_SCALE_KEY, clamped.toFixed(2)); } catch (e) {}
+    }
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.onUiScaleChanged === 'function') {
+        window.AndroidBridge.onUiScaleChanged(clamped);
+      }
+    } catch (e) {}
+    return clamped;
+  }
+
+  var currentUiScale = applyUiScale(loadUiScale(), false);
+
+  function injectUiScaleOption() {
+    var list = document.getElementById('game_options_list');
+    if (!list || document.getElementById('st-ui-scale-row')) return;
+    var li = document.createElement('li');
+    li.id = 'st-ui-scale-row';
+    li.innerHTML =
+      '<div class="st-ui-scale-header">' +
+      '<span class="slider_label">UI Scale:</span>' +
+      '<strong id="st-ui-scale-val">' + Math.round(currentUiScale * 100) + '%</strong>' +
+      '</div>' +
+      '<input type="range" id="st-ui-scale-slider" min="50" max="120" step="2" value="' + Math.round(currentUiScale * 100) + '" />';
+    list.insertBefore(li, list.firstChild);
+
+    var slider = document.getElementById('st-ui-scale-slider');
+    slider.addEventListener('input', function () {
+      currentUiScale = applyUiScale(parseFloat(slider.value) / 100, true);
+    });
+    slider.addEventListener('change', function () {
+      currentUiScale = applyUiScale(parseFloat(slider.value) / 100, true);
+      emitLog('INFO', 'UI Scale set to ' + Math.round(currentUiScale * 100) + '%');
+    });
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (evName) {
+      slider.addEventListener(evName, function (ev) {
+        ev.stopPropagation();
+      }, { passive: true });
+    });
+  }
+
+  function bindSettingsUiScale() {
+    if (window.__stUiScaleBound) return;
+    window.__stUiScaleBound = true;
+    document.addEventListener('click', function (e) {
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest('#options_button') || target.closest('#ham_menu')) {
+        setTimeout(injectUiScaleOption, 60);
+        setTimeout(injectUiScaleOption, 220);
+      } else if (target.closest('#menu_reset_button')) {
+        setTimeout(function () {
+          currentUiScale = applyUiScale(DEFAULT_UI_SCALE, true);
+          emitLog('INFO', 'UI Scale reset to default ' + Math.round(DEFAULT_UI_SCALE * 100) + '%');
+        }, 80);
+      }
+    }, true);
+  }
+
   function showRipple(x, y, cls) {
     var el = document.createElement('div');
     el.className = cls;
@@ -186,15 +266,14 @@
         totalMoved += Math.hypot(dx, dy);
 
         if (eng.isPlacing()) {
-          // While dragging in build preview mode, glide the ghost smoothly
-          // (only pan camera if finger keeps moving fast after preview? Keep ghost responsive!)
+          // Glide the building ghost smoothly under the finger
           eng.previewPlaceAt(t.clientX, t.clientY);
           e.preventDefault();
           e.stopPropagation();
           return;
         }
 
-        if (totalMoved > 7) {
+        if (totalMoved > 8) {
           mode = 'panning';
           eng.panBy(dx, dy);
         }
@@ -228,16 +307,21 @@
         return;
       }
 
-      if (mode === 'pan_or_tap' && totalMoved <= 12) {
+      if (mode === 'pan_or_tap' && totalMoved <= 18) {
         if (eng.isPlacing()) {
           var now = Date.now();
           var dist = Math.hypot(startX - lastPlaceTapX, startY - lastPlaceTapY);
-          if (now - lastPlaceTapTime < 480 && dist < 56) {
+          if (now - lastPlaceTapTime < 600 && dist < 90) {
             // Double-tap confirms building placement!
             lastPlaceTapTime = 0;
-            showRipple(startX, startY, 'st-place-ripple');
-            emitLog('INPUT', 'Double-tap confirm build @ ' + Math.round(startX) + ',' + Math.round(startY));
-            eng.confirmPlaceAt(startX, startY);
+            var status = eng.confirmPlaceAt(startX, startY);
+            if (status === 'placed') {
+              showRipple(startX, startY, 'st-place-ripple');
+              emitLog('INPUT', 'Build placed @ ' + Math.round(startX) + ',' + Math.round(startY));
+            } else {
+              showRipple(startX, startY, 'st-blocked-ripple');
+              emitLog('WARN', 'Build blocked (' + status + ') @ ' + Math.round(startX) + ',' + Math.round(startY));
+            }
           } else {
             // First tap moves ghost preview so user sees exact spot & red/white validity
             lastPlaceTapTime = now;
@@ -253,7 +337,6 @@
             showRipple(startX, startY, 'st-select-ripple');
           } else if (result === 'order') {
             showRipple(startX, startY, 'st-order-ripple');
-            emitLog('INPUT', 'Order @ ' + Math.round(startX) + ',' + Math.round(startY));
           }
         }
       }
@@ -277,6 +360,7 @@
 
     setInterval(function () {
       bindGameTouch();
+      injectUiScaleOption();
       var eng = engine();
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');
@@ -287,6 +371,9 @@
       if (state !== lastState) {
         lastState = state;
         emitLog('INFO', 'State -> ' + state);
+        if (state === 'playing') {
+          applyUiScale(currentUiScale, false);
+        }
         try {
           if (window.AndroidBridge && typeof window.AndroidBridge.onGameStateChanged === 'function') {
             window.AndroidBridge.onGameStateChanged(state);
@@ -298,6 +385,12 @@
         var sel = eng.hasSelection();
         var plc = eng.isPlacing();
         var cnt = eng.getSelectionCount();
+        // When entering building placement mode from the build menu, show ghost immediately at screen center
+        if (plc && !lastPlace) {
+          lastPlaceTapTime = 0;
+          eng.previewPlaceCenter();
+          emitLog('INFO', 'Entered build placement mode (ghost shown at center)');
+        }
         if (sel !== lastSel || plc !== lastPlace || cnt !== lastCount) {
           lastSel = sel;
           lastPlace = plc;
@@ -309,7 +402,7 @@
           } catch (e) {}
         }
       }
-    }, 280);
+    }, 180);
   }
 
   window.STTouch = {
@@ -320,6 +413,10 @@
       var v = Math.max(0, Math.min(1, Number(value)));
       var targetN = 2.35 - v * (2.35 - 0.60);
       eng.setZoom(targetN);
+    },
+    setUiScale: function (scale) {
+      currentUiScale = applyUiScale(scale, true);
+      return currentUiScale;
     },
     cancelOrDeselect: function () {
       var eng = engine();
@@ -429,14 +526,17 @@
     }, true);
   }
 
-  emitLog('INFO', 'Strike Tactics Android bridge initialized');
+  emitLog('INFO', 'Strike Tactics Android bridge initialized (UI scale ' + Math.round(currentUiScale * 100) + '%)');
   bindNewGameTutorialPrompt();
+  bindSettingsUiScale();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
+      applyUiScale(currentUiScale, false);
       bindGameTouch();
       observeState();
     });
   } else {
+    applyUiScale(currentUiScale, false);
     bindGameTouch();
     observeState();
   }

@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
                             viewModel.onHudStateChanged(sel, plc, cnt)
                         },
                         onLog = { level, message -> viewModel.addLog(level, message) },
+                        onUiScaleChanged = { scale -> viewModel.onUiScaleChanged(scale) },
                         modifier = Modifier.fillMaxSize()
                     )
 

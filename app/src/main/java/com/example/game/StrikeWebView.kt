@@ -57,7 +57,8 @@ class StrikeWebController {
 private class AndroidGameBridge(
     private val onStateChangedCallback: (String) -> Unit,
     private val onHudStateChangedCallback: (Boolean, Boolean, Int) -> Unit,
-    private val onLogCallback: (String, String) -> Unit
+    private val onLogCallback: (String, String) -> Unit,
+    private val onUiScaleChangedCallback: (Float) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -87,6 +88,11 @@ private class AndroidGameBridge(
     fun onLog(level: String, message: String) {
         mainHandler.post { onLogCallback(level, message) }
     }
+
+    @JavascriptInterface
+    fun onUiScaleChanged(scale: Float) {
+        mainHandler.post { onUiScaleChangedCallback(scale) }
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -97,6 +103,7 @@ fun StrikeWebView(
     onGameStateChanged: (String) -> Unit,
     onHudStateChanged: (Boolean, Boolean, Int) -> Unit,
     onLog: (String, String) -> Unit,
+    onUiScaleChanged: (Float) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AndroidView(
@@ -120,7 +127,7 @@ fun StrikeWebView(
                     mediaPlaybackRequiresUserGesture = false
                     cacheMode = WebSettings.LOAD_NO_CACHE
                     useWideViewPort = true
-                    loadWithOverviewMode = true
+                    loadWithOverviewMode = false
                     setSupportZoom(false)
                     builtInZoomControls = false
                     displayZoomControls = false
@@ -131,7 +138,7 @@ fun StrikeWebView(
                 }
 
                 addJavascriptInterface(
-                    AndroidGameBridge(onGameStateChanged, onHudStateChanged, onLog),
+                    AndroidGameBridge(onGameStateChanged, onHudStateChanged, onLog, onUiScaleChanged),
                     "AndroidBridge"
                 )
 

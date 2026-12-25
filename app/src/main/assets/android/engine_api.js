@@ -7,8 +7,14 @@ window.STEngine = {
   isInGame: function() {
     return !!(typeof O !== "undefined" && O);
   },
+  _hasLiveGhost: function() {
+    return typeof j !== "undefined" && !!j && j.exists !== false && j.alive !== false && !!j.parent;
+  },
   isPlacing: function() {
-    return !!(typeof Xi !== "undefined" && Xi && typeof j !== "undefined" && j);
+    if (!this._hasLiveGhost()) return false;
+    var activeFlag = (typeof Xi !== "undefined" && Xi) || (typeof Sr !== "undefined" && Sr);
+    var isGameObj = (typeof W === "undefined") || W === "gameObject";
+    return !!(activeFlag && isGameObj && typeof hn === "function");
   },
   hasSelection: function() {
     return !!(typeof X !== "undefined" && X && X.length > 0);
@@ -19,6 +25,84 @@ window.STEngine = {
   getZoom: function() {
     return (typeof n === "number" && isFinite(n) && n > 0) ? n : 1;
   },
+  _getCanvasMetrics: function() {
+    var canvas = (typeof z !== "undefined" && z && z.canvas) ? z.canvas : document.querySelector("#game canvas");
+    var rect = (canvas && typeof canvas.getBoundingClientRect === "function")
+      ? canvas.getBoundingClientRect()
+      : null;
+    var left = rect ? rect.left : 0;
+    var top = rect ? rect.top : 0;
+    var width = (rect && rect.width > 0) ? rect.width : (window.innerWidth || 800);
+    var height = (rect && rect.height > 0) ? rect.height : (window.innerHeight || 400);
+    var viewW = (typeof z !== "undefined" && z && z.camera && z.camera.view && z.camera.view.width > 0)
+      ? z.camera.view.width
+      : ((typeof z !== "undefined" && z && z.camera && z.camera.width > 0) ? z.camera.width : width);
+    var viewH = (typeof z !== "undefined" && z && z.camera && z.camera.view && z.camera.view.height > 0)
+      ? z.camera.view.height
+      : ((typeof z !== "undefined" && z && z.camera && z.camera.height > 0) ? z.camera.height : height);
+    return {
+      left: left,
+      top: top,
+      width: width,
+      height: height,
+      viewW: viewW,
+      viewH: viewH,
+      scaleX: viewW / width,
+      scaleY: viewH / height
+    };
+  },
+  screenToWorld: function(sx, sy) {
+    var m = this._getCanvasMetrics();
+    var relX = sx - m.left;
+    var relY = sy - m.top;
+    var camX = (typeof z !== "undefined" && z && z.camera) ? z.camera.x : 0;
+    var camY = (typeof z !== "undefined" && z && z.camera) ? z.camera.y : 0;
+    var px = relX * m.scaleX;
+    var py = relY * m.scaleY;
+    return {
+      x: camX + px,
+      y: camY + py,
+      px: px,
+      py: py,
+      relX: relX,
+      relY: relY,
+      scaleX: m.scaleX,
+      scaleY: m.scaleY
+    };
+  },
+  _syncPointers: function(pt) {
+    var ptr = z.input.activePointer;
+    var mp = z.input.mousePointer;
+    if (ptr) {
+      ptr.x = pt.px;
+      ptr.y = pt.py;
+      ptr.clientX = pt.relX;
+      ptr.clientY = pt.relY;
+      ptr.worldX = pt.x;
+      ptr.worldY = pt.y;
+    }
+    if (mp && mp !== ptr) {
+      mp.x = pt.px;
+      mp.y = pt.py;
+      mp.clientX = pt.relX;
+      mp.clientY = pt.relY;
+      mp.worldX = pt.x;
+      mp.worldY = pt.y;
+    }
+  },
+  _isOnMiniMap: function(pt) {
+    try {
+      if (typeof or === "undefined" || !or || typeof miniMap === "undefined" || !miniMap) return false;
+      var scale = (typeof n === "number" && n > 0) ? n : 1;
+      var mmX = miniMap.x * scale;
+      var mmY = miniMap.y * scale;
+      var mmW = (typeof renderWH === "number" && renderWH > 0 ? renderWH : 200) * scale;
+      var mmH = (typeof renderWH === "number" && renderWH > 0 ? renderWH : 200) * scale;
+      return pt.px >= mmX - 24 * scale && pt.px <= mmX + mmW + 8 * scale && pt.py >= mmY - 8 * scale && pt.py <= mmY + mmH + 24 * scale;
+    } catch (e) {
+      return false;
+    }
+  },
   setZoom: function(targetN) {
     try {
       if (typeof z === "undefined" || !z || !z.isRunning || typeof cg !== "function") return 1;
@@ -27,8 +111,10 @@ window.STEngine = {
       if (Math.abs(clamped - oldN) < 0.002) return oldN;
       var baseW = Math.max(320, window.innerWidth || 800);
       var baseH = Math.max(200, window.innerHeight || 400);
-      var centerX = z.camera.x + (baseW * oldN) / 2;
-      var centerY = z.camera.y + (baseH * oldN) / 2;
+      var viewW = (z.camera && z.camera.view && z.camera.view.width > 0) ? z.camera.view.width : baseW * oldN;
+      var viewH = (z.camera && z.camera.view && z.camera.view.height > 0) ? z.camera.view.height : baseH * oldN;
+      var centerX = z.camera.x + viewW / 2;
+      var centerY = z.camera.y + viewH / 2;
       n = clamped;
       var w = Math.max(320, Math.round(baseW * n));
       var h = Math.max(200, Math.round(baseH * n));
@@ -53,35 +139,37 @@ window.STEngine = {
   panBy: function(screenDx, screenDy) {
     try {
       if (typeof z === "undefined" || !z || !z.camera) return;
-      var scale = (typeof n === "number" && n > 0) ? n : 1;
+      var m = this._getCanvasMetrics();
       bh = false;
-      z.camera.x -= screenDx * scale;
-      z.camera.y -= screenDy * scale;
+      z.camera.x -= screenDx * m.scaleX;
+      z.camera.y -= screenDy * m.scaleY;
       if (typeof wg === "function") wg();
     } catch (e) {}
   },
   disableEdgeScroll: function() {
     try { bh = false; } catch (e) {}
   },
-  screenToWorld: function(sx, sy) {
-    var scale = (typeof n === "number" && n > 0) ? n : 1;
-    var camX = (typeof z !== "undefined" && z && z.camera) ? z.camera.x : 0;
-    var camY = (typeof z !== "undefined" && z && z.camera) ? z.camera.y : 0;
-    return { x: camX + sx * scale, y: camY + sy * scale };
+  previewPlaceCenter: function() {
+    var m = this._getCanvasMetrics();
+    return this.previewPlaceAt(m.left + m.width / 2, m.top + m.height / 2);
   },
   previewPlaceAt: function(sx, sy) {
     try {
       if (!this.isPlacing()) return false;
       var pt = this.screenToWorld(sx, sy);
       var ptr = z.input.activePointer;
-      ptr.x = sx; ptr.y = sy;
-      ptr.worldX = pt.x; ptr.worldY = pt.y;
       var prevLeft = ptr.leftButton.isDown;
       var prevRight = ptr.rightButton.isDown;
+      this._syncPointers(pt);
       ptr.leftButton.isDown = false;
       ptr.rightButton.isDown = false;
+      if (typeof j !== "undefined" && j) {
+        j.visible = true;
+        j.alpha = 0.82;
+        if (z.world && typeof z.world.bringToTop === "function") z.world.bringToTop(j);
+      }
       window.__ST_MOBILE_PLACE_CONFIRM = false;
-      if (typeof hn === "function") hn(ptr, sx, sy, false);
+      if (typeof hn === "function") hn(ptr, pt.px, pt.py, false);
       ptr.leftButton.isDown = prevLeft;
       ptr.rightButton.isDown = prevRight;
       return true;
@@ -92,26 +180,38 @@ window.STEngine = {
   },
   confirmPlaceAt: function(sx, sy) {
     try {
-      if (!this.isPlacing()) return false;
+      if (!this.isPlacing()) return "no_place";
       var pt = this.screenToWorld(sx, sy);
       var ptr = z.input.activePointer;
-      ptr.x = sx; ptr.y = sy;
-      ptr.worldX = pt.x; ptr.worldY = pt.y;
       var prevLeft = ptr.leftButton.isDown;
       var prevRight = ptr.rightButton.isDown;
+      this._syncPointers(pt);
       ptr.leftButton.isDown = true;
       ptr.rightButton.isDown = false;
+      if (typeof j !== "undefined" && j) {
+        j.visible = true;
+      }
       ji = undefined;
       window.__ST_MOBILE_PLACE_CONFIRM = true;
-      if (typeof hn === "function") hn(ptr, sx, sy, false);
+      if (typeof hn === "function") hn(ptr, pt.px, pt.py, false);
       window.__ST_MOBILE_PLACE_CONFIRM = false;
       ptr.leftButton.isDown = prevLeft;
       ptr.rightButton.isDown = prevRight;
-      return true;
+
+      var stillPlacing = this._hasLiveGhost();
+      if (!stillPlacing) {
+        Xi = false;
+        Sr = false;
+        Ir = undefined;
+        hn = undefined;
+        ln = false;
+        return "placed";
+      }
+      return "blocked";
     } catch (e) {
       window.__ST_MOBILE_PLACE_CONFIRM = false;
       if (window.__STLog) window.__STLog("ERR", "confirmPlaceAt: " + e.message);
-      return false;
+      return "error";
     }
   },
   handleSingleTap: function(sx, sy) {
@@ -119,7 +219,25 @@ window.STEngine = {
       if (!this.isInGame()) return "not_in_game";
       var pt = this.screenToWorld(sx, sy);
       var wx = pt.x, wy = pt.y;
-      var pad = 16 * ((typeof n === "number" && n > 0) ? n : 1);
+
+      // Minimap tap -> pan camera there directly
+      if (this._isOnMiniMap(pt)) {
+        try {
+          var scale = (typeof n === "number" && n > 0) ? n : 1;
+          var res = (typeof resolution === "number" && resolution > 0) ? resolution : 0.05;
+          var mx = (pt.px - miniMap.x * scale) / (res * scale);
+          var my = (pt.py - miniMap.y * scale) / (res * scale);
+          if (isFinite(mx) && isFinite(my)) {
+            var m = this._getCanvasMetrics();
+            z.camera.x = mx - m.viewW / 2;
+            z.camera.y = my - m.viewH / 2;
+            if (typeof wg === "function") wg();
+            return "minimap";
+          }
+        } catch (me) {}
+      }
+
+      var pad = 16 * Math.max(pt.scaleX, pt.scaleY);
       var hitFriendly = null;
       U.forEachAlive(function(e) {
         if (hitFriendly) return;
@@ -132,8 +250,7 @@ window.STEngine = {
         }
       });
       if (hitFriendly) {
-        var ptrS = z.input.activePointer;
-        ptrS.x = sx; ptrS.y = sy; ptrS.worldX = wx; ptrS.worldY = wy;
+        this._syncPointers(pt);
         Nd(true);
         Td(hitFriendly);
         if (typeof Cd === "function") { try { Cd(hitFriendly); } catch (ce) {} }
@@ -142,19 +259,47 @@ window.STEngine = {
       }
       if (typeof X !== "undefined" && X && X.length > 0) {
         var ptr = z.input.activePointer;
+        var mp = z.input.mousePointer;
         var prevX = ptr.x, prevY = ptr.y, prevWX = ptr.worldX, prevWY = ptr.worldY;
+        var prevMPX = mp ? mp.x : 0, prevMPY = mp ? mp.y : 0, prevMPWX = mp ? mp.worldX : 0, prevMPWY = mp ? mp.worldY : 0;
         var prevL = ptr.leftButton.isDown, prevR = ptr.rightButton.isDown, prevTD = ptr.rightButton.timeDown;
-        ptr.x = sx; ptr.y = sy;
-        ptr.worldX = wx; ptr.worldY = wy;
+
+        this._syncPointers(pt);
+        // Ensure vehicles and building rally points use the EXACT tapped world coordinates
+        if (typeof jo !== "undefined" && jo) {
+          jo.x = wx;
+          jo.y = wy;
+          jo.visible = true;
+          try { jo.play("click"); } catch (je) {}
+        }
+        // Prevent zd(Ol) from silently dropping repeat taps near the same tile
+        if (typeof Ol !== "undefined" && Ol) {
+          Ol.x = -999999;
+          Ol.y = -999999;
+        }
+        ln = false;
+        li = undefined;
         ptr.leftButton.isDown = false;
         ptr.rightButton.isDown = true;
         ptr.rightButton.timeDown = Date.now();
         if (typeof Vd === "function") Vd();
+        // Force jo back to exact tapped coordinate before lc()/tc() executes
+        if (typeof jo !== "undefined" && jo) {
+          jo.x = wx;
+          jo.y = wy;
+        }
         if (typeof lc === "function") lc();
+
         ptr.rightButton.isDown = prevR;
         ptr.leftButton.isDown = prevL;
         ptr.rightButton.timeDown = prevTD;
         ptr.x = prevX; ptr.y = prevY; ptr.worldX = prevWX; ptr.worldY = prevWY;
+        if (mp && mp !== ptr) {
+          mp.x = prevMPX; mp.y = prevMPY; mp.worldX = prevMPWX; mp.worldY = prevMPWY;
+        }
+        if (window.__STLog) {
+          window.__STLog("INPUT", "Order @ world(" + Math.round(wx) + "," + Math.round(wy) + ") cam(" + Math.round(z.camera.x) + "," + Math.round(z.camera.y) + ") n=" + (typeof n === "number" ? n.toFixed(2) : "1"));
+        }
         return "order";
       }
       return "empty";
@@ -208,9 +353,16 @@ window.STEngine = {
       if (this.isPlacing()) {
         if (typeof z !== "undefined" && z.sound) z.sound.play("cancel", 0.25);
         if (typeof tm === "function") tm();
+        Xi = false;
+        Sr = false;
+        Ir = undefined;
+        hn = undefined;
         if (window.__STLog) window.__STLog("INPUT", "Cancelled building placement");
         return "cancel_place";
       }
+      Xi = false;
+      Sr = false;
+      Ir = undefined;
       if (typeof Nd === "function") Nd(true);
       if (typeof $ === "function") {
         $("#command_window_container").css({ visibility: "hidden" });

@@ -137,7 +137,7 @@ fun RtsControlsOverlay(
                             imageVector = Icons.Filled.Terminal,
                             contentDescription = stringResource(R.string.cd_open_logger),
                             tint = if (state.errorCount > 0) DangerRed else ElectricCyan,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                     if (state.errorCount > 0) {
@@ -165,7 +165,7 @@ fun RtsControlsOverlay(
                         imageVector = if (state.isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
                         contentDescription = stringResource(R.string.cd_toggle_audio),
                         tint = if (state.isMuted) OrderAmber else TacticalText,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
                 IconButton(
@@ -176,7 +176,7 @@ fun RtsControlsOverlay(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.cd_reload_game),
                         tint = TacticalTextMuted,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
@@ -216,6 +216,7 @@ fun RtsControlsOverlay(
         ) {
             StrikeZoomSlider(
                 position = state.zoomPosition,
+                uiScale = state.uiScale,
                 onPositionChange = onZoomChange,
                 onDoubleTapReset = onZoomReset
             )
@@ -228,12 +229,13 @@ fun RtsControlsOverlay(
             exit = fadeOut(tween(180)),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 8.dp)
+                .padding(end = 6.dp)
         ) {
             CancelSelectionButton(
                 hasSelection = state.hasSelection,
                 isPlacing = state.isPlacing,
                 selectionCount = state.selectionCount,
+                uiScale = state.uiScale,
                 onClick = onCancelSelection
             )
         }
@@ -315,12 +317,14 @@ fun RtsControlsOverlay(
 @Composable
 private fun StrikeZoomSlider(
     position: Float,
+    uiScale: Float,
     onPositionChange: (Float) -> Unit,
     onDoubleTapReset: () -> Unit
 ) {
     val zoomDesc = stringResource(R.string.cd_zoom_slider)
-    val trackHeightDp = 152.dp
-    val handleHeightDp = 28.dp
+    val clampedScale = uiScale.coerceIn(0.6f, 1.15f)
+    val trackHeightDp = (146f * clampedScale).coerceIn(104f, 172f).dp
+    val handleHeightDp = 24.dp
     var trackHeightPx by remember { mutableFloatStateOf(1f) }
 
     // Map position (0f = top/2.35 zoomed out, 1f = bottom/0.60 zoomed in) to display scale
@@ -450,6 +454,7 @@ private fun CancelSelectionButton(
     hasSelection: Boolean,
     isPlacing: Boolean,
     selectionCount: Int,
+    uiScale: Float,
     onClick: () -> Unit
 ) {
     val active = hasSelection || isPlacing
@@ -463,12 +468,13 @@ private fun CancelSelectionButton(
         hasSelection -> CyanMuted
         else -> StrikePanelBg
     }
+    val btnSize = (54f * uiScale.coerceIn(0.8f, 1.15f)).coerceAtLeast(48f).dp
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .size(52.dp)
+            .size(btnSize)
             .clip(RoundedCornerShape(3.dp))
             .background(bg)
             .border(1.dp, if (active) accent else StrikeBorder, RoundedCornerShape(3.dp))
