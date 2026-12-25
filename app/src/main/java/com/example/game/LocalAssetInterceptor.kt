@@ -82,7 +82,7 @@ object LocalAssetInterceptor {
     private const val ZX_ORIGINAL =
         """var i=F.index;F.isFull=Object.keys(F.players).length>=F.maxPlayers;var n=te();E[F.index].players[n]="placeholder";Y.emit("add_ai",F.index,n)"""
     private const val ZX_PATCHED =
-        """var i=F.index;var rc=0;for(var rk in F.players){if(F.players[rk]&&typeof F.players[rk]==="object"){rc++}}F.isFull=rc>=F.maxPlayers;if(F.isFull){_("Game room is full.");return}var n=te();E[F.index].players[n]="placeholder";Y.emit("add_ai",F.index,n)"""
+        """var i=F.index;var rc=0;for(var rk in F.players){var _rp=F.players[rk];if(_rp&&typeof _rp==="object"&&_rp.team!=0){rc++}}F.isFull=rc>=F.maxPlayers;if(F.isFull){_("Game room is full.");return}var n=te();E[F.index].players[n]="placeholder";Y.emit("add_ai",F.index,n)"""
     private const val SB_ORIGINAL =
         """function sb(e){if(e==undefined){e=playerName}F.players[e].stats={};"""
     private const val SB_PATCHED =
@@ -99,6 +99,10 @@ object LocalAssetInterceptor {
         """playerColors[a].hex="0x"+playerColors[a].hex}}gameTypes="""
     private const val PC_PATCHED =
         """playerColors[a].hex="0x"+playerColors[a].hex}for(var ca=5;ca<=32;ca++){playerColors[ca]=playerColors[(ca-1)%4+1]}}gameTypes="""
+    private const val PC0_ORIGINAL =
+        """playerColors={1:{hue:.2,saturation:null,lighting:null,num:1,hex:"0x0072ff"}};"""
+    private const val PC0_PATCHED =
+        """playerColors={0:{hue:0,saturation:null,lighting:null,num:0,hex:"0x8ea9c4"},1:{hue:.2,saturation:null,lighting:null,num:1,hex:"0x0072ff"}};"""
     private const val SPRITE_KEY_ORIGINAL =
         """if(e.player==1){h="all"}else{h="all"+"-"+e.player}"""
     private const val SPRITE_KEY_PATCHED =
@@ -107,6 +111,30 @@ object LocalAssetInterceptor {
         """var o=playerColors[e.player].hex;if(e.selected){o="0xFFFFFF"}"""
     private const val MINIMAP_HEX_PATCHED =
         """var o=(playerColors[e.player]||playerColors[((Math.max(1,parseInt(e.player,10)||1)-1)%4)+1]).hex;if(e.selected){o="0xFFFFFF"}"""
+    private const val REMOVE_HANDLER_ORIGINAL =
+        """$("#"+g).on("click",function(){delete E[F.index].players[h];$(this).parent().parent().remove();Y.emit("004",$(this).parent().parent().data("playerkey"))})"""
+    private const val REMOVE_HANDLER_PATCHED =
+        """$("#"+g).on("click",function(){var _pk=$(this).parent().parent().data("playerkey");if(_pk===playerName){Y.emit("change_team",_pk,0);return}if(E&&E[F.index]&&E[F.index].players){delete E[F.index].players[_pk]}$(this).parent().parent().remove();Y.emit("004",_pk)})"""
+    private const val CLEANUP_TR_ORIGINAL =
+        """$("#"+o+" tr").each(function(){var e=$(this).data("playerkey");var t=false;for(var i in F.players){if(i==e){t=true}}if(!t){$(this).remove()}if(F.index==0){$(this).find("select").remove()}});"""
+    private const val CLEANUP_TR_PATCHED =
+        """$("#"+o+" tr:not(.empty_player)").each(function(){var e=$(this).data("playerkey");var t=false;for(var i in F.players){if(i==e&&F.players[i]&&typeof F.players[i]==="object"&&F.players[i].team!=0){t=true}}if(!t){$(this).remove()}if(F.index==0){$(this).find("select").remove()}});"""
+    private const val UX_OBS_ORIGINAL =
+        """if(F.players[h]=="placeholder"){continue}var u=".player_"+Lx(h);"""
+    private const val UX_OBS_PATCHED =
+        """if(F.players[h]=="placeholder"||typeof F.players[h]!=="object"||F.players[h].team==0){continue}var u=".player_"+Lx(h);"""
+    private const val MW_FN_ORIGINAL =
+        """function mw(e){var t=0;for(var i in e.players){if(e.players[i].playerKey!="x"&&e.players[i].playerKey!="placeholder"){t++}}var n=e.maxPlayers;var a=$(".empty_player").length;"""
+    private const val MW_FN_PATCHED =
+        """function mw(e){var t=0;for(var i in e.players){var _p=e.players[i];if(_p&&typeof _p==="object"&&_p.playerKey!="x"&&_p.playerKey!="placeholder"&&_p.team!=0){t++}}var n=e.maxPlayers;var a=$(".empty_player").length;"""
+    private const val MW_LOOP_ORIGINAL =
+        """while(a<s&&$(".player_list tbody").length>0){$(".player_list tr:not(.empty_player):last").after(r);a=$("tr.empty_player").length}"""
+    private const val MW_LOOP_PATCHED =
+        """while(a<s&&$(".player_list").length>0){var _tb=$(".player_list tbody").length>0?$(".player_list tbody"):$(".player_list");var _last=_tb.find("tr:not(.empty_player):last");if(_last.length>0){_last.after(r)}else{_tb.append(r)}a=$("tr.empty_player").length}"""
+    private const val DG_PAINT_ORIGINAL =
+        """if(z.input.activePointer.leftButton.isDown){var r;if(ji[0]!=undefined){r=Phaser.Math.distance(a[0],a[1],ji[0],ji[1])}else{r=999999}"""
+    private const val DG_PAINT_PATCHED =
+        """if(z.input.activePointer.leftButton.isDown&&(!window.__ST_MOBILE_MODE||window.__ST_MOBILE_PLACE_CONFIRM)){var r;if(ji[0]!=undefined){r=Phaser.Math.distance(a[0],a[1],ji[0],ji[1])}else{r=999999}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
 
     fun intercept(
@@ -240,8 +268,14 @@ object LocalAssetInterceptor {
                 val obPatched = js.contains(OB_ORIGINAL)
                 val mtPatched = js.contains(MT_ORIGINAL)
                 val pcPatched = js.contains(PC_ORIGINAL)
+                val pc0Patched = js.contains(PC0_ORIGINAL)
                 val skPatched = js.contains(SPRITE_KEY_ORIGINAL)
                 val mhPatched = js.contains(MINIMAP_HEX_ORIGINAL)
+                val rmPatched = js.contains(REMOVE_HANDLER_ORIGINAL)
+                val clPatched = js.contains(CLEANUP_TR_ORIGINAL)
+                val uoPatched = js.contains(UX_OBS_ORIGINAL)
+                val mwPatched = js.contains(MW_FN_ORIGINAL) && js.contains(MW_LOOP_ORIGINAL)
+                val dgPatched = js.contains(DG_PAINT_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -254,13 +288,20 @@ object LocalAssetInterceptor {
                 js = js.replace(OB_ORIGINAL, OB_PATCHED)
                 js = js.replace(MT_ORIGINAL, MT_PATCHED)
                 js = js.replace(PC_ORIGINAL, PC_PATCHED)
+                js = js.replace(PC0_ORIGINAL, PC0_PATCHED)
                 js = js.replace(SPRITE_KEY_ORIGINAL, SPRITE_KEY_PATCHED)
                 js = js.replace(MINIMAP_HEX_ORIGINAL, MINIMAP_HEX_PATCHED)
+                js = js.replace(REMOVE_HANDLER_ORIGINAL, REMOVE_HANDLER_PATCHED)
+                js = js.replace(CLEANUP_TR_ORIGINAL, CLEANUP_TR_PATCHED)
+                js = js.replace(UX_OBS_ORIGINAL, UX_OBS_PATCHED)
+                js = js.replace(MW_FN_ORIGINAL, MW_FN_PATCHED)
+                js = js.replace(MW_LOOP_ORIGINAL, MW_LOOP_PATCHED)
+                js = js.replace(DG_PAINT_ORIGINAL, DG_PAINT_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, sk=$skPatched, mh=$mhPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

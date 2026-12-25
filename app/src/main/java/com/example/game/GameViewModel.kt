@@ -72,7 +72,7 @@ class GameViewModel : ViewModel() {
     fun onGameStateReported(stateName: String) {
         val nextPhase = when (stateName) {
             "playing" -> GamePhase.PLAYING
-            "lobby" -> GamePhase.LOBBY
+            "lobby", "editor" -> GamePhase.LOBBY
             "loading" -> GamePhase.LOADING
             else -> return
         }

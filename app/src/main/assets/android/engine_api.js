@@ -427,5 +427,168 @@ window.STEngine = {
       if (window.__STLog) window.__STLog("ERR", "startTutorial: " + e.message);
       return false;
     }
+  },
+  getRoomState: function() {
+    try {
+      if (typeof F === "undefined" || !F || typeof F.players !== "object") return null;
+      var players = [];
+      for (var k in F.players) {
+        var p = F.players[k];
+        if (!p || typeof p !== "object") continue;
+        players.push({
+          key: k,
+          playerName: p.playerName || k,
+          player: Number(p.player) || 0,
+          team: Number(p.team) || 0,
+          isAI: !!p.isAI,
+          isObserver: !!p.isObserver || Number(p.team) === 0
+        });
+      }
+      return {
+        index: F.index,
+        maxPlayers: Number(F.maxPlayers) || 4,
+        playerName: typeof playerName !== "undefined" ? playerName : "",
+        authority: F.authority || "",
+        players: players
+      };
+    } catch (e) {
+      return null;
+    }
+  },
+  emitRoomEvent: function(name, arg1, arg2) {
+    try {
+      if (typeof Y === "undefined" || !Y || typeof Y.emit !== "function") return false;
+      if (arg2 !== undefined) {
+        Y.emit(name, arg1, arg2);
+      } else if (arg1 !== undefined) {
+        Y.emit(name, arg1);
+      } else {
+        Y.emit(name);
+      }
+      return true;
+    } catch (e) {
+      if (window.__STLog) window.__STLog("ERR", "emitRoomEvent: " + e.message);
+      return false;
+    }
+  },
+  isEditorMode: function() {
+    return typeof mode !== "undefined" && mode === "editor";
+  },
+  getEditorTool: function() {
+    if (!this.isEditorMode()) return "none";
+    var wMode = typeof W !== "undefined" ? W : "";
+    if (wMode === "texture" && typeof Dg === "function" && typeof j !== "undefined" && j && j.exists !== false) {
+      return "texture";
+    }
+    if (wMode === "gameObject" && typeof _i === "function" && typeof wi !== "undefined" && wi && wi.exists !== false && wi.isPlacingObject) {
+      return "gameObject";
+    }
+    return "none";
+  },
+  editorPanBy: function(screenDx, screenDy) {
+    try {
+      if (typeof z === "undefined" || !z || !z.camera) return;
+      var m = this._getCanvasMetrics();
+      if (typeof bh !== "undefined") bh = false;
+      z.camera.x -= screenDx * m.scaleX;
+      z.camera.y -= screenDy * m.scaleY;
+      if (typeof wg === "function") wg();
+    } catch (e) {}
+  },
+  editorPreviewAt: function(sx, sy) {
+    try {
+      var tool = this.getEditorTool();
+      if (tool === "none") return false;
+      var pt = this.screenToWorld(sx, sy);
+      var ptr = z.input.activePointer;
+      var prevL = ptr.leftButton.isDown;
+      var prevR = ptr.rightButton.isDown;
+      this._syncPointers(pt);
+      ptr.leftButton.isDown = false;
+      ptr.rightButton.isDown = false;
+      window.__ST_MOBILE_PLACE_CONFIRM = false;
+      if (tool === "texture" && typeof Dg === "function") {
+        Dg(ptr, pt.px, pt.py, false);
+      } else if (tool === "gameObject" && typeof _i === "function") {
+        _i(ptr, pt.px, pt.py, false);
+      }
+      ptr.leftButton.isDown = prevL;
+      ptr.rightButton.isDown = prevR;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+  editorTapAt: function(sx, sy, forceSpacing) {
+    try {
+      var tool = this.getEditorTool();
+      if (tool === "none") return "none";
+      var pt = this.screenToWorld(sx, sy);
+      var ptr = z.input.activePointer;
+      var prevL = ptr.leftButton.isDown;
+      var prevR = ptr.rightButton.isDown;
+      this._syncPointers(pt);
+      ptr.leftButton.isDown = true;
+      ptr.rightButton.isDown = false;
+      if (!forceSpacing) {
+        if (typeof ji !== "undefined") ji = [];
+        if (typeof wr !== "undefined") wr = 0;
+      }
+      window.__ST_MOBILE_PLACE_CONFIRM = true;
+      if (tool === "texture" && typeof Dg === "function") {
+        Dg(ptr, pt.px, pt.py, false);
+      } else if (tool === "gameObject" && typeof _i === "function") {
+        _i(ptr, pt.px, pt.py, false);
+      }
+      window.__ST_MOBILE_PLACE_CONFIRM = false;
+      ptr.leftButton.isDown = prevL;
+      ptr.rightButton.isDown = prevR;
+      return tool;
+    } catch (e) {
+      window.__ST_MOBILE_PLACE_CONFIRM = false;
+      if (window.__STLog) window.__STLog("ERR", "editorTapAt: " + e.message);
+      return "error";
+    }
+  },
+  editorCancelTool: function() {
+    try {
+      if (typeof Dg === "function" && typeof z !== "undefined" && z && z.input) {
+        z.input.deleteMoveCallback(Dg, window);
+      }
+      if (typeof _i === "function" && typeof z !== "undefined" && z && z.input) {
+        z.input.deleteMoveCallback(_i, window);
+      }
+      if (typeof wi !== "undefined" && wi) {
+        try { wi.destroy(); } catch (we) {}
+        wi.isPlacingObject = false;
+      }
+      if (typeof j !== "undefined" && j) {
+        try { j.destroy(); } catch (je) {}
+      }
+      if (typeof Xi !== "undefined") Xi = false;
+      if (typeof W !== "undefined") W = "";
+      if (typeof ji !== "undefined") ji = [];
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+  editorAdjustBrush: function(delta) {
+    try {
+      if (typeof j === "undefined" || !j || !j.scale) return 1;
+      var next = Math.max(0.3, Math.min(4.0, (j.scale.x || 1) + Number(delta || 0)));
+      j.scale.set(next);
+      return next;
+    } catch (e) {
+      return 1;
+    }
+  },
+  editorExitToLobby: function() {
+    try {
+      window.location.href = "/play";
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 };

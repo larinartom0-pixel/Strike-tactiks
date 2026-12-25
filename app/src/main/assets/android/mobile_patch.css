@@ -1202,3 +1202,284 @@ ul#main_lobby_links,
   color: #e6f1ff !important;
   text-shadow: none !important;
 }
+
+/* Match setup: +AI & Spectate row, Observers section, and '+' button on Open slots */
+#game_room_browser_dialog_parent.not_lobby .st-room-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+  margin: 2px 0 !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-spectate-btn {
+  position: static !important;
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 78px !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #cfe4fa !important;
+  background: rgba(110, 196, 255, 0.14) !important;
+  border: 1px solid rgba(110, 196, 255, 0.5) !important;
+  border-radius: 3px !important;
+  width: auto !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-spectate-btn.active {
+  color: #0a1019 !important;
+  background: linear-gradient(180deg, #8ed0ff, #4a9ae0) !important;
+  border-color: #d6efff !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-take-slot-btn {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 30px !important;
+  width: 30px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  color: #0a1019 !important;
+  background: linear-gradient(180deg, #ffe693, #d19b32) !important;
+  border: 1px solid #fff0b8 !important;
+  border-radius: 3px !important;
+  cursor: pointer !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-observers-box {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+  margin: 4px 0 2px 0 !important;
+  padding: 5px 8px !important;
+  background: rgba(110, 196, 255, 0.08) !important;
+  border: 1px solid rgba(110, 196, 255, 0.3) !important;
+  border-radius: 3px !important;
+  box-sizing: border-box !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-obs-label {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #8ea9c4 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-obs-list {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .st-obs-chip {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #d6e9ff !important;
+  background: rgba(16, 26, 42, 0.9) !important;
+  border: 1px solid rgba(142, 169, 196, 0.4) !important;
+  border-radius: 3px !important;
+  padding: 2px 8px !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby .remove_player {
+  min-width: 28px !important;
+  width: 28px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* Mobile Map Editor: sleek bottom toolbar + collapsible right tools drawer */
+.st-ed-bar {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 9500;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: rgba(10, 15, 23, 0.9);
+  border: 1px solid rgba(142, 169, 196, 0.5);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+body.st-editor-mode .st-ed-bar {
+  display: flex !important;
+}
+
+.st-ed-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  min-width: 48px !important;
+  width: auto !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #dce9f7 !important;
+  background: rgba(20, 30, 46, 0.95) !important;
+  border: 1px solid rgba(142, 169, 196, 0.45) !important;
+  border-radius: 4px !important;
+  background-image: none !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+.st-ed-btn.active,
+.st-ed-btn-primary.active {
+  color: #0a1019 !important;
+  background: linear-gradient(180deg, #ffe693, #d19b32) !important;
+  border-color: #fff0b8 !important;
+}
+
+.st-ed-btn-danger {
+  color: #ffd7db !important;
+  background: rgba(168, 36, 48, 0.78) !important;
+  border-color: rgba(255, 110, 122, 0.65) !important;
+}
+
+.st-ed-brush-btn {
+  display: none !important;
+  min-width: 40px !important;
+  padding: 0 10px !important;
+  font-size: 16px !important;
+}
+
+body.st-editor-mode #accordion-resizer {
+  position: fixed !important;
+  top: 48px !important;
+  right: 8px !important;
+  left: auto !important;
+  bottom: 58px !important;
+  width: min(290px, 46vw) !important;
+  height: auto !important;
+  max-height: calc(100vh - 110px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  background: rgba(9, 14, 22, 0.95) !important;
+  border: 1px solid rgba(142, 169, 196, 0.5) !important;
+  border-radius: 5px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72) !important;
+  padding: 6px !important;
+  z-index: 9400 !important;
+  box-sizing: border-box !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  transform: translateX(calc(100% + 24px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: transform 0.18s ease, opacity 0.18s ease !important;
+}
+
+body.st-editor-mode.st-editor-drawer-open #accordion-resizer {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+body.st-editor-mode #accord_icons,
+body.st-editor-mode #accord_min_max {
+  display: none !important;
+}
+
+body.st-editor-mode #accordion {
+  width: 100% !important;
+  height: auto !important;
+}
+
+body.st-editor-mode #accordion h3 {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  padding: 9px 12px !important;
+  margin: 4px 0 0 0 !important;
+  background: rgba(20, 31, 48, 0.95) !important;
+  border: 1px solid rgba(142, 169, 196, 0.35) !important;
+  border-radius: 3px !important;
+  color: #ffe693 !important;
+}
+
+body.st-editor-mode #accordion .ui-accordion-content {
+  padding: 8px !important;
+  height: auto !important;
+  max-height: 46vh !important;
+  overflow-y: auto !important;
+  background: rgba(11, 16, 25, 0.92) !important;
+  border: 1px solid rgba(142, 169, 196, 0.25) !important;
+  touch-action: pan-y !important;
+}
+
+body.st-editor-mode #accordion-resizer .texture {
+  width: 58px !important;
+  height: 58px !important;
+  margin: 4px !important;
+  border-radius: 3px !important;
+  border: 1px solid rgba(142, 169, 196, 0.3) !important;
+}
+
+body.st-editor-mode .gameObjectTable tr td {
+  padding: 7px 6px !important;
+  font-size: 12px !important;
+}
+
+body.st-editor-mode #player_positions_cont {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+body.st-editor-mode #player_positions_cont button,
+body.st-editor-mode #save_load_container button,
+body.st-editor-mode #save_load_container input[type="submit"],
+body.st-editor-mode #settings_container input[type="submit"] {
+  min-height: 36px !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+body.st-editor-mode #save_load_container input[type="text"],
+body.st-editor-mode #save_load_container input:not([type="submit"]):not([type="file"]),
+body.st-editor-mode #save_load_container select,
+body.st-editor-mode #player_select {
+  min-height: 34px !important;
+  font-size: 12px !important;
+  padding: 4px 6px !important;
+  box-sizing: border-box !important;
+}
+
+body.st-editor-mode #publish_map {
+  display: none !important;
+}
+

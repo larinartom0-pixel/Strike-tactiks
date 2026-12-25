@@ -134,6 +134,150 @@
     if (addAi && !addAi.textContent.trim()) {
       addAi.textContent = '+AI';
     }
+    if (!currentRoom) return;
+
+    var eng = engine();
+    var room = (eng && typeof eng.getRoomState === 'function') ? eng.getRoomState() : null;
+    if (!room || !room.index || room.index === 0) return;
+
+    // Group +AI and Spectate side by side cleanly
+    var actionsRow = document.getElementById('st-room-actions');
+    if (!actionsRow && addAi && addAi.parentNode) {
+      actionsRow = document.createElement('div');
+      actionsRow.id = 'st-room-actions';
+      actionsRow.className = 'st-room-actions';
+      addAi.parentNode.insertBefore(actionsRow, addAi);
+      actionsRow.appendChild(addAi);
+    } else if (actionsRow && addAi && addAi.parentNode !== actionsRow) {
+      actionsRow.insertBefore(addAi, actionsRow.firstChild);
+    }
+
+    var myPlayer = null;
+    var observers = [];
+    var usedSlots = {};
+    room.players.forEach(function (p) {
+      if (p.key === room.playerName) myPlayer = p;
+      if (p.isObserver || p.team === 0) {
+        observers.push(p);
+      } else if (p.player > 0) {
+        usedSlots[p.player] = true;
+      }
+    });
+    var amObserver = !!(myPlayer && (myPlayer.isObserver || myPlayer.team === 0));
+
+    var specBtn = document.getElementById('st-spectate-btn');
+    if (actionsRow && !specBtn) {
+      specBtn = document.createElement('button');
+      specBtn.id = 'st-spectate-btn';
+      specBtn.type = 'button';
+      specBtn.className = 'gray st-spectate-btn';
+      specBtn.textContent = 'Spectate';
+      specBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var e2 = engine();
+        if (!e2 || typeof e2.getRoomState !== 'function' || typeof e2.emitRoomEvent !== 'function') return;
+        var st = e2.getRoomState();
+        if (!st) return;
+        var me = null;
+        for (var idx = 0; idx < st.players.length; idx++) {
+          if (st.players[idx].key === st.playerName) { me = st.players[idx]; break; }
+        }
+        var obsNow = !!(me && (me.isObserver || me.team === 0));
+        if (obsNow) {
+          var u = {};
+          st.players.forEach(function (p) {
+            if (!p.isObserver && p.team !== 0 && p.player > 0) u[p.player] = true;
+          });
+          var firstFree = 1;
+          while (firstFree <= st.maxPlayers && u[firstFree]) firstFree++;
+          if (firstFree <= st.maxPlayers) {
+            e2.emitRoomEvent('take_slot', firstFree);
+            emitLog('INFO', 'Joined player slot #' + firstFree);
+          }
+        } else {
+          e2.emitRoomEvent('change_team', st.playerName, 0);
+          emitLog('INFO', 'Moved to Observers');
+        }
+      });
+      actionsRow.appendChild(specBtn);
+    }
+    if (specBtn) {
+      specBtn.textContent = amObserver ? 'Join Slot' : 'Spectate';
+      specBtn.classList.toggle('active', amObserver);
+    }
+
+    // Build free slot list 1..maxPlayers and wire '+' buttons on Open rows
+    var freeSlots = [];
+    for (var sl = 1; sl <= room.maxPlayers; sl++) {
+      if (!usedSlots[sl]) freeSlots.push(sl);
+    }
+    var table = currentRoom.querySelector('table.player_list');
+    if (table) {
+      var emptyRows = table.querySelectorAll('tr.empty_player');
+      for (var ei = 0; ei < emptyRows.length; ei++) {
+        var row = emptyRows[ei];
+        var slotNum = freeSlots[ei] != null ? freeSlots[ei] : (ei + 1);
+        row.setAttribute('data-slot', String(slotNum));
+        var numEl = row.querySelector('.player_num');
+        if (numEl) numEl.textContent = String(slotNum);
+        var nameTd = row.querySelector('.player_name_td');
+        if (nameTd) {
+          var plusBtn = row.querySelector('.st-take-slot-btn');
+          var targetTd = row.querySelector('td:last-child');
+          if (amObserver) {
+            if (!plusBtn && targetTd) {
+              plusBtn = document.createElement('button');
+              plusBtn.type = 'button';
+              plusBtn.className = 'st-take-slot-btn';
+              plusBtn.textContent = '+';
+              plusBtn.title = 'Join slot';
+              plusBtn.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                var tr = this.closest('tr.empty_player');
+                var sn = tr ? parseInt(tr.getAttribute('data-slot'), 10) : 0;
+                var e2 = engine();
+                if (e2 && sn > 0 && typeof e2.emitRoomEvent === 'function') {
+                  e2.emitRoomEvent('take_slot', sn);
+                  emitLog('INFO', 'Observer took slot #' + sn);
+                }
+              });
+              targetTd.appendChild(plusBtn);
+            }
+          } else if (plusBtn && plusBtn.parentNode) {
+            plusBtn.parentNode.removeChild(plusBtn);
+          }
+        }
+      }
+    }
+
+    // Separate Observers section right below the active player table
+    var obsBox = document.getElementById('st-observers-box');
+    if (observers.length > 0) {
+      if (!obsBox) {
+        obsBox = document.createElement('div');
+        obsBox.id = 'st-observers-box';
+        obsBox.className = 'st-observers-box';
+      }
+      if (table && obsBox.previousSibling !== table) {
+        if (table.nextSibling) {
+          table.parentNode.insertBefore(obsBox, table.nextSibling);
+        } else {
+          table.parentNode.appendChild(obsBox);
+        }
+      }
+      var sig = observers.map(function (o) { return o.key + ':' + o.playerName; }).join('|');
+      if (obsBox.getAttribute('data-sig') !== sig) {
+        obsBox.setAttribute('data-sig', sig);
+        var chips = observers.map(function (o) {
+          return '<span class="st-obs-chip">' + escapeHtml(o.playerName) + '</span>';
+        }).join('');
+        obsBox.innerHTML = '<span class="st-obs-label">Observers:</span><div class="st-obs-list">' + chips + '</div>';
+      }
+    } else if (obsBox && obsBox.parentNode) {
+      obsBox.parentNode.removeChild(obsBox);
+    }
   }
 
   function injectUiScaleOption() {
@@ -198,7 +342,7 @@
   }
 
   // Gesture tracking state
-  var mode = 'idle'; // 'idle' | 'pan_or_tap' | 'panning' | 'box_select'
+  var mode = 'idle'; // 'idle' | 'pan_or_tap' | 'panning' | 'box_select' | 'ed_pinch' | 'ed_paint'
   var systemGestureActive = false;
   var lastTouchActivity = 0;
   var startX = 0, startY = 0;
@@ -208,6 +352,108 @@
   var lastPlaceTapTime = 0;
   var lastPlaceTapX = 0, lastPlaceTapY = 0;
   var muted = false;
+
+  // Mobile Map Editor state
+  var editorInitialized = false;
+  var editorDrawerOpen = false;
+  var editorPanOnly = false;
+  var edPinchDist = 0;
+
+  function syncEditorUi(eng) {
+    var inEd = !!(eng && typeof eng.isEditorMode === 'function' && eng.isEditorMode());
+    document.body.classList.toggle('st-editor-mode', inEd);
+    if (!inEd) {
+      document.body.classList.remove('st-editor-drawer-open');
+      return;
+    }
+
+    var acc = document.getElementById('accordion-resizer');
+    if (acc && !editorInitialized) {
+      editorInitialized = true;
+      editorDrawerOpen = false;
+      emitLog('INFO', 'Mobile Map Editor UI initialized');
+    }
+    document.body.classList.toggle('st-editor-drawer-open', editorDrawerOpen);
+
+    var bar = document.getElementById('st-ed-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'st-ed-bar';
+      bar.className = 'st-ed-bar';
+      bar.innerHTML =
+        '<button type="button" id="st-ed-exit" class="st-ed-btn">Lobby</button>' +
+        '<button type="button" id="st-ed-tools" class="st-ed-btn st-ed-btn-primary">Tools</button>' +
+        '<button type="button" id="st-ed-mode" class="st-ed-btn">Pan</button>' +
+        '<button type="button" id="st-ed-brush-minus" class="st-ed-btn st-ed-brush-btn">-</button>' +
+        '<button type="button" id="st-ed-brush-plus" class="st-ed-btn st-ed-brush-btn">+</button>' +
+        '<button type="button" id="st-ed-cancel" class="st-ed-btn st-ed-btn-danger">Cancel</button>';
+      document.body.appendChild(bar);
+
+      ['touchstart', 'touchmove', 'touchend'].forEach(function (evName) {
+        bar.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: true });
+      });
+
+      document.getElementById('st-ed-exit').addEventListener('click', function () {
+        var e2 = engine();
+        if (e2 && typeof e2.editorExitToLobby === 'function') e2.editorExitToLobby();
+      });
+      document.getElementById('st-ed-tools').addEventListener('click', function () {
+        editorDrawerOpen = !editorDrawerOpen;
+        document.body.classList.toggle('st-editor-drawer-open', editorDrawerOpen);
+        this.classList.toggle('active', editorDrawerOpen);
+      });
+      document.getElementById('st-ed-mode').addEventListener('click', function () {
+        editorPanOnly = !editorPanOnly;
+        syncEditorUi(engine());
+      });
+      document.getElementById('st-ed-brush-minus').addEventListener('click', function () {
+        var e2 = engine();
+        if (e2 && typeof e2.editorAdjustBrush === 'function') e2.editorAdjustBrush(-0.2);
+      });
+      document.getElementById('st-ed-brush-plus').addEventListener('click', function () {
+        var e2 = engine();
+        if (e2 && typeof e2.editorAdjustBrush === 'function') e2.editorAdjustBrush(0.2);
+      });
+      document.getElementById('st-ed-cancel').addEventListener('click', function () {
+        var e2 = engine();
+        if (e2 && typeof e2.editorCancelTool === 'function') e2.editorCancelTool();
+        editorPanOnly = false;
+        syncEditorUi(e2);
+      });
+
+      // Auto-close the tools drawer after user taps a texture/unit/plant to place
+      document.addEventListener('click', function (ev) {
+        if (!document.body.classList.contains('st-editor-mode')) return;
+        var tgt = ev.target;
+        if (!tgt || typeof tgt.closest !== 'function') return;
+        if (tgt.closest('#accordion-resizer .texture') || tgt.closest('#accordion-resizer .gameObjectTable tr')) {
+          editorPanOnly = false;
+          setTimeout(function () {
+            editorDrawerOpen = false;
+            document.body.classList.remove('st-editor-drawer-open');
+            var tb = document.getElementById('st-ed-tools');
+            if (tb) tb.classList.remove('active');
+          }, 120);
+        }
+      }, true);
+    }
+
+    var tool = typeof eng.getEditorTool === 'function' ? eng.getEditorTool() : 'none';
+    var hasTool = tool !== 'none';
+    var modeBtn = document.getElementById('st-ed-mode');
+    if (modeBtn) {
+      modeBtn.textContent = (!hasTool || editorPanOnly) ? 'Pan' : (tool === 'texture' ? 'Paint' : 'Place');
+      modeBtn.classList.toggle('active', hasTool && !editorPanOnly);
+    }
+    var cancelBtn = document.getElementById('st-ed-cancel');
+    if (cancelBtn) cancelBtn.style.display = hasTool ? 'inline-flex' : 'none';
+    var brushBtns = bar.querySelectorAll('.st-ed-brush-btn');
+    for (var bi = 0; bi < brushBtns.length; bi++) {
+      brushBtns[bi].style.display = tool === 'texture' ? 'inline-flex' : 'none';
+    }
+    var toolsBtn = document.getElementById('st-ed-tools');
+    if (toolsBtn) toolsBtn.classList.toggle('active', editorDrawerOpen);
+  }
 
   function updateBoxVisual(x1, y1, x2, y2) {
     var el = ensureSelectBox();
@@ -235,6 +481,7 @@
     mode = 'idle';
     totalMoved = 0;
     lastTouchActivity = 0;
+    edPinchDist = 0;
     if (clearSystemFlag) systemGestureActive = false;
   }
 
@@ -250,7 +497,9 @@
 
     gameEl.addEventListener('touchstart', function (e) {
       var eng = engine();
-      if (!eng || !eng.isInGame()) return; // Let lobby / editor handle natively
+      if (!eng) return;
+      var inEd = typeof eng.isEditorMode === 'function' && eng.isEditorMode();
+      if (!eng.isInGame() && !inEd) return; // Let lobby handle natively
       eng.disableEdgeScroll();
       lastTouchActivity = Date.now();
 
@@ -262,6 +511,35 @@
       }
 
       if (systemGestureActive) return;
+
+      if (inEd) {
+        if (e.touches.length === 2) {
+          mode = 'ed_pinch';
+          edPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          safePreventDefault(e);
+          e.stopPropagation();
+          return;
+        }
+        if (e.touches.length === 1) {
+          var te = e.touches[0];
+          startX = lastX = te.clientX;
+          startY = lastY = te.clientY;
+          totalMoved = 0;
+          var tool = typeof eng.getEditorTool === 'function' ? eng.getEditorTool() : 'none';
+          if (tool !== 'none' && !editorPanOnly) {
+            mode = tool === 'texture' ? 'ed_paint' : 'pan_or_tap';
+            eng.editorPreviewAt(te.clientX, te.clientY);
+          } else {
+            mode = 'pan_or_tap';
+          }
+          safePreventDefault(e);
+          e.stopPropagation();
+        }
+        return;
+      }
 
       if (e.touches.length === 2) {
         mode = 'box_select';
@@ -295,7 +573,9 @@
 
     gameEl.addEventListener('touchmove', function (e) {
       var eng = engine();
-      if (!eng || !eng.isInGame()) return;
+      if (!eng) return;
+      var inEd = typeof eng.isEditorMode === 'function' && eng.isEditorMode();
+      if (!eng.isInGame() && !inEd) return;
       lastTouchActivity = Date.now();
 
       if (e.touches.length >= 3) {
@@ -305,6 +585,43 @@
       }
 
       if (systemGestureActive) return;
+
+      if (inEd) {
+        if (mode === 'ed_pinch' && e.touches.length === 2) {
+          var newDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (edPinchDist > 10 && newDist > 10 && typeof eng.setZoom === 'function') {
+            var ratio = edPinchDist / newDist;
+            eng.setZoom(eng.getZoom() * ratio);
+          }
+          edPinchDist = newDist;
+          safePreventDefault(e);
+          e.stopPropagation();
+          return;
+        }
+        if (e.touches.length === 1) {
+          var te = e.touches[0];
+          var edx = te.clientX - lastX;
+          var edy = te.clientY - lastY;
+          lastX = te.clientX;
+          lastY = te.clientY;
+          totalMoved += Math.hypot(edx, edy);
+          var edTool = typeof eng.getEditorTool === 'function' ? eng.getEditorTool() : 'none';
+          if (mode === 'ed_paint' && edTool === 'texture') {
+            eng.editorTapAt(te.clientX, te.clientY, true);
+          } else if (edTool === 'gameObject' && !editorPanOnly) {
+            eng.editorPreviewAt(te.clientX, te.clientY);
+          } else if (totalMoved > 6) {
+            mode = 'panning';
+            eng.editorPanBy(edx, edy);
+          }
+          safePreventDefault(e);
+          e.stopPropagation();
+        }
+        return;
+      }
 
       if (mode === 'box_select' && e.touches.length === 2) {
         boxX1 = e.touches[0].clientX;
@@ -349,7 +666,8 @@
 
     function onTouchEnd(e) {
       var eng = engine();
-      if (!eng || !eng.isInGame()) {
+      var inEd = !!(eng && typeof eng.isEditorMode === 'function' && eng.isEditorMode());
+      if (!eng || (!eng.isInGame() && !inEd)) {
         abortGesture(true);
         return;
       }
@@ -360,6 +678,21 @@
         if (!e.touches || e.touches.length === 0) {
           abortGesture(true);
         }
+        return;
+      }
+
+      if (inEd) {
+        var edTool = typeof eng.getEditorTool === 'function' ? eng.getEditorTool() : 'none';
+        if (mode === 'ed_paint' && edTool === 'texture') {
+          eng.editorTapAt(startX, startY, false);
+          showRipple(startX, startY, 'st-place-ripple');
+        } else if (mode === 'pan_or_tap' && totalMoved <= 18 && edTool !== 'none' && !editorPanOnly) {
+          eng.editorTapAt(startX, startY, false);
+          showRipple(startX, startY, 'st-place-ripple');
+        }
+        if (e.touches.length === 0) abortGesture(true);
+        safePreventDefault(e);
+        e.stopPropagation();
         return;
       }
 
@@ -445,11 +778,13 @@
         abortGesture(true);
       }
       var eng = engine();
+      syncEditorUi(eng);
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');
       var loadVisible = load && window.getComputedStyle(load).display !== 'none';
       var inGame = (eng && eng.isInGame()) || (res && window.getComputedStyle(res).display !== 'none');
-      var state = inGame ? 'playing' : (loadVisible ? 'loading' : 'lobby');
+      var inEd = !!(eng && typeof eng.isEditorMode === 'function' && eng.isEditorMode());
+      var state = inGame ? 'playing' : (loadVisible ? 'loading' : (inEd ? 'editor' : 'lobby'));
 
       if (state !== lastState) {
         lastState = state;
@@ -507,7 +842,11 @@
     },
     cancelOrDeselect: function () {
       var eng = engine();
-      if (eng) {
+      if (eng && typeof eng.isEditorMode === 'function' && eng.isEditorMode()) {
+        eng.editorCancelTool();
+        editorPanOnly = false;
+        syncEditorUi(eng);
+      } else if (eng) {
         eng.cancelOrDeselect();
       } else {
         var evt = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true });

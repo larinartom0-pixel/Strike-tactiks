@@ -227,9 +227,13 @@
         if (!room) break;
         sanitizePlayers(room);
         var currentKeys = Object.keys(room.players);
+        var activeKeys = currentKeys.filter(function (k) {
+          var p = room.players[k];
+          return p && !p.isObserver && Number(p.team) !== 0;
+        });
         var maxP = room.maxPlayers || 4;
-        if (!aiName || room.players[aiName] || currentKeys.length >= maxP) {
-          if (currentKeys.length >= maxP && window.__STLog) {
+        if (!aiName || room.players[aiName] || activeKeys.length >= maxP) {
+          if (activeKeys.length >= maxP && window.__STLog) {
             window.__STLog('INFO', 'Room full (max ' + maxP + ' players)');
           }
           broadcast('game_rooms', [JSON.stringify(rooms)]);
@@ -237,16 +241,17 @@
         }
 
         var usedNums = {};
-        currentKeys.forEach(function (k) {
+        activeKeys.forEach(function (k) {
           var p = room.players[k];
-          if (p && typeof p.player === 'number') usedNums[p.player] = true;
+          if (p && typeof p.player === 'number' && p.player > 0) usedNums[p.player] = true;
         });
         var num = 1;
         while (num <= maxP && usedNums[num]) num++;
-        if (num > maxP) num = currentKeys.length + 1;
+        if (num > maxP) num = activeKeys.length + 1;
 
         room.players[aiName] = {
           isAI: true,
+          isObserver: false,
           ready: true,
           difficulty: 'medium',
           auth: playerName,
@@ -258,6 +263,63 @@
           player: num,
           team: num
         };
+        broadcast('game_rooms', [JSON.stringify(rooms)]);
+        break;
+      }
+
+      case '004': {
+        var rDel = rooms[info.currentRoom];
+        var pkDel = params[0];
+        if (!rDel || !pkDel) break;
+        sanitizePlayers(rDel);
+        var targetP = rDel.players[pkDel];
+        if (targetP) {
+          if (!targetP.isAI && pkDel === playerName) {
+            targetP.isObserver = true;
+            targetP.team = 0;
+            targetP.player = 0;
+          } else {
+            delete rDel.players[pkDel];
+          }
+        }
+        broadcast('game_rooms', [JSON.stringify(rooms)]);
+        break;
+      }
+
+      case 'take_slot': {
+        var rTake = rooms[info.currentRoom];
+        var reqSlot = parseInt(params[0], 10);
+        if (!rTake || isNaN(reqSlot) || reqSlot < 1) break;
+        sanitizePlayers(rTake);
+        var maxSlot = rTake.maxPlayers || 4;
+        if (reqSlot > maxSlot) break;
+        var me = rTake.players[playerName];
+        if (!me) {
+          me = {
+            isAI: false,
+            isObserver: false,
+            ready: false,
+            resources: { ore: 100, carbon: 200, energy: 200 },
+            dm: 1,
+            dr: 1,
+            playerKey: playerName,
+            id: playerName,
+            playerName: playerName,
+            player: reqSlot,
+            team: reqSlot
+          };
+          rTake.players[playerName] = me;
+        }
+        var taken = Object.keys(rTake.players).some(function (k) {
+          if (k === playerName) return false;
+          var op = rTake.players[k];
+          return op && !op.isObserver && Number(op.team) !== 0 && Number(op.player) === reqSlot;
+        });
+        if (!taken) {
+          me.isObserver = false;
+          me.player = reqSlot;
+          me.team = reqSlot;
+        }
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         break;
       }
@@ -276,9 +338,37 @@
       case 'change_team': {
         var rTeam = rooms[info.currentRoom];
         var pkTeam = params[0];
-        var teamVal = params[1];
-        if (rTeam && rTeam.players[pkTeam]) {
-          rTeam.players[pkTeam].team = teamVal;
+        var teamVal = parseInt(params[1], 10);
+        if (rTeam && rTeam.players[pkTeam] && !isNaN(teamVal)) {
+          sanitizePlayers(rTeam);
+          var pt = rTeam.players[pkTeam];
+          if (teamVal === 0 && !pt.isAI) {
+            pt.isObserver = true;
+            pt.team = 0;
+            pt.player = 0;
+          } else if (teamVal > 0) {
+            if (pt.isObserver || !pt.player || pt.player < 1) {
+              var mP = rTeam.maxPlayers || 4;
+              var uNums = {};
+              Object.keys(rTeam.players).forEach(function (k) {
+                if (k === pkTeam) return;
+                var op = rTeam.players[k];
+                if (op && !op.isObserver && Number(op.team) !== 0 && op.player > 0) {
+                  uNums[op.player] = true;
+                }
+              });
+              var freeSlot = 1;
+              while (freeSlot <= mP && uNums[freeSlot]) freeSlot++;
+              if (freeSlot <= mP) {
+                pt.isObserver = false;
+                pt.player = freeSlot;
+                pt.team = teamVal;
+              }
+            } else {
+              pt.isObserver = false;
+              pt.team = teamVal;
+            }
+          }
           broadcast('game_rooms', [JSON.stringify(rooms)]);
         }
         break;
