@@ -535,17 +535,303 @@
     }, true);
   }
 
+  // =========================================================================
+  // Offline Map Browser: real filtering & pagination across 157 bundled maps
+  // =========================================================================
+  var mapCatalog = null;
+  var mapCatalogLoading = false;
+  var mapPage = 0;
+  var MAPS_PER_PAGE = 6;
+  var mapFilters = {
+    browse: 'All',   // 'All' | '1' (Official) | '2' (Community)
+    gameType: '49',  // 'All' | '49' (Standard) | '50' (Survival) | '51' (Deathmatch)
+    players: 'All',  // 'All' | '1' | '2' | '3' | '4'
+    search: ''
+  };
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function loadMapCatalog(cb) {
+    if (mapCatalog) { cb(mapCatalog); return; }
+    if (mapCatalogLoading) return;
+    mapCatalogLoading = true;
+    fetch('/android/maps_index.json')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        mapCatalog = Array.isArray(data) ? data : [];
+        mapCatalogLoading = false;
+        emitLog('INFO', 'Loaded offline map index: ' + mapCatalog.length + ' maps');
+        cb(mapCatalog);
+      })
+      .catch(function (err) {
+        mapCatalogLoading = false;
+        emitLog('ERR', 'Failed to load maps_index.json: ' + (err && err.message ? err.message : err));
+      });
+  }
+
+  function getFilteredMaps() {
+    if (!mapCatalog) return [];
+    var q = (mapFilters.search || '').trim().toLowerCase();
+    var gtName = mapFilters.gameType === '49' ? 'Standard'
+      : (mapFilters.gameType === '50' ? 'Survival'
+        : (mapFilters.gameType === '51' ? 'Deathmatch' : 'All'));
+    return mapCatalog.filter(function (m) {
+      if (mapFilters.browse === '1' && !m.o) return false;
+      if (mapFilters.browse === '2' && m.o) return false;
+      if (gtName !== 'All' && (!m.g || m.g.indexOf(gtName) === -1)) return false;
+      if (mapFilters.players !== 'All' && String(m.p) !== String(mapFilters.players)) return false;
+      if (q) {
+        var hay = (m.t + ' ' + m.a + ' ' + m.s).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function buildPagerHtml(cur, totalPages) {
+    if (totalPages <= 1) return '';
+    var items = [];
+    if (cur > 0) {
+      items.push('<li class="pager-previous"><a href="#" data-st-page="' + (cur - 1) + '">&lsaquo; prev</a></li>');
+    }
+    var pages = [];
+    var start = Math.max(0, cur - 2);
+    var end = Math.min(totalPages - 1, start + 4);
+    start = Math.max(0, end - 4);
+    if (start > 0) {
+      pages.push(0);
+      if (start > 1) pages.push('...');
+    }
+    for (var p = start; p <= end; p++) pages.push(p);
+    if (end < totalPages - 1) {
+      if (end < totalPages - 2) pages.push('...');
+      pages.push(totalPages - 1);
+    }
+    pages.forEach(function (p) {
+      if (p === '...') {
+        items.push('<li class="pager-ellipsis">&hellip;</li>');
+      } else if (p === cur) {
+        items.push('<li class="pager-current">' + (p + 1) + '</li>');
+      } else {
+        items.push('<li class="pager-item"><a href="#" data-st-page="' + p + '">' + (p + 1) + '</a></li>');
+      }
+    });
+    if (cur < totalPages - 1) {
+      items.push('<li class="pager-next"><a href="#" data-st-page="' + (cur + 1) + '">next &rsaquo;</a></li>');
+    }
+    return '<h2 class="element-invisible">Pages</h2><div class="item-list"><ul class="pager">' + items.join('') + '</ul></div>';
+  }
+
+  function renderOfflineMaps() {
+    var root = document.getElementById('map_selection');
+    if (!root || !mapCatalog) return;
+    var view = root.querySelector('.view-maps');
+    if (!view) return;
+
+    var filtered = getFilteredMaps();
+    var totalPages = Math.max(1, Math.ceil(filtered.length / MAPS_PER_PAGE));
+    if (mapPage >= totalPages) mapPage = totalPages - 1;
+    if (mapPage < 0) mapPage = 0;
+
+    var slice = filtered.slice(mapPage * MAPS_PER_PAGE, (mapPage + 1) * MAPS_PER_PAGE);
+    var content = view.querySelector('.view-content');
+    if (!content) {
+      content = document.createElement('div');
+      content.className = 'view-content';
+      view.appendChild(content);
+    }
+
+    if (slice.length === 0) {
+      content.innerHTML =
+        '<div class="st-maps-empty">' +
+        '<div>No maps match these filters (' + filtered.length + ').</div>' +
+        '<button type="button" class="st-maps-reset-btn" id="st-maps-reset">Reset filters</button>' +
+        '</div>';
+    } else {
+      var rows = [];
+      for (var r = 0; r < slice.length; r += 3) {
+        var cols = [];
+        for (var c = 0; c < 3; c++) {
+          var m = slice[r + c];
+          if (!m) {
+            cols.push('<td class="col-' + (c + 1) + '"></td>');
+            continue;
+          }
+          var gtLis = (m.g || []).map(function (gt) {
+            return '<li class="gametype_li" data-gametype="' + escapeHtml(gt) + '">' + escapeHtml(gt) + '</li>';
+          }).join('');
+          var imgTag = m.i
+            ? '<img typeof="foaf:Image" src="' + escapeHtml(m.i) + '" width="180" height="180" alt="' + escapeHtml(m.t) + '" />'
+            : '<img typeof="foaf:Image" src="/game_vx/assets/branding/logo.png" width="180" height="180" alt="' + escapeHtml(m.t) + '" />';
+          cols.push(
+            '<td class="col-' + (c + 1) + (c === 0 ? ' col-first' : (c === 2 ? ' col-last' : '')) + '">' +
+            '<div class="views-field views-field-field-thumb-map map_container">' +
+            imgTag +
+            '<div class="map_link">' + escapeHtml(m.u) + '</div>' +
+            '<ul id="map_info">' +
+            '<li>' + escapeHtml(m.t) + '</li>' +
+            '<li>' + escapeHtml(m.s) + '</li>' +
+            '<li>Players: ' + escapeHtml(m.p) + '</li>' +
+            gtLis +
+            '</ul>' +
+            '</div>' +
+            '<div class="views-field views-field-name">' +
+            '<span class="views-label views-label-name">By</span> ' +
+            '<span class="field-content">' + escapeHtml(m.a) + '</span>' +
+            '</div>' +
+            '</td>'
+          );
+        }
+        rows.push('<tr class="row-' + (r / 3 + 1) + (r === 0 ? ' row-first' : '') + '">' + cols.join('') + '</tr>');
+      }
+      content.innerHTML = '<table class="views-view-grid cols-3"><tbody>' + rows.join('') + '</tbody></table>';
+    }
+
+    // Remove old pager & invis heading, then insert updated pager
+    var oldItemList = view.querySelector('.item-list');
+    if (oldItemList && oldItemList.parentNode) oldItemList.parentNode.removeChild(oldItemList);
+    var oldH2 = view.querySelector('h2.element-invisible');
+    if (oldH2 && oldH2.parentNode) oldH2.parentNode.removeChild(oldH2);
+
+    var pagerHtml = buildPagerHtml(mapPage, totalPages);
+    if (pagerHtml) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = pagerHtml;
+      while (tmp.firstChild) view.appendChild(tmp.firstChild);
+    }
+    content.scrollTop = 0;
+  }
+
+  function syncFiltersFromDom() {
+    var b = document.getElementById('edit-uid-1');
+    var g = document.getElementById('edit-field-game-type-tid');
+    var p = document.getElementById('edit-field-of-players-value');
+    var s = document.getElementById('edit-title');
+    if (b) mapFilters.browse = b.value;
+    if (g) mapFilters.gameType = g.value;
+    if (p) mapFilters.players = p.value;
+    if (s) mapFilters.search = s.value;
+  }
+
+  function applyDomFromFilters() {
+    var b = document.getElementById('edit-uid-1');
+    var g = document.getElementById('edit-field-game-type-tid');
+    var p = document.getElementById('edit-field-of-players-value');
+    var s = document.getElementById('edit-title');
+    if (b) b.value = mapFilters.browse;
+    if (g) g.value = mapFilters.gameType;
+    if (p) p.value = mapFilters.players;
+    if (s) s.value = mapFilters.search;
+  }
+
+  function bindOfflineMapBrowser() {
+    if (window.__stMapBrowserBound) return;
+    window.__stMapBrowserBound = true;
+
+    loadMapCatalog(function () {
+      syncFiltersFromDom();
+      renderOfflineMaps();
+    });
+
+    // Block Drupal's broken AJAX handler and handle page clicks & reset button directly
+    document.addEventListener('click', function (e) {
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+
+      if (target.closest('#st-maps-reset')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        mapFilters = { browse: 'All', gameType: 'All', players: 'All', search: '' };
+        mapPage = 0;
+        applyDomFromFilters();
+        renderOfflineMaps();
+        return;
+      }
+
+      var pagerLink = target.closest('#map_selection ul.pager a');
+      if (pagerLink) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        var dataPage = pagerLink.getAttribute('data-st-page');
+        var nextPage = mapPage;
+        if (dataPage !== null) {
+          nextPage = parseInt(dataPage, 10) || 0;
+        } else {
+          var href = pagerLink.getAttribute('href') || '';
+          var m = href.match(/[?&]page=(\d+)/);
+          nextPage = m ? parseInt(m[1], 10) : 0;
+        }
+        mapPage = nextPage;
+        loadMapCatalog(function () {
+          syncFiltersFromDom();
+          renderOfflineMaps();
+        });
+        emitLog('INFO', 'Map browser -> page ' + (mapPage + 1));
+        return;
+      }
+
+      if (target.closest('#new_game')) {
+        setTimeout(function () {
+          loadMapCatalog(function () {
+            syncFiltersFromDom();
+            renderOfflineMaps();
+          });
+        }, 120);
+      }
+    }, true);
+
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || !t.closest || !t.closest('#views-exposed-form-maps-block')) return;
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      syncFiltersFromDom();
+      mapPage = 0;
+      loadMapCatalog(function () { renderOfflineMaps(); });
+      emitLog('INFO', 'Map filter: browse=' + mapFilters.browse + ' type=' + mapFilters.gameType + ' players=' + mapFilters.players + ' q=' + mapFilters.search);
+    }, true);
+
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || t.id !== 'edit-title') return;
+      syncFiltersFromDom();
+      mapPage = 0;
+      loadMapCatalog(function () { renderOfflineMaps(); });
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+      if (e.target && e.target.id === 'views-exposed-form-maps-block') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        syncFiltersFromDom();
+        mapPage = 0;
+        loadMapCatalog(function () { renderOfflineMaps(); });
+      }
+    }, true);
+  }
+
   emitLog('INFO', 'Strike Tactics Android bridge initialized (UI scale ' + Math.round(currentUiScale * 100) + '%)');
   bindNewGameTutorialPrompt();
   bindSettingsUiScale();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       applyUiScale(currentUiScale, false);
+      bindOfflineMapBrowser();
       bindGameTouch();
       observeState();
     });
   } else {
     applyUiScale(currentUiScale, false);
+    bindOfflineMapBrowser();
     bindGameTouch();
     observeState();
   }

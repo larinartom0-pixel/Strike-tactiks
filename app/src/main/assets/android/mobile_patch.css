@@ -274,15 +274,17 @@ ul#main_lobby_links,
    ========================================================================= */
 #game_room_browser_dialog_parent.lobby {
   position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  transform: none !important;
   width: 94vw !important;
   max-width: 820px !important;
-  height: 88vh !important;
-  max-height: 88vh !important;
+  height: 86vh !important;
+  max-height: 86vh !important;
   padding: 8px 10px !important;
-  margin: 0 !important;
+  margin: auto !important;
   background: rgba(8, 12, 19, 0.88) !important;
   border: 1px solid rgba(142, 169, 196, 0.4) !important;
   border-radius: 4px !important;
@@ -456,15 +458,17 @@ ul#main_lobby_links,
    ========================================================================= */
 .ui-dialog.map_selection {
   position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  top: 42px !important;
+  right: 0 !important;
+  bottom: 8px !important;
+  left: 0 !important;
+  transform: none !important;
   width: 94vw !important;
   max-width: 820px !important;
-  height: 92vh !important;
-  max-height: 92vh !important;
-  padding: 6px 8px !important;
-  margin: 0 !important;
+  height: auto !important;
+  max-height: calc(100vh - 50px) !important;
+  padding: 6px 10px 6px 10px !important;
+  margin: 0 auto !important;
   background: rgba(10, 14, 22, 0.94) !important;
   border: 1px solid rgba(142, 169, 196, 0.42) !important;
   border-radius: 4px !important;
@@ -473,11 +477,25 @@ ul#main_lobby_links,
 }
 
 .ui-dialog.map_selection .ui-dialog-titlebar {
+  position: relative !important;
   padding: 2px 4px !important;
   min-height: 0 !important;
-  height: auto !important;
+  height: 0 !important;
   border: none !important;
   background: transparent !important;
+}
+
+.ui-dialog.map_selection .ui-dialog-titlebar-close {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  width: 28px !important;
+  height: 28px !important;
+  margin: 0 !important;
+  z-index: 20 !important;
+  background: rgba(18, 26, 38, 0.92) !important;
+  border: 1px solid rgba(142, 169, 196, 0.5) !important;
+  border-radius: 3px !important;
 }
 
 #map_selection {
@@ -597,10 +615,12 @@ ul#main_lobby_links,
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
   margin: 0 !important;
   padding: 3px 6px !important;
   list-style: none !important;
-  background: linear-gradient(to top, rgba(4, 7, 12, 0.94), rgba(4, 7, 12, 0.62)) !important;
+  background: linear-gradient(to top, rgba(4, 7, 12, 0.95), rgba(4, 7, 12, 0.62)) !important;
   font-size: 9.5px !important;
   line-height: 1.2 !important;
   color: #e6f1ff !important;
@@ -680,21 +700,65 @@ ul#main_lobby_links,
   font-weight: 700 !important;
 }
 
+#map_selection .item-list ul.pager li.pager-last a:empty {
+  display: none !important;
+}
+
+#map_selection .item-list ul.pager li.pager-ellipsis {
+  color: #9ab0c7 !important;
+  padding: 0 2px !important;
+}
+
+#map_selection .views-exposed-widget.views-submit-button {
+  display: none !important;
+}
+
+#map_selection .view-filters {
+  padding-right: 36px !important;
+}
+
+.st-maps-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 160px;
+  color: #cfdbe8;
+  font-size: 13px;
+}
+
+.st-maps-reset-btn {
+  padding: 6px 14px !important;
+  min-height: 32px !important;
+  height: auto !important;
+  width: auto !important;
+  background: rgba(255, 230, 147, 0.16) !important;
+  border: 1px solid #ffe693 !important;
+  border-radius: 3px !important;
+  color: #ffe693 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
 /* =========================================================================
-   MATCH SETUP / ROOM LOBBY (.not_lobby) — Clean 2-column layout, no overlap
+   MATCH SETUP / ROOM LOBBY (.not_lobby) — Clean 2-column layout, bulletproof center
    ========================================================================= */
 #game_room_browser_dialog_parent.not_lobby {
   position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  top: 42px !important;
+  right: 0 !important;
+  bottom: 8px !important;
+  left: 0 !important;
+  transform: none !important;
   width: 94vw !important;
   max-width: 860px !important;
-  height: 90vh !important;
-  max-height: 90vh !important;
+  height: auto !important;
+  max-height: calc(100vh - 50px) !important;
   padding: 8px !important;
-  margin: 0 !important;
-  background: rgba(8, 12, 19, 0.92) !important;
+  margin: 0 auto !important;
+  background: rgba(8, 12, 19, 0.94) !important;
   border: 1px solid rgba(142, 169, 196, 0.42) !important;
   border-radius: 4px !important;
   overflow: hidden !important;

@@ -145,10 +145,10 @@ object LocalAssetInterceptor {
             var html = context.assets.open("play").bufferedReader(Charsets.UTF_8).use { it.readText() }
             val headInject = """
                 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-                <link rel="stylesheet" href="/android/mobile_patch.css" />
             """.trimIndent()
+            val tailCssInject = """<link rel="stylesheet" href="/android/mobile_patch.css?v=2" />"""
 
-            if (!html.contains("mobile_patch.css")) {
+            if (!html.contains("viewport-fit=cover")) {
                 html = html.replaceFirst("</head>", "$headInject\n</head>")
             }
             html = gaScriptRegex.replace(html, "")
@@ -162,6 +162,9 @@ object LocalAssetInterceptor {
                     <script src="/game_vx/js/cc/st16.js"></script>
                 """.trimIndent()
                 html = html.replaceFirst(target, replacement)
+            }
+            if (!html.contains("mobile_patch.css")) {
+                html = html.replaceFirst("</body>", "$tailCssInject\n</body>")
             }
 
             WebResourceResponse(
