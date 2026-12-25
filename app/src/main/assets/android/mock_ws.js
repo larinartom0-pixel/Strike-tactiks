@@ -161,6 +161,14 @@
 
         Object.keys(rooms).forEach(function (k) { delete rooms[k]; });
 
+        var totalBases = 0;
+        if (mapSettings && Array.isArray(mapSettings.start_positions)) {
+          mapSettings.start_positions.forEach(function (grp) {
+            totalBases += Array.isArray(grp) ? grp.length : 1;
+          });
+        }
+        var roomMaxPlayers = isTutorial ? 2 : Math.max(4, Math.min(32, totalBases || 4));
+
         var newIdx = 2542;
         rooms[newIdx] = {
           index: newIdx,
@@ -174,7 +182,7 @@
           mapSettings: mapSettings,
           mapName: mapSettings.name || '',
           mapTrueName: mapSettings.trueName || '',
-          maxPlayers: isTutorial ? 2 : 4,
+          maxPlayers: roomMaxPlayers,
           authority: pn
         };
         rooms[newIdx].players[pn] = {

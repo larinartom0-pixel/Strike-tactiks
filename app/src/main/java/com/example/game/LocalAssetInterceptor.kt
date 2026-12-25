@@ -94,8 +94,20 @@ object LocalAssetInterceptor {
     private const val MT_ORIGINAL =
         """function mt(){Tr=Ln;if(O){Tr=Object.keys(F.players).length}if(mode=="editor"){Tr=4}"""
     private const val MT_PATCHED =
-        """function mt(){Tr=Ln;if(O){var pc=0;for(var pk in F.players){if(F.players[pk]&&typeof F.players[pk]==="object"){pc++}}Tr=Math.min(4,pc)}if(mode=="editor"){Tr=4}"""
-    private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-[5-9]\.png$""")
+        """function mt(){Tr=Ln;if(O){var mc=1;for(var pk in F.players){var po=F.players[pk];if(po&&typeof po==="object"){var pi=parseInt(po.player,10)||1;var ci=((Math.max(1,pi)-1)%4)+1;if(ci>mc){mc=ci}}}Tr=mc}if(mode=="editor"){Tr=4}"""
+    private const val PC_ORIGINAL =
+        """playerColors[a].hex="0x"+playerColors[a].hex}}gameTypes="""
+    private const val PC_PATCHED =
+        """playerColors[a].hex="0x"+playerColors[a].hex}for(var ca=5;ca<=32;ca++){playerColors[ca]=playerColors[(ca-1)%4+1]}}gameTypes="""
+    private const val SPRITE_KEY_ORIGINAL =
+        """if(e.player==1){h="all"}else{h="all"+"-"+e.player}"""
+    private const val SPRITE_KEY_PATCHED =
+        """var _ci=((Math.max(1,parseInt(e.player,10)||1)-1)%4)+1;if(_ci==1){h="all"}else{h="all"+"-"+_ci}"""
+    private const val MINIMAP_HEX_ORIGINAL =
+        """var o=playerColors[e.player].hex;if(e.selected){o="0xFFFFFF"}"""
+    private const val MINIMAP_HEX_PATCHED =
+        """var o=(playerColors[e.player]||playerColors[((Math.max(1,parseInt(e.player,10)||1)-1)%4)+1]).hex;if(e.selected){o="0xFFFFFF"}"""
+    private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
 
     fun intercept(
         context: Context,
@@ -227,6 +239,9 @@ object LocalAssetInterceptor {
                 val sbPatched = js.contains(SB_ORIGINAL)
                 val obPatched = js.contains(OB_ORIGINAL)
                 val mtPatched = js.contains(MT_ORIGINAL)
+                val pcPatched = js.contains(PC_ORIGINAL)
+                val skPatched = js.contains(SPRITE_KEY_ORIGINAL)
+                val mhPatched = js.contains(MINIMAP_HEX_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -238,11 +253,14 @@ object LocalAssetInterceptor {
                 js = js.replace(SB_ORIGINAL, SB_PATCHED)
                 js = js.replace(OB_ORIGINAL, OB_PATCHED)
                 js = js.replace(MT_ORIGINAL, MT_PATCHED)
+                js = js.replace(PC_ORIGINAL, PC_PATCHED)
+                js = js.replace(SPRITE_KEY_ORIGINAL, SPRITE_KEY_PATCHED)
+                js = js.replace(MINIMAP_HEX_ORIGINAL, MINIMAP_HEX_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, sk=$skPatched, mh=$mhPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
@@ -279,8 +297,19 @@ object LocalAssetInterceptor {
                     if (sanitized.isEmpty()) "play" else "play_page_$sanitized.html"
                 }
             }
-            missingAllShiftedRegex.matches(decodedPath) ->
-                "game_vx/assets/game_objects/all_shifted/all-4.png"
+            missingAllShiftedRegex.matches(decodedPath) -> {
+                val n = missingAllShiftedRegex.matchEntire(decodedPath)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+                if (n in 2..4) {
+                    decodedPath
+                } else {
+                    val ci = ((n.coerceAtLeast(1) - 1) % 4) + 1
+                    if (ci == 1) {
+                        "game_vx/assets/game_objects/all.png"
+                    } else {
+                        "game_vx/assets/game_objects/all_shifted/all-$ci.png"
+                    }
+                }
+            }
             else -> decodedPath
         }
     }
