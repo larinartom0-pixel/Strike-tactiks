@@ -117,7 +117,7 @@
   function apiGet(path) {
     var sep = path.indexOf('?') === -1 ? '?' : '&';
     var url = SERVER_URL + path + sep + 'gameId=' + encodeURIComponent(GAME_ID);
-    return fetch(url, { method: 'GET', cache: 'no-store' }).then(function (r) {
+    return fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit' }).then(function (r) {
       return r.json().then(function (data) {
         if (!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
         return data;
@@ -131,6 +131,7 @@
     var payload = Object.assign({ gameId: GAME_ID }, body || {});
     return fetch(url, {
       method: 'POST',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).then(function (r) {
@@ -515,15 +516,21 @@
     });
   }
 
-  // Ensure peer leaves cleanly if WebView reloads or closes
+  // Ensure peer leaves cleanly if WebView reloads or closes.
+  // Use fetch(keepalive, credentials: 'omit') instead of sendBeacon because sendBeacon
+  // forces credentials: 'include', which Chromium blocks against Access-Control-Allow-Origin: *.
   window.addEventListener('beforeunload', function () {
     if (!activeRoom) return;
     try {
       var url = SERVER_URL + '/api/rooms/' + encodeURIComponent(activeRoom.id) + '/leave?gameId=' + encodeURIComponent(GAME_ID);
       var body = JSON.stringify({ gameId: GAME_ID, playerId: playerId });
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
-      }
+      fetch(url, {
+        method: 'POST',
+        credentials: 'omit',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      }).catch(function () {});
     } catch (e) {}
   });
 
