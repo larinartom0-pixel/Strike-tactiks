@@ -101,6 +101,16 @@
     });
   }
 
+  function sanitizePlayers(room) {
+    if (!room || !room.players || typeof room.players !== 'object') return;
+    Object.keys(room.players).forEach(function (k) {
+      var p = room.players[k];
+      if (!p || typeof p !== 'object' || Array.isArray(p)) {
+        delete room.players[k];
+      }
+    });
+  }
+
   function handleClientMessage(sock, msg) {
     var info = clients.get(sock);
     if (!info || !msg) return;
@@ -206,12 +216,27 @@
       case 'add_ai': {
         var aiName = params[1];
         var room = rooms[info.currentRoom];
-        if (!room || !aiName) break;
-        var currentCount = Object.keys(room.players).length;
-        if (currentCount >= room.maxPlayers) break;
-        if (room.players[aiName]) break;
+        if (!room) break;
+        sanitizePlayers(room);
+        var currentKeys = Object.keys(room.players);
+        var maxP = room.maxPlayers || 4;
+        if (!aiName || room.players[aiName] || currentKeys.length >= maxP) {
+          if (currentKeys.length >= maxP && window.__STLog) {
+            window.__STLog('INFO', 'Room full (max ' + maxP + ' players)');
+          }
+          broadcast('game_rooms', [JSON.stringify(rooms)]);
+          break;
+        }
 
-        var num = currentCount + 1;
+        var usedNums = {};
+        currentKeys.forEach(function (k) {
+          var p = room.players[k];
+          if (p && typeof p.player === 'number') usedNums[p.player] = true;
+        });
+        var num = 1;
+        while (num <= maxP && usedNums[num]) num++;
+        if (num > maxP) num = currentKeys.length + 1;
+
         room.players[aiName] = {
           isAI: true,
           ready: true,
@@ -272,6 +297,7 @@
       case 'start_game': {
         var rStart = rooms[info.currentRoom];
         if (!rStart) break;
+        sanitizePlayers(rStart);
         broadcast('game_state', [1, JSON.stringify(rStart), true, 1]);
         notifyAndroid('playing', 'start_game');
         break;

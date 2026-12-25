@@ -79,6 +79,23 @@ object LocalAssetInterceptor {
         """var e=z.input.activePointer.x-miniMap.x*n;var t=z.input.activePointer.y-miniMap.y*n;ar=true;var e=Math.abs(e)/(resolution*n);var t=Math.abs(t)/(resolution*n);"""
     private const val BC_PATCHED =
         """var ms=(typeof window.__ST_getMinimapScale==="function")?window.__ST_getMinimapScale():1;var s=n*ms;var ox=rr.fixedToCamera?rr.cameraOffset.x:rr.x;var oy=rr.fixedToCamera?rr.cameraOffset.y:rr.y;var e=z.input.activePointer.x-(ox+miniMap.x*s);var t=z.input.activePointer.y-(oy+miniMap.y*s);ar=true;var e=Math.abs(e)/(resolution*s);var t=Math.abs(t)/(resolution*s);"""
+    private const val ZX_ORIGINAL =
+        """var i=F.index;F.isFull=Object.keys(F.players).length>=F.maxPlayers;var n=te();E[F.index].players[n]="placeholder";Y.emit("add_ai",F.index,n)"""
+    private const val ZX_PATCHED =
+        """var i=F.index;var rc=0;for(var rk in F.players){if(F.players[rk]&&typeof F.players[rk]==="object"){rc++}}F.isFull=rc>=F.maxPlayers;if(F.isFull){_("Game room is full.");return}var n=te();E[F.index].players[n]="placeholder";Y.emit("add_ai",F.index,n)"""
+    private const val SB_ORIGINAL =
+        """function sb(e){if(e==undefined){e=playerName}F.players[e].stats={};"""
+    private const val SB_PATCHED =
+        """function sb(e){if(e==undefined){e=playerName}if(!F||!F.players||!F.players[e]||typeof F.players[e]!=="object"){return}F.players[e].stats={};"""
+    private const val OB_ORIGINAL =
+        """if(F.players[e].stats==undefined){sb(e)}F.players[e].stats.cum[t]+=i}"""
+    private const val OB_PATCHED =
+        """if(typeof F.players[e]!=="object"){return}if(F.players[e].stats==undefined){sb(e)}if(!F.players[e].stats||!F.players[e].stats.cum){return}F.players[e].stats.cum[t]+=i}"""
+    private const val MT_ORIGINAL =
+        """function mt(){Tr=Ln;if(O){Tr=Object.keys(F.players).length}if(mode=="editor"){Tr=4}"""
+    private const val MT_PATCHED =
+        """function mt(){Tr=Ln;if(O){var pc=0;for(var pk in F.players){if(F.players[pk]&&typeof F.players[pk]==="object"){pc++}}Tr=Math.min(4,pc)}if(mode=="editor"){Tr=4}"""
+    private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-[5-9]\.png$""")
 
     fun intercept(
         context: Context,
@@ -206,6 +223,10 @@ object LocalAssetInterceptor {
                 val edPatched = js.contains(EDITOR_ORIGINAL)
                 val mmPatched = js.contains(MINIMAP_POS_ORIGINAL) && js.contains(CG_SCALE_ORIGINAL)
                 val fsPatched = js.contains(FULLSCREEN_BTN_ORIGINAL)
+                val zxPatched = js.contains(ZX_ORIGINAL)
+                val sbPatched = js.contains(SB_ORIGINAL)
+                val obPatched = js.contains(OB_ORIGINAL)
+                val mtPatched = js.contains(MT_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -213,11 +234,15 @@ object LocalAssetInterceptor {
                 js = js.replace(CG_SCALE_ORIGINAL, CG_SCALE_PATCHED)
                 js = js.replace(VC_ORIGINAL, VC_PATCHED)
                 js = js.replace(BC_ORIGINAL, BC_PATCHED)
+                js = js.replace(ZX_ORIGINAL, ZX_PATCHED)
+                js = js.replace(SB_ORIGINAL, SB_PATCHED)
+                js = js.replace(OB_ORIGINAL, OB_PATCHED)
+                js = js.replace(MT_ORIGINAL, MT_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
@@ -254,6 +279,8 @@ object LocalAssetInterceptor {
                     if (sanitized.isEmpty()) "play" else "play_page_$sanitized.html"
                 }
             }
+            missingAllShiftedRegex.matches(decodedPath) ->
+                "game_vx/assets/game_objects/all_shifted/all-4.png"
             else -> decodedPath
         }
     }
