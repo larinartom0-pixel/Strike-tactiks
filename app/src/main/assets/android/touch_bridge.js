@@ -101,6 +101,12 @@
       try { localStorage.setItem(UI_SCALE_KEY, clamped.toFixed(2)); } catch (e) {}
     }
     try {
+      var mmScale = (typeof window.__ST_getMinimapScale === 'function')
+        ? window.__ST_getMinimapScale()
+        : Math.max(0.38, Math.min(0.70, Math.max(0.42, Math.min(0.60, ((window.innerHeight || 380) * 0.255) / 180)) * Math.max(0.75, Math.min(1.25, clamped / 0.64))));
+      document.documentElement.style.setProperty('--st-mm-scale', mmScale.toFixed(4));
+    } catch (e) {}
+    try {
       if (window.STEngine && typeof window.STEngine.refreshMinimap === 'function') {
         window.STEngine.refreshMinimap();
       }
@@ -114,6 +120,21 @@
   }
 
   var currentUiScale = applyUiScale(loadUiScale(), false);
+
+  function syncMatchSetupLayout() {
+    var parent = document.getElementById('game_room_browser_dialog_parent');
+    if (!parent || !parent.classList.contains('not_lobby')) return;
+    var left = document.getElementById('lobby_left');
+    var right = document.getElementById('lobby_right');
+    var currentRoom = document.getElementById('current_room');
+    if (left && right && currentRoom && currentRoom.parentNode !== right) {
+      right.insertBefore(currentRoom, right.firstChild);
+    }
+    var addAi = document.getElementById('add_ai');
+    if (addAi && !addAi.textContent.trim()) {
+      addAi.textContent = '+AI';
+    }
+  }
 
   function injectUiScaleOption() {
     var list = document.getElementById('game_options_list');
@@ -366,6 +387,7 @@
     setInterval(function () {
       bindGameTouch();
       injectUiScaleOption();
+      syncMatchSetupLayout();
       var eng = engine();
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');

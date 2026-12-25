@@ -2,11 +2,15 @@ window.__ST_MOBILE_MODE = true;
 window.__ST_MOBILE_PLACE_CONFIRM = false;
 window.__ST_getMinimapScale = function() {
   var baseH = Math.max(240, window.innerHeight || 380);
-  var baseScale = Math.max(0.42, Math.min(0.62, (baseH * 0.255) / 180));
+  var baseScale = Math.max(0.42, Math.min(0.60, (baseH * 0.255) / 180));
   var uiScale = parseFloat(document.documentElement.style.getPropertyValue("--st-ui-scale"));
   if (!isFinite(uiScale) || uiScale <= 0) uiScale = 0.64;
   var factor = Math.max(0.75, Math.min(1.25, uiScale / 0.64));
-  return Math.max(0.38, Math.min(0.72, baseScale * factor));
+  var finalScale = Math.max(0.38, Math.min(0.70, baseScale * factor));
+  try {
+    document.documentElement.style.setProperty("--st-mm-scale", finalScale.toFixed(4));
+  } catch (e) {}
+  return finalScale;
 };
 window.STEngine = {
   isReady: function() {
