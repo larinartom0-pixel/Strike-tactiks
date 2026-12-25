@@ -105,6 +105,8 @@ class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
+        } else {
+            webController.releaseAll()
         }
     }
 

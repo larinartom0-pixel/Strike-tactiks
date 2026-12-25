@@ -89,6 +89,16 @@ object LocalAssetInterceptor {
         val host = uri.host?.lowercase(Locale.US)
 
         if (host != VIRTUAL_HOST) {
+            if (host == "pagead2.googlesyndication.com") {
+                return WebResourceResponse(
+                    "application/javascript",
+                    "UTF-8",
+                    200,
+                    "OK",
+                    emptyMap(),
+                    ByteArrayInputStream(ByteArray(0))
+                )
+            }
             onLog?.invoke("WARN", "Blocked external: $uri")
             return emptyResponse(404, "Offline blocked")
         }

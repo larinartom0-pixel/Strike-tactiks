@@ -199,6 +199,8 @@
 
   // Gesture tracking state
   var mode = 'idle'; // 'idle' | 'pan_or_tap' | 'panning' | 'box_select'
+  var systemGestureActive = false;
+  var lastTouchActivity = 0;
   var startX = 0, startY = 0;
   var lastX = 0, lastY = 0;
   var totalMoved = 0;
@@ -224,6 +226,18 @@
     if (selectBoxEl) selectBoxEl.style.display = 'none';
   }
 
+  function safePreventDefault(e) {
+    if (e && e.cancelable) e.preventDefault();
+  }
+
+  function abortGesture(clearSystemFlag) {
+    hideBoxVisual();
+    mode = 'idle';
+    totalMoved = 0;
+    lastTouchActivity = 0;
+    if (clearSystemFlag) systemGestureActive = false;
+  }
+
   function bindGameTouch() {
     var gameEl = document.getElementById('game');
     if (!gameEl || gameEl.__stTouchV2) return;
@@ -231,27 +245,38 @@
     emitLog('INFO', 'Touch bridge v2 bound to #game');
 
     gameEl.addEventListener('contextmenu', function (e) {
-      e.preventDefault();
+      safePreventDefault(e);
     }, false);
 
     gameEl.addEventListener('touchstart', function (e) {
       var eng = engine();
       if (!eng || !eng.isInGame()) return; // Let lobby / editor handle natively
       eng.disableEdgeScroll();
+      lastTouchActivity = Date.now();
 
-      if (e.touches.length >= 2) {
+      // 3+ fingers = OS gesture (e.g. Xiaomi 3-finger screenshot) -> abort selection cleanly
+      if (e.touches.length >= 3) {
+        systemGestureActive = true;
+        abortGesture(false);
+        return;
+      }
+
+      if (systemGestureActive) return;
+
+      if (e.touches.length === 2) {
         mode = 'box_select';
         boxX1 = e.touches[0].clientX;
         boxY1 = e.touches[0].clientY;
         boxX2 = e.touches[1].clientX;
         boxY2 = e.touches[1].clientY;
         updateBoxVisual(boxX1, boxY1, boxX2, boxY2);
-        e.preventDefault();
+        safePreventDefault(e);
         e.stopPropagation();
         return;
       }
 
       if (e.touches.length === 1) {
+        hideBoxVisual();
         var t = e.touches[0];
         mode = 'pan_or_tap';
         startX = lastX = t.clientX;
@@ -263,7 +288,7 @@
           eng.previewPlaceAt(t.clientX, t.clientY);
         }
 
-        e.preventDefault();
+        safePreventDefault(e);
         e.stopPropagation();
       }
     }, { passive: false, capture: true });
@@ -271,14 +296,23 @@
     gameEl.addEventListener('touchmove', function (e) {
       var eng = engine();
       if (!eng || !eng.isInGame()) return;
+      lastTouchActivity = Date.now();
 
-      if (mode === 'box_select' && e.touches.length >= 2) {
+      if (e.touches.length >= 3) {
+        systemGestureActive = true;
+        abortGesture(false);
+        return;
+      }
+
+      if (systemGestureActive) return;
+
+      if (mode === 'box_select' && e.touches.length === 2) {
         boxX1 = e.touches[0].clientX;
         boxY1 = e.touches[0].clientY;
         boxX2 = e.touches[1].clientX;
         boxY2 = e.touches[1].clientY;
         updateBoxVisual(boxX1, boxY1, boxX2, boxY2);
-        e.preventDefault();
+        safePreventDefault(e);
         e.stopPropagation();
         return;
       }
@@ -294,7 +328,7 @@
         if (eng.isPlacing()) {
           // Glide the building ghost smoothly under the finger
           eng.previewPlaceAt(t.clientX, t.clientY);
-          e.preventDefault();
+          safePreventDefault(e);
           e.stopPropagation();
           return;
         }
@@ -304,16 +338,28 @@
           eng.panBy(dx, dy);
         }
 
-        e.preventDefault();
+        safePreventDefault(e);
         e.stopPropagation();
       }
     }, { passive: false, capture: true });
 
+    function onTouchCancel() {
+      abortGesture(true);
+    }
+
     function onTouchEnd(e) {
       var eng = engine();
       if (!eng || !eng.isInGame()) {
+        abortGesture(true);
+        return;
+      }
+      lastTouchActivity = Date.now();
+
+      if (systemGestureActive) {
         hideBoxVisual();
-        mode = 'idle';
+        if (!e.touches || e.touches.length === 0) {
+          abortGesture(true);
+        }
         return;
       }
 
@@ -328,7 +374,7 @@
           }
           mode = 'idle';
         }
-        e.preventDefault();
+        safePreventDefault(e);
         e.stopPropagation();
         return;
       }
@@ -368,14 +414,21 @@
       }
 
       if (e.touches.length === 0) {
-        mode = 'idle';
+        abortGesture(true);
       }
-      e.preventDefault();
+      safePreventDefault(e);
       e.stopPropagation();
     }
 
     gameEl.addEventListener('touchend', onTouchEnd, { passive: false, capture: true });
-    gameEl.addEventListener('touchcancel', onTouchEnd, { passive: false, capture: true });
+    gameEl.addEventListener('touchcancel', onTouchCancel, { passive: true, capture: true });
+
+    if (!window.__stGestureSafetyBound) {
+      window.__stGestureSafetyBound = true;
+      window.addEventListener('touchcancel', onTouchCancel, { passive: true, capture: true });
+      window.addEventListener('blur', function () { abortGesture(true); });
+      document.addEventListener('visibilitychange', function () { abortGesture(true); });
+    }
   }
 
   function observeState() {
@@ -388,6 +441,9 @@
       bindGameTouch();
       injectUiScaleOption();
       syncMatchSetupLayout();
+      if ((mode === 'box_select' || systemGestureActive) && lastTouchActivity > 0 && Date.now() - lastTouchActivity > 1200) {
+        abortGesture(true);
+      }
       var eng = engine();
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');
@@ -479,8 +535,7 @@
       return muted;
     },
     releaseAll: function () {
-      hideBoxVisual();
-      mode = 'idle';
+      abortGesture(true);
     }
   };
 
