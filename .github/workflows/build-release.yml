@@ -78,10 +78,23 @@ jobs:
           echo "=== Signing certificate SHA-256 fingerprint ==="
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep "SHA256:" || true
 
+      - name: Compute version
+        id: version
+        run: |
+          NUM=${{ github.run_number }}
+          MAJOR=$(( 1 + NUM / 100 ))
+          MINOR=$(( (NUM / 10) % 10 ))
+          PATCH=$(( NUM % 10 ))
+          VERSION_NAME="${MAJOR}.${MINOR}.${PATCH}"
+          echo "code=${NUM}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Computed version: v${VERSION_NAME} (code ${NUM})"
+
       - name: Build installable APK
         run: |
-          VERSION_CODE=${{ github.run_number }}
-          VERSION_NAME="1.0.${{ github.run_number }}"
+          VERSION_CODE="${{ steps.version.outputs.code }}"
+          VERSION_NAME="${{ steps.version.outputs.name }}"
           echo "Building Strike Tactics v${VERSION_NAME} (code ${VERSION_CODE})"
           if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x gradlew
@@ -96,18 +109,18 @@ jobs:
       - name: Rename APK artifact
         run: |
           mkdir -p dist
-          VERSION_NAME="1.0.${{ github.run_number }}"
+          VERSION_NAME="${{ steps.version.outputs.name }}"
           cp app/build/outputs/apk/debug/app-debug.apk "dist/StrikeTactics-v${VERSION_NAME}.apk"
           ls -lh dist/
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Strike Tactics v1.0.${{ github.run_number }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Strike Tactics ${{ steps.version.outputs.tag }}
           body: |
             Automatic Android build for commit `${{ github.sha }}`.
-            Download `StrikeTactics-v1.0.${{ github.run_number }}.apk` and install on your device.
-          files: dist/StrikeTactics-v1.0.${{ github.run_number }}.apk
+            Download `StrikeTactics-${{ steps.version.outputs.tag }}.apk` and install on your device.
+          files: dist/StrikeTactics-${{ steps.version.outputs.tag }}.apk
           draft: false
           prerelease: false
