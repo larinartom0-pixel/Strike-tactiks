@@ -206,10 +206,15 @@
     if (!msg || typeof msg !== 'object') return;
     if (msg.__st_p2p_hello) {
       var p = peers[fromId];
-      if (p && msg.name) {
-        p.name = String(msg.name).slice(0, 20);
-        notifyListeners();
+      var resolvedName = (msg.name ? String(msg.name).slice(0, 20) : '') || (p && p.name) || fromName || fromId;
+      if (p) {
+        p.name = resolvedName;
+        p.connected = true;
       }
+      if (isHostFlag && typeof peerJoinHandler === 'function') {
+        try { peerJoinHandler(fromId, resolvedName); } catch (e) {}
+      }
+      notifyListeners();
       return;
     }
     if (typeof messageHandler === 'function') {
@@ -226,11 +231,20 @@
       if (peerName && !existing.name) existing.name = peerName;
       return existing;
     }
-    if (existing) cleanupPeer(peerId);
+    if (existing && existing.pc) {
+      try { existing.pc.onconnectionstatechange = null; } catch (e) {}
+      try { if (existing.dc) existing.dc.close(); } catch (e) {}
+      try { existing.pc.close(); } catch (e) {}
+      existing.pc = null;
+      existing.dc = null;
+    }
 
     if (typeof RTCPeerConnection === 'undefined') {
       emitLog('WARN', 'RTCPeerConnection unavailable; using signal relay fallback');
-      var fallbackPeer = { id: peerId, name: peerName || peerId, pc: null, dc: null, connected: true, pendingIce: [] };
+      var fallbackPeer = existing || { id: peerId, name: peerName || peerId, pc: null, dc: null, connected: true, relayOnly: true, pendingIce: [] };
+      fallbackPeer.connected = true;
+      fallbackPeer.relayOnly = true;
+      if (peerName) fallbackPeer.name = peerName;
       peers[peerId] = fallbackPeer;
       if (typeof peerJoinHandler === 'function') {
         try { peerJoinHandler(peerId, fallbackPeer.name); } catch (e) {}
@@ -240,14 +254,20 @@
     }
 
     var pc = new RTCPeerConnection(ICE_CONFIG);
-    var peer = {
+    var peer = existing || {
       id: peerId,
       name: peerName || peerId,
-      pc: pc,
+      pc: null,
       dc: null,
       connected: false,
+      relayOnly: false,
       pendingIce: []
     };
+    peer.pc = pc;
+    peer.dc = null;
+    peer.relayOnly = false;
+    if (peerName) peer.name = peerName;
+    if (!Array.isArray(peer.pendingIce)) peer.pendingIce = [];
     peers[peerId] = peer;
 
     pc.onicecandidate = function (ev) {
@@ -372,25 +392,28 @@
     }
   }
 
+  function pollSignalsOnce() {
+    if (!activeRoom || pollInFlight) return;
+    pollInFlight = true;
+    apiGet('/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/poll/' + encodeURIComponent(playerId))
+      .then(function (arr) {
+        serverOnline = true;
+        if (Array.isArray(arr)) {
+          arr.forEach(handleSignal);
+        }
+      })
+      .catch(function () {
+        // Transient poll error; next tick retries
+      })
+      .finally(function () {
+        pollInFlight = false;
+      });
+  }
+
   function startLoops() {
     stopLoops();
-    pollTimer = setInterval(function () {
-      if (!activeRoom || pollInFlight) return;
-      pollInFlight = true;
-      apiGet('/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/poll/' + encodeURIComponent(playerId))
-        .then(function (arr) {
-          serverOnline = true;
-          if (Array.isArray(arr)) {
-            arr.forEach(handleSignal);
-          }
-        })
-        .catch(function () {
-          // Transient poll error; next tick retries
-        })
-        .finally(function () {
-          pollInFlight = false;
-        });
-    }, 1200);
+    pollSignalsOnce();
+    pollTimer = setInterval(pollSignalsOnce, 1000);
 
     heartbeatTimer = setInterval(function () {
       if (!activeRoom) return;
@@ -533,11 +556,25 @@
         emitLog('INFO', 'Joined P2P room ' + activeRoom.id + ' (peers=' + ((res.peers && res.peers.length) || 0) + ')');
         startLoops();
 
-        // Spec: Joining peer sends WebRTC offers to all existing peers
+        // Spec: Joining peer sends WebRTC offers to all existing peers.
+        // Also send an immediate relay hello to the host so the room lobby opens in ~1s even before ICE completes.
         var existingPeers = Array.isArray(res.peers) ? res.peers : [];
         existingPeers.forEach(function (ep) {
           ensurePeer(ep.id, ep.name || ep.id, true);
+          if (ep.id === activeRoom.hostId) {
+            sendSignal(ep.id, 'st_relay', {
+              fromName: playerName,
+              data: { __st_p2p_hello: true, id: playerId, name: playerName }
+            });
+          }
         });
+        if (activeRoom.hostId && activeRoom.hostId !== playerId &&
+            !existingPeers.some(function (ep) { return ep.id === activeRoom.hostId; })) {
+          sendSignal(activeRoom.hostId, 'st_relay', {
+            fromName: playerName,
+            data: { __st_p2p_hello: true, id: playerId, name: playerName }
+          });
+        }
         notifyListeners();
         return res;
       });

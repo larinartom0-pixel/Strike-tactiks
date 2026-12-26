@@ -256,9 +256,11 @@
   }
 
   function resetToMainLobby(kickedMsg) {
+    var wasActive = inMatch || !!currentLocalRoomIdx || p2pActive();
     clearAllAiTimers();
     inMatch = false;
     currentLocalRoomIdx = null;
+    joiningP2PRoomId = null;
     if (window.STP2P && p2pActive()) {
       window.STP2P.leaveRoom();
     }
@@ -266,10 +268,16 @@
     clients.forEach(function (ci) {
       if (ci && ci.playerName) lobbyPlayers[ci.playerName] = { playerName: ci.playerName };
     });
+    if (window.STEngine && typeof window.STEngine.getEnginePlayerName === 'function') {
+      var epn = window.STEngine.getEnginePlayerName();
+      if (epn) lobbyPlayers[epn] = { playerName: epn };
+    }
     rooms = { 0: { index: 0, players: lobbyPlayers, gameType: 'Standard' } };
     sendToMainClient('game_rooms', [JSON.stringify(rooms)]);
     if (kickedMsg && window.__STLog) window.__STLog('WARN', kickedMsg);
-    notifyAndroid('lobby', kickedMsg ? 'kicked' : 'lobby');
+    if (wasActive || kickedMsg) {
+      notifyAndroid('lobby', kickedMsg ? 'kicked' : 'lobby');
+    }
     setTimeout(pollRemoteLobbyRooms, 400);
   }
 
@@ -384,6 +392,15 @@
               var rk = Object.keys(parsedRooms).find(function (k) { return String(k) !== '0'; });
               if (rk) {
                 currentLocalRoomIdx = Number(rk) || rk;
+                var myP2PNick = (window.STP2P && window.STP2P.getPlayerName()) || '';
+                if (myP2PNick && parsedRooms[rk].players && parsedRooms[rk].players[myP2PNick]) {
+                  if (window.STEngine && typeof window.STEngine.setEnginePlayerName === 'function') {
+                    window.STEngine.setEnginePlayerName(myP2PNick);
+                  }
+                  clients.forEach(function (ci) {
+                    if (ci && !ci.isPing) ci.playerName = myP2PNick;
+                  });
+                }
                 if (window.STEngine && typeof window.STEngine.ensureMapForRoom === 'function') {
                   window.STEngine.ensureMapForRoom(parsedRooms[rk], function () {
                     sendToMainClient('game_rooms', msg.params);
@@ -446,6 +463,9 @@
       if (n === 'join_game') {
         var jIdx = params[0] != null ? params[0] : 0;
         if (String(jIdx) === '0') {
+          if (joiningP2PRoomId && (Date.now() - joiningP2PAt) < 10000) {
+            return;
+          }
           resetToMainLobby(null);
         }
         // Never forward join_game to host — P2P onPeerJoin already registered our full player object
@@ -472,6 +492,10 @@
 
       case 'join_game': {
         var idx = params[0] != null ? params[0] : 0;
+        if (String(idx) === '0' && joiningP2PRoomId && (Date.now() - joiningP2PAt) < 10000) {
+          // Ignore stray auto-leave while actively joining an online room
+          break;
+        }
         var targetRoom = rooms[idx];
         // Clicking a remote online room inside the native #games_list table joins via P2P!
         if (!overrideInfo && targetRoom && targetRoom._isRemoteListing && targetRoom._p2pRoomId && window.STP2P) {
@@ -481,11 +505,6 @@
           }
           joiningP2PRoomId = rid;
           joiningP2PAt = Date.now();
-          var myNick = window.STP2P.getPlayerName() || playerName;
-          if (window.STEngine && typeof window.STEngine.setEnginePlayerName === 'function') {
-            window.STEngine.setEnginePlayerName(myNick);
-          }
-          info.playerName = myNick;
           if (window.__STLog) window.__STLog('NET', 'Joining online room ' + rid + '...');
           window.STP2P.joinRoom(rid)
             .then(function () {
