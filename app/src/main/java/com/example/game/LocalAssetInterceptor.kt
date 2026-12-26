@@ -167,6 +167,26 @@ object LocalAssetInterceptor {
         """var t="players_in_room";if($("#"+t).length>0){if(e){if($("#"+t).dialog("isOpen")){$("#"+t).dialog("close")}else{$("#"+t).dialog("open")}return}else{$("#"+t).dialog("open")}return}"""
     private const val DW_FN_PATCHED =
         """var t="players_in_room";if($("#"+t).length>0){if(e&&$("#"+t).dialog("isOpen")){$("#"+t).dialog("close");return}var _tb="<table><thead><th>Player</th><th>Team</th><th>Ping</th><th>Status</th></thead><tbody>";for(var _pa in F.players){var _po=F.players[_pa];if(!_po||typeof _po!=="object")continue;var _pr=_po.ping;if(_pa=="/#"+Y.id||_po.isAI){_pr="N/A"}var _pc=(playerColors[_po.player]||playerColors[0]).hex.split("x")[1];var _ps=_po.isAI?("AI ("+(_po.difficulty||"med")+")"):(_po.team==0?"Observer":"Connected");_tb+='<tr id="'+Lx(_pa)+'_player"><td><span style="color: #'+_pc+'">'+(_po.playerName||_pa)+"</span></td><td>"+(_po.team==0?"Obs":_po.team)+'</td><td id="'+Lx(_pa)+'_ping">'+Jx(_pr)+'</td><td class="connected">'+_ps+"</td></tr>"}_tb+="</tbody></table>";$("#"+t).html(_tb).dialog("open");return}"""
+    private const val OBS_AI_BASE_ORIGINAL =
+        """if(T==false){if(B=="Standard"){for(var e in F.players){if(F.players[e].isAI){if(F.players[e].auth==playerName){if(F.players[e].startPosition==undefined){F.players[e].startPosition=g1(e)}g_(F.players[e].startPosition[0],F.players[e].startPosition[1],"command_center",e)}}}g_(F.players[playerName].startPosition[0],F.players[playerName].startPosition[1],"command_center",playerName);var t="droid";var i=0;startInt=setInterval(function(){i++;if(i>Me){window.clearInterval(startInt);return}Y.emit("002",t,playerName)},50)}else if(B=="Deathmatch"){qy()}}"""
+    private const val OBS_AI_BASE_PATCHED =
+        """if(B=="Standard"){for(var e in F.players){if(F.players[e].isAI&&F.players[e].team!=0){if(F.players[e].auth==playerName||!F.players[e].auth){F.players[e].auth=playerName;if(F.players[e].startPosition==undefined){F.players[e].startPosition=g1(e)}g_(F.players[e].startPosition[0],F.players[e].startPosition[1],"command_center",e)}}}if(T==false){g_(F.players[playerName].startPosition[0],F.players[playerName].startPosition[1],"command_center",playerName);var t="droid";var i=0;startInt=setInterval(function(){i++;if(i>Me){window.clearInterval(startInt);return}Y.emit("002",t,playerName)},50)}}else if(B=="Deathmatch"){qy()}"""
+    private const val W_I18N_ORIGINAL =
+        """function w(e){switch(e){"""
+    private const val W_I18N_PATCHED =
+        """function w(e){if(window.STI18N&&typeof window.STI18N.t==="function"){var _tr=window.STI18N.t(e);if(_tr!==e)return _tr;if(window.STI18N.getLang&&window.STI18N.getLang()==="en")return e}switch(e){"""
+    private const val TUT_BOX_ORIGINAL =
+        """function Ab(){var e="Tutorial";var t="tutorial_box";var i='<ul id="tutorial_ul"><li id="tutorial_build_silo" class="active">Step 1: Click a worker and tell it to build a silo near some trees.<p class="tuttip" style="display:none;">TIP: Now left-click on the ground next to some trees to place the silo.</p></li><li id="tutorial_gather_carbon">Step 2: Select a worker and order it to collect ore by right-clicking on an ore plot (look for the yellow rectangles on the mini map)</li><li id="tutorial_build_factory">Step 3: Select a worker and tell it to build a mech factory.</li><li id="tutorial_build_unit">Step 4: After the factory has completed, left-click the factory and build a unit from the production menu.</li><li id="tutorial_move_unit">Step 5: After your unit is constructed, tell it to move somewhere on the map by selecting the unit and right-clicking somewhere on the map.<p class="tuttip" style="display:none;">Now right-click somewhere on the map.</p></li><li id="tutorial_attack_enemy">Step 6: Find the enemy command center in the upper right and destroy it with your unit!<p class="tuttip tutarrow">TIP: Look around the map with the arrow or WASD keys.</p><p class="tuttip tutclick">TIP: Continually click the ground with your unit selected to explore the map and find the enemy.</p></li><li id="tutorial_build_worker">Step 6: Select your command center and build a droid (worker unit) from the production menu (hotkey ['+I["droid"].hotKey.toUpperCase()+"]).</li></ul>";"""
+    private const val TUT_BOX_PATCHED =
+        """function Ab(){var e=(window.STI18N?window.STI18N.t("Tutorial"):"Tutorial");var t="tutorial_box";var i=(window.STI18N&&window.STI18N.getTutorialHtml)?window.STI18N.getTutorialHtml():'<ul id="tutorial_ul"><li id="tutorial_build_silo" class="active">Step 1: Tap a worker droid, choose Silo, tap near trees to preview, then double-tap to build.<p class="tuttip" style="display:none;">TIP: Double-tap to confirm building placement.</p></li><li id="tutorial_gather_carbon">Step 2: Tap a worker droid, then tap an ore plot (yellow on minimap) to harvest.</li><li id="tutorial_build_factory">Step 3: Select a worker droid and build a mech factory (tap to preview, double-tap to build).</li><li id="tutorial_build_unit">Step 4: Tap the completed factory and build a unit from the production menu.</li><li id="tutorial_move_unit">Step 5: Tap your unit (or 2-finger box select) and tap the map to move it.<p class="tuttip" style="display:none;">Now tap a spot on the map.</p></li><li id="tutorial_attack_enemy">Step 6: Drag with 1 finger to pan, find the enemy base in the upper right, and tap to destroy it!</li><li id="tutorial_build_worker">Step 7: Tap your command center and build a worker droid.</li></ul>';"""
+    private const val TUT_DONE_ORIGINAL =
+        """function Mb(){console.log("tut over");$("#tutorial_ul").empty();$("#tutorial_ul").append('<li style="display: list-item"><p class="tuttip animate-flicker">Congratulations, you have completed the tutorial!</p></li><li>What now?</li><li style="display: list-item"><a href="/account/register?ref=tutorial" style="text-decoration:underline;">Create a free account</a> to play games against other players or AI!</li></ul>');"""
+    private const val TUT_DONE_PATCHED =
+        """function Mb(){console.log("tut over");$("#tutorial_ul").empty();$("#tutorial_ul").append((window.STI18N&&window.STI18N.getTutorialDoneHtml)?window.STI18N.getTutorialDoneHtml():'<li style="display: list-item"><p class="tuttip animate-flicker">Congratulations, you have completed the tutorial!</p></li></ul>');"""
+    private const val TUT_SKIP_ORIGINAL =
+        """function kb(){$("body").append('<p class="hideable" id="skip_tut">Skip Tutorial »</p>');$("#skip_tut").on("click",function(){var e=confirm("Are you sure you want to skip the tutorial? This is not recommended if you have not played an RTS game before. ");"""
+    private const val TUT_SKIP_PATCHED =
+        """function kb(){$("body").append('<p class="hideable" id="skip_tut">'+(window.STI18N?window.STI18N.t("Skip Tutorial »"):"Skip Tutorial »")+'</p>');$("#skip_tut").on("click",function(){var e=confirm((window.STI18N&&window.STI18N.getSkipConfirmText)?window.STI18N.getSkipConfirmText():"Are you sure you want to skip the tutorial?");"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/assets/ui/tech_icons/attack.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#1b1214" stroke="#ff5e6c" stroke-width="3"/><path d="M18 46L44 20M34 18h12v12M16 38l10 10M24 30l10 10" stroke="#ffb3ba" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="46" cy="18" r="3" fill="#ffdf7a"/></svg>""",
@@ -281,6 +301,7 @@ object LocalAssetInterceptor {
                 val replacement = """
                     <script src="/android/p2p_client.js"></script>
                     <script src="/android/mock_ws.js"></script>
+                    <script src="/android/i18n.js"></script>
                     <script src="/android/touch_bridge.js"></script>
                     <script src="/game_vx/js/cc/st16.js"></script>
                 """.trimIndent()
@@ -339,6 +360,11 @@ object LocalAssetInterceptor {
                 val gunPatched = js.contains(GUN_ROT_ORIGINAL)
                 val egPatched = js.contains(END_GAME_ON_ORIGINAL)
                 val dwPatched = js.contains(DW_FN_ORIGINAL)
+                val obsAiPatched = js.contains(OBS_AI_BASE_ORIGINAL)
+                val wI18nPatched = js.contains(W_I18N_ORIGINAL)
+                val tutBoxPatched = js.contains(TUT_BOX_ORIGINAL)
+                val tutDonePatched = js.contains(TUT_DONE_ORIGINAL)
+                val tutSkipPatched = js.contains(TUT_SKIP_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -368,11 +394,16 @@ object LocalAssetInterceptor {
                 js = js.replace(GUN_ROT_ORIGINAL, GUN_ROT_PATCHED)
                 js = js.replace(END_GAME_ON_ORIGINAL, END_GAME_ON_PATCHED)
                 js = js.replace(DW_FN_ORIGINAL, DW_FN_PATCHED)
+                js = js.replace(OBS_AI_BASE_ORIGINAL, OBS_AI_BASE_PATCHED)
+                js = js.replace(W_I18N_ORIGINAL, W_I18N_PATCHED)
+                js = js.replace(TUT_BOX_ORIGINAL, TUT_BOX_PATCHED)
+                js = js.replace(TUT_DONE_ORIGINAL, TUT_DONE_PATCHED)
+                js = js.replace(TUT_SKIP_ORIGINAL, TUT_SKIP_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

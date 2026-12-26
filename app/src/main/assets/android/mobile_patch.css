@@ -1552,3 +1552,62 @@ body.st-editor-mode #publish_map {
   border-radius: 5px !important;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65) !important;
 }
+
+/* Main menu EN / UK / RU language switcher */
+.st-lang-switcher {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  margin: 6px 0 !important;
+  padding: 5px 8px !important;
+  background: rgba(10, 16, 26, 0.78) !important;
+  border: 1px solid rgba(142, 169, 196, 0.35) !important;
+  border-radius: 4px !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+}
+
+.st-lang-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #b7c6da !important;
+  white-space: nowrap !important;
+}
+
+.st-lang-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.st-lang-btn {
+  position: static !important;
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 34px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 7px !important;
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.4px !important;
+  color: #cfe4fa !important;
+  background: rgba(20, 31, 48, 0.92) !important;
+  background-image: none !important;
+  border: 1px solid rgba(142, 169, 196, 0.4) !important;
+  border-radius: 3px !important;
+  text-shadow: none !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+.st-lang-btn.active {
+  color: #0a1019 !important;
+  background: linear-gradient(180deg, #ffe693, #d19b32) !important;
+  border-color: #fff0b8 !important;
+}
+

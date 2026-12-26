@@ -203,7 +203,8 @@
       actionsRow.appendChild(specBtn);
     }
     if (specBtn) {
-      specBtn.textContent = amObserver ? 'Join Slot' : 'Spectate';
+      var _specTxt = amObserver ? 'Join Slot' : 'Spectate';
+      specBtn.textContent = (window.STI18N && window.STI18N.t) ? window.STI18N.t(_specTxt) : _specTxt;
       specBtn.classList.toggle('active', amObserver);
     }
 
@@ -442,7 +443,8 @@
     var hasTool = tool !== 'none';
     var modeBtn = document.getElementById('st-ed-mode');
     if (modeBtn) {
-      modeBtn.textContent = (!hasTool || editorPanOnly) ? 'Pan' : (tool === 'texture' ? 'Paint' : 'Place');
+      var _mTxt = (!hasTool || editorPanOnly) ? 'Pan' : (tool === 'texture' ? 'Paint' : 'Place');
+      modeBtn.textContent = (window.STI18N && window.STI18N.t) ? window.STI18N.t(_mTxt) : _mTxt;
       modeBtn.classList.toggle('active', hasTool && !editorPanOnly);
     }
     var cancelBtn = document.getElementById('st-ed-cancel');
@@ -781,6 +783,10 @@
       syncEditorUi(eng);
       syncP2PUi();
       syncInGameTabButton(eng);
+      if (window.STI18N) {
+        if (typeof window.STI18N.injectLanguageSwitcher === 'function') window.STI18N.injectLanguageSwitcher();
+        if (typeof window.STI18N.applyDom === 'function') window.STI18N.applyDom();
+      }
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');
       var loadVisible = load && window.getComputedStyle(load).display !== 'none';
@@ -886,15 +892,23 @@
   function showTutorialPrompt(triggerBtn) {
     if (document.getElementById('st-tutorial-prompt')) return;
 
+    var copy = (window.STI18N && typeof window.STI18N.getTutorialPromptCopy === 'function')
+      ? window.STI18N.getTutorialPromptCopy()
+      : {
+          title: 'PLAY TUTORIAL?',
+          body: 'This is your first game. Would you like to launch the tutorial to learn touch controls, building, and unit production?',
+          skip: 'NEW GAME',
+          start: 'START TUTORIAL'
+        };
     var overlay = document.createElement('div');
     overlay.id = 'st-tutorial-prompt';
     overlay.innerHTML =
       '<div class="st-tut-card">' +
-      '<div class="st-tut-title">PLAY TUTORIAL?</div>' +
-      '<div class="st-tut-body">This is your first game. Would you like to launch the built-in Strike Tactics tutorial first to learn building, harvesting, and unit production?</div>' +
+      '<div class="st-tut-title">' + escapeHtml(copy.title) + '</div>' +
+      '<div class="st-tut-body">' + escapeHtml(copy.body) + '</div>' +
       '<div class="st-tut-actions">' +
-      '<button type="button" id="st-tut-skip" class="st-tut-btn st-tut-btn-secondary">NEW GAME</button>' +
-      '<button type="button" id="st-tut-start" class="st-tut-btn st-tut-btn-primary">START TUTORIAL</button>' +
+      '<button type="button" id="st-tut-skip" class="st-tut-btn st-tut-btn-secondary">' + escapeHtml(copy.skip) + '</button>' +
+      '<button type="button" id="st-tut-start" class="st-tut-btn st-tut-btn-primary">' + escapeHtml(copy.start) + '</button>' +
       '</div>' +
       '</div>';
     document.body.appendChild(overlay);
