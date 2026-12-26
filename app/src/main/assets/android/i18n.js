@@ -109,7 +109,8 @@
       'Connection lost — game paused. Waiting to reconnect…': 'Зʼєднання втрачено — гру призупинено. Очікування відновлення…',
       'Connection restored — syncing latest battle state…': 'Зʼєднання відновлено — синхронізація бою…',
       'Temporarily hosting': 'Тимчасовий хост',
-      'Watch (Spectate)': 'Дивитися'
+      'Watch (Spectate)': 'Дивитися',
+      'Cancel Building': 'Скасувати будівлю'
     },
     ru: {
       // Main lobby & buttons
@@ -201,7 +202,8 @@
       'Connection lost — game paused. Waiting to reconnect…': 'Соединение потеряно — игра приостановлена. Ожидание сети…',
       'Connection restored — syncing latest battle state…': 'Соединение восстановлено — синхронизация боя…',
       'Temporarily hosting': 'Временный хост',
-      'Watch (Spectate)': 'Смотреть'
+      'Watch (Spectate)': 'Смотреть',
+      'Cancel Building': 'Отменить постройку'
     }
   };
 

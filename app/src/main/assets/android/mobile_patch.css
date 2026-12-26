@@ -1691,3 +1691,48 @@ ul.ui-menu.ui-widget-content {
   flex: 0 0 auto !important;
   box-shadow: 0 0 8px #ff6e40 !important;
 }
+
+/* Contextual Cancel Building button (equivalent to pressing [C] on unfinished building) */
+.st-cancel-build-btn {
+  position: fixed !important;
+  bottom: 16px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 99992 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-width: 156px !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  padding: 0 18px !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.4px !important;
+  color: #ffe3e6 !important;
+  background: linear-gradient(180deg, rgba(162, 34, 46, 0.94), rgba(104, 18, 28, 0.96)) !important;
+  background-image: linear-gradient(180deg, rgba(162, 34, 46, 0.94), rgba(104, 18, 28, 0.96)) !important;
+  border: 1.5px solid rgba(255, 118, 128, 0.85) !important;
+  border-radius: 5px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 12px rgba(255, 77, 90, 0.25) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65) !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  touch-action: manipulation !important;
+  box-sizing: border-box !important;
+}
+
+.st-cancel-build-btn:active {
+  background: linear-gradient(180deg, rgba(196, 46, 58, 0.98), rgba(132, 24, 34, 0.98)) !important;
+  border-color: #ffd0d5 !important;
+  transform: translateX(-50%) scale(0.97) !important;
+}
+
+.st-cancel-build-icon {
+  font-size: 18px !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+}
+

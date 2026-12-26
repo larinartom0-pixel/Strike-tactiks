@@ -271,23 +271,125 @@ window.STEngine = {
         } catch (me) {}
       }
 
-      var pad = 16 * Math.max(pt.scaleX, pt.scaleY);
-      var hitFriendly = null;
+      var maxScale = Math.max(pt.scaleX, pt.scaleY);
+      var pad = 16 * maxScale;
+      var hitUnits = [];
+      var hitBuildings = [];
       U.forEachAlive(function(e) {
-        if (hitFriendly) return;
-        if (e.player != nl) return;
+        if (!e || e.alive === false || e.player != nl) return;
         var rect = A(e);
         if (!rect) return;
-        if (wx >= rect.x - pad && wx <= rect.x + rect.width + pad &&
-            wy >= rect.y - pad && wy <= rect.y + rect.height + pad) {
-          hitFriendly = e;
+        var isBldg = (e.objectType === "building" || e.unitType === "building");
+        var exactHit = (wx >= rect.x && wx <= rect.x + rect.width &&
+                        wy >= rect.y && wy <= rect.y + rect.height);
+        var paddedHit = exactHit || (wx >= rect.x - pad && wx <= rect.x + rect.width + pad &&
+                                     wy >= rect.y - pad && wy <= rect.y + rect.height + pad);
+        if (!paddedHit) return;
+        var cx = rect.x + rect.width / 2;
+        var cy = rect.y + rect.height / 2;
+        var entry = {
+          entity: e,
+          exactHit: exactHit,
+          area: Math.max(1, rect.width * rect.height),
+          dist: Math.hypot(wx - cx, wy - cy)
+        };
+        if (isBldg) {
+          hitBuildings.push(entry);
+        } else {
+          hitUnits.push(entry);
         }
       });
+
+      var sortHits = function(a, b) {
+        if (a.exactHit !== b.exactHit) return a.exactHit ? -1 : 1;
+        if (Math.abs(a.dist - b.dist) > 8 * maxScale) return a.dist - b.dist;
+        return a.area - b.area;
+      };
+      hitUnits.sort(sortHits);
+      hitBuildings.sort(sortHits);
+
+      var selectedDroids = [];
+      if (typeof X !== "undefined" && X && X.length > 0) {
+        for (var xi = 0; xi < X.length; xi++) {
+          var sel = X[xi];
+          if (sel && sel.alive !== false && sel.unitName === "droid" && sel.player == nl) {
+            selectedDroids.push(sel);
+          }
+        }
+      }
+
+      var unfinishedBldg = null;
+      for (var bi = 0; bi < hitBuildings.length; bi++) {
+        if (hitBuildings[bi].entity.finishedBuilding === false) {
+          unfinishedBldg = hitBuildings[bi].entity;
+          break;
+        }
+      }
+
+      var unselectedExactUnit = null;
+      for (var ui = 0; ui < hitUnits.length; ui++) {
+        if (hitUnits[ui].exactHit && !hitUnits[ui].entity.selected) {
+          unselectedExactUnit = hitUnits[ui].entity;
+          break;
+        }
+      }
+
+      // If builder droid(s) are selected and the user taps an unfinished friendly building
+      // (without directly tapping an unselected mobile unit standing on top of it),
+      // redirect the droid(s) straight back to construct that building instead of selecting it.
+      if (selectedDroids.length > 0 && unfinishedBldg && !unselectedExactUnit &&
+          typeof k_ === "function" && (typeof T === "undefined" || !T)) {
+        this._syncPointers(pt);
+        for (var di = 0; di < selectedDroids.length; di++) {
+          var d = selectedDroids[di];
+          if (typeof Ym === "function") Ym(d);
+          if (typeof Dv === "function") Dv(d);
+          d.qPaths = [];
+          d.unitToBuild = undefined;
+          d.goToTarget = undefined;
+          d.clickTargetingUnit = undefined;
+          d.clickedToGoTo = undefined;
+          d.targetingSilo = undefined;
+          d.harvestingResource = undefined;
+          d.requestingBuilding = false;
+          k_(d, unfinishedBldg);
+        }
+        if (typeof jo !== "undefined" && jo) {
+          jo.x = unfinishedBldg.x;
+          jo.y = unfinishedBldg.y;
+          jo.visible = true;
+          try { jo.play("click"); } catch (je) {}
+        }
+        if (window.__STLog) {
+          window.__STLog("INPUT", "Resume build " + unfinishedBldg.unitName + " (#" + unfinishedBldg.uid + ") with " + selectedDroids.length + " droid(s)");
+        }
+        return "order";
+      }
+
+      // Prefer mobile units over buildings when they overlap (avoid selecting building beneath a unit).
+      var hitFriendly = null;
+      var bestUnit = hitUnits.length > 0 ? hitUnits[0] : null;
+      var bestBldg = hitBuildings.length > 0 ? hitBuildings[0] : null;
+      if (unselectedExactUnit) {
+        hitFriendly = unselectedExactUnit;
+      } else if (bestUnit && (!bestBldg || bestUnit.exactHit || !bestBldg.exactHit || bestUnit.dist <= 42 * maxScale)) {
+        hitFriendly = bestUnit.entity;
+      } else if (bestBldg) {
+        hitFriendly = bestBldg.entity;
+      }
+
       if (hitFriendly) {
         this._syncPointers(pt);
         Nd(true);
         Td(hitFriendly);
-        if (typeof Cd === "function") { try { Cd(hitFriendly); } catch (ce) {} }
+        if (hitFriendly.unitType === "building" && hitFriendly.finishedBuilding === false) {
+          if (typeof $ === "function") {
+            $("#command_window_container").css({ visibility: "hidden" });
+            $(".unit_menu").css({ display: "none" });
+          }
+        } else if (typeof Cd === "function") {
+          try { Cd(hitFriendly); } catch (ce) {}
+        }
         if (window.__STLog) window.__STLog("INPUT", "Selected " + hitFriendly.unitName + " (#" + hitFriendly.uid + ")");
         return "select:" + hitFriendly.unitName;
       }
@@ -408,6 +510,62 @@ window.STEngine = {
     } catch (e) {
       if (window.__STLog) window.__STLog("ERR", "cancelOrDeselect: " + e.message);
       return "error";
+    }
+  },
+  hasUnfinishedBuildingSelected: function() {
+    try {
+      if (!this.isInGame()) return false;
+      if (typeof T !== "undefined" && T) return false;
+      if (typeof X === "undefined" || !X || X.length === 0) return false;
+      for (var i = 0; i < X.length; i++) {
+        var e = X[i];
+        if (e && e.alive !== false && e.player == nl &&
+            e.unitType === "building" && e.finishedBuilding === false) {
+          return true;
+        }
+      }
+      return false;
+    } catch (err) {
+      return false;
+    }
+  },
+  cancelSelectedBuilding: function() {
+    try {
+      if (!this.isInGame()) return false;
+      if (typeof T !== "undefined" && T) return false;
+      if (typeof X === "undefined" || !X || X.length === 0) return false;
+      var targets = [];
+      for (var i = 0; i < X.length; i++) {
+        var e = X[i];
+        if (e && e.alive !== false && e.player == nl &&
+            e.unitType === "building" && e.finishedBuilding === false) {
+          targets.push(e);
+        }
+      }
+      if (targets.length === 0) return false;
+      if (typeof pd === "function") pd();
+      var cancelled = 0;
+      for (var k = 0; k < targets.length; k++) {
+        var b = targets[k];
+        if (b && b.alive !== false && typeof Sd === "function") {
+          Sd(b);
+          cancelled++;
+          if (window.__STLog) window.__STLog("INPUT", "Cancelled building " + b.unitName + " (#" + b.uid + ")");
+        }
+      }
+      if (cancelled > 0) {
+        if (typeof Nd === "function") Nd(true);
+        if (typeof $ === "function") {
+          $("#command_window_container").css({ visibility: "hidden" });
+          $(".unit_menu").css({ display: "none" });
+          $("#unit_info").hide();
+        }
+        return true;
+      }
+      return false;
+    } catch (err) {
+      if (window.__STLog) window.__STLog("ERR", "cancelSelectedBuilding: " + err.message);
+      return false;
     }
   },
   startTutorial: function() {

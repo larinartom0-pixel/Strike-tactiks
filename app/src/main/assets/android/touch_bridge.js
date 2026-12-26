@@ -740,6 +740,7 @@
           }
         } else {
           var result = eng.handleSingleTap(startX, startY);
+          syncCancelBuildingButton(eng);
           if (result && result.indexOf('select:') === 0) {
             showRipple(startX, startY, 'st-select-ripple');
           } else if (result === 'order') {
@@ -783,6 +784,7 @@
       syncEditorUi(eng);
       syncP2PUi();
       syncInGameTabButton(eng);
+      syncCancelBuildingButton(eng);
       if (window.STI18N) {
         if (typeof window.STI18N.injectLanguageSwitcher === 'function') window.STI18N.injectLanguageSwitcher();
         if (typeof window.STI18N.applyDom === 'function') window.STI18N.applyDom();
@@ -1312,6 +1314,42 @@
       });
       document.body.appendChild(btn);
     }
+  }
+
+  function syncCancelBuildingButton(eng) {
+    var shouldShow = !!(eng && typeof eng.hasUnfinishedBuildingSelected === 'function' && eng.hasUnfinishedBuildingSelected());
+    var btn = document.getElementById('st-cancel-build-btn');
+    if (!shouldShow) {
+      if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+      return;
+    }
+    var label = (window.STI18N && typeof window.STI18N.t === 'function')
+      ? window.STI18N.t('Cancel Building')
+      : 'Cancel Building';
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'st-cancel-build-btn';
+      btn.className = 'st-cancel-build-btn';
+      btn.setAttribute('aria-label', label);
+      btn.innerHTML = '<span class="st-cancel-build-icon">&times;</span><span class="st-cancel-build-label"></span>';
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var e2 = engine();
+        if (e2 && typeof e2.cancelSelectedBuilding === 'function') {
+          e2.cancelSelectedBuilding();
+        }
+        syncCancelBuildingButton(e2);
+      });
+      ['touchstart', 'touchmove', 'touchend'].forEach(function (evName) {
+        btn.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: true });
+      });
+      document.body.appendChild(btn);
+    }
+    var lblEl = btn.querySelector('.st-cancel-build-label');
+    if (lblEl && lblEl.textContent !== label) lblEl.textContent = label;
+    btn.setAttribute('aria-label', label);
   }
 
   function bindGamesListSingleTap() {
