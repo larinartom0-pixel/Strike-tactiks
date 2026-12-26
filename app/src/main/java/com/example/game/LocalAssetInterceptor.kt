@@ -187,6 +187,38 @@ object LocalAssetInterceptor {
         """function kb(){$("body").append('<p class="hideable" id="skip_tut">Skip Tutorial »</p>');$("#skip_tut").on("click",function(){var e=confirm("Are you sure you want to skip the tutorial? This is not recommended if you have not played an RTS game before. ");"""
     private const val TUT_SKIP_PATCHED =
         """function kb(){$("body").append('<p class="hideable" id="skip_tut">'+(window.STI18N?window.STI18N.t("Skip Tutorial »"):"Skip Tutorial »")+'</p>');$("#skip_tut").on("click",function(){var e=confirm((window.STI18N&&window.STI18N.getSkipConfirmText)?window.STI18N.getSkipConfirmText():"Are you sure you want to skip the tutorial?");"""
+    private const val SAFE_DIALOG_DESTROY_ORIGINAL =
+        """$("#end_game_screen").dialog("destroy");"""
+    private const val SAFE_DIALOG_DESTROY_PATCHED =
+        """if($("#end_game_screen").hasClass("ui-dialog-content")){$("#end_game_screen").dialog("destroy")}"""
+    private const val START_POS_SETTINGS_ORIGINAL =
+        """var i=c1(L[F.url].settings.start_positions).length;"""
+    private const val START_POS_SETTINGS_PATCHED =
+        """var _ms=(L[F.url]&&L[F.url].settings)||F.mapSettings;var i=(_ms&&_ms.start_positions)?c1(_ms.start_positions).length:Math.max(2,F.maxPlayers||4);"""
+    private const val LOBBY_HEX_1_ORIGINAL =
+        """else{m=playerColors[F.players[h].player].hex}m=m.split("x");"""
+    private const val LOBBY_HEX_1_PATCHED =
+        """else{var _pc1=playerColors[F.players[h].player]||playerColors[((Math.max(1,parseInt(F.players[h].player,10)||1)-1)%4)+1]||playerColors[0];m=(_pc1&&_pc1.hex)||"0x8ea9c4"}m=m.split("x");"""
+    private const val LOBBY_HEX_2_ORIGINAL =
+        """var m=playerColors[F.players[h].player].hex;m=m.split("x");"""
+    private const val LOBBY_HEX_2_PATCHED =
+        """var _pc2=playerColors[F.players[h].player]||playerColors[((Math.max(1,parseInt(F.players[h].player,10)||1)-1)%4)+1]||playerColors[0];var m=(_pc2&&_pc2.hex)||"0x8ea9c4";m=m.split("x");"""
+    private const val CHAT_HEX_ORIGINAL =
+        """var o=playerColors[r.player].hex;o=o.split("x");"""
+    private const val CHAT_HEX_PATCHED =
+        """var _pc3=playerColors[r.player]||playerColors[0];var o=(_pc3&&_pc3.hex)||"0x8ea9c4";o=o.split("x");"""
+    private const val STATS_HEX_1_ORIGINAL =
+        """var c="#"+playerColors[u].hex.substr(2);"""
+    private const val STATS_HEX_1_PATCHED =
+        """var c="#"+((playerColors[u]||playerColors[0]).hex||"0x8ea9c4").substr(2);"""
+    private const val STATS_HEX_2_ORIGINAL =
+        """var o="#"+playerColors[s].hex.substr(2);"""
+    private const val STATS_HEX_2_PATCHED =
+        """var o="#"+((playerColors[s]||playerColors[0]).hex||"0x8ea9c4").substr(2);"""
+    private const val TABLE_HEX_ORIGINAL =
+        """var s=playerColors[F.players[a].player].hex;s=s.split("x");"""
+    private const val TABLE_HEX_PATCHED =
+        """var _pc4=playerColors[F.players[a].player]||playerColors[0];var s=(_pc4&&_pc4.hex)||"0x8ea9c4";s=s.split("x");"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/assets/ui/tech_icons/attack.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#1b1214" stroke="#ff5e6c" stroke-width="3"/><path d="M18 46L44 20M34 18h12v12M16 38l10 10M24 30l10 10" stroke="#ffb3ba" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="46" cy="18" r="3" fill="#ffdf7a"/></svg>""",
@@ -365,6 +397,8 @@ object LocalAssetInterceptor {
                 val tutBoxPatched = js.contains(TUT_BOX_ORIGINAL)
                 val tutDonePatched = js.contains(TUT_DONE_ORIGINAL)
                 val tutSkipPatched = js.contains(TUT_SKIP_ORIGINAL)
+                val dlgPatched = js.contains(SAFE_DIALOG_DESTROY_ORIGINAL)
+                val safeJoinPatched = js.contains(START_POS_SETTINGS_ORIGINAL) && js.contains(LOBBY_HEX_1_ORIGINAL) && js.contains(LOBBY_HEX_2_ORIGINAL) && js.contains(CHAT_HEX_ORIGINAL) && js.contains(STATS_HEX_1_ORIGINAL) && js.contains(STATS_HEX_2_ORIGINAL) && js.contains(TABLE_HEX_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -399,11 +433,19 @@ object LocalAssetInterceptor {
                 js = js.replace(TUT_BOX_ORIGINAL, TUT_BOX_PATCHED)
                 js = js.replace(TUT_DONE_ORIGINAL, TUT_DONE_PATCHED)
                 js = js.replace(TUT_SKIP_ORIGINAL, TUT_SKIP_PATCHED)
+                js = js.replace(SAFE_DIALOG_DESTROY_ORIGINAL, SAFE_DIALOG_DESTROY_PATCHED)
+                js = js.replace(START_POS_SETTINGS_ORIGINAL, START_POS_SETTINGS_PATCHED)
+                js = js.replace(LOBBY_HEX_1_ORIGINAL, LOBBY_HEX_1_PATCHED)
+                js = js.replace(LOBBY_HEX_2_ORIGINAL, LOBBY_HEX_2_PATCHED)
+                js = js.replace(CHAT_HEX_ORIGINAL, CHAT_HEX_PATCHED)
+                js = js.replace(STATS_HEX_1_ORIGINAL, STATS_HEX_1_PATCHED)
+                js = js.replace(STATS_HEX_2_ORIGINAL, STATS_HEX_2_PATCHED)
+                js = js.replace(TABLE_HEX_ORIGINAL, TABLE_HEX_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

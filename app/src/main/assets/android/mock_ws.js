@@ -10,6 +10,8 @@
   var rooms = {};
   var clients = new Map();
   var uidCounter = 100000;
+  var joiningP2PRoomId = null;
+  var joiningP2PAt = 0;
   var td = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
 
   function nextUid() {
@@ -329,7 +331,7 @@
     });
     if (!leftKey) return;
     var target = r.players[leftKey];
-    if (inMatch && target && !target.isAI && !target.isObserver && Number(target.team) !== 0) {
+    if (inMatch && target && !target.isAI && !target.isObserver && !target.surrendered && Number(target.team) !== 0) {
       // Mid-battle disconnect: keep units alive and let a Medium AI take over after 10s
       target.disconnected = true;
       delete target.peerId;
@@ -375,6 +377,7 @@
             return;
           }
           if (msg.n === 'game_rooms' && msg.params && msg.params[0]) {
+            joiningP2PRoomId = null;
             try {
               var parsedRooms = JSON.parse(msg.params[0]);
               rooms = parsedRooms;
@@ -440,11 +443,15 @@
     // Joined P2P peer forwards multiplayer actions to the authoritative host
     if (!overrideInfo && !isPing && p2pActive() && !p2pIsHost() &&
         n !== 'ping_from_client' && n !== 'finished_loading' && n !== 'request_new_room') {
-      var myP2PName = (window.STP2P && window.STP2P.getPlayerName()) || playerName;
-      if (n === 'player_ready') {
-        window.STP2P.sendToHost({ st_c2s: true, n: n, params: params, playerName: myP2PName });
+      if (n === 'join_game') {
+        var jIdx = params[0] != null ? params[0] : 0;
+        if (String(jIdx) === '0') {
+          resetToMainLobby(null);
+        }
+        // Never forward join_game to host — P2P onPeerJoin already registered our full player object
         return;
       }
+      var myP2PName = (window.STP2P && window.STP2P.getPlayerName()) || playerName;
       window.STP2P.sendToHost({ st_c2s: true, n: n, params: params, playerName: myP2PName });
       return;
     }
@@ -469,6 +476,11 @@
         // Clicking a remote online room inside the native #games_list table joins via P2P!
         if (!overrideInfo && targetRoom && targetRoom._isRemoteListing && targetRoom._p2pRoomId && window.STP2P) {
           var rid = targetRoom._p2pRoomId;
+          if (joiningP2PRoomId === rid && (Date.now() - joiningP2PAt) < 10000) {
+            break;
+          }
+          joiningP2PRoomId = rid;
+          joiningP2PAt = Date.now();
           var myNick = window.STP2P.getPlayerName() || playerName;
           if (window.STEngine && typeof window.STEngine.setEnginePlayerName === 'function') {
             window.STEngine.setEnginePlayerName(myNick);
@@ -481,9 +493,14 @@
               if (window.__STLog) window.__STLog('NET', 'Connected to room ' + rid + ' — waiting for host state');
             })
             .catch(function (err) {
+              joiningP2PRoomId = null;
               if (window.__STLog) window.__STLog('ERR', 'Failed to join room ' + rid + ': ' + (err && err.message ? err.message : err));
               pollRemoteLobbyRooms();
             });
+          break;
+        }
+        // Ignore forwarded non-0 join_game from already-registered remote P2P peers so their slot is never wiped
+        if (overrideInfo && overrideInfo._peerId && String(idx) !== '0') {
           break;
         }
         info.currentRoom = idx;
@@ -492,7 +509,9 @@
           break;
         }
         if (!rooms[idx]) rooms[idx] = { index: idx, players: {}, gameType: 'Standard' };
-        rooms[idx].players[playerName] = { playerName: playerName };
+        if (!rooms[idx].players[playerName] || typeof rooms[idx].players[playerName] !== 'object') {
+          rooms[idx].players[playerName] = { playerName: playerName, player: 1, team: 1, isAI: false };
+        }
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         break;
       }
@@ -912,12 +931,28 @@
       case 'end_game':
       case 'surrender': {
         if (n === 'surrender' && p2pActive() && p2pIsHost() && overrideInfo && overrideInfo._peerId) {
-          // A remote player surrendered mid-game: replace them with a Medium AI shortly instead of ending the whole match
+          // Explicit surrender: do NOT spawn Medium AI. Let the peer's 001 death packets blow up their base/units.
           var sKey = overrideInfo.playerName;
-          broadcast('chat message', [sKey + ' left — Medium AI taking over.', true]);
-          setTimeout(function () {
-            replacePlayerWithMediumAi(sKey, 'surrendered');
-          }, 3000);
+          var sRoom = rooms[info.currentRoom];
+          var activeRemaining = 0;
+          if (sRoom && sRoom.players) {
+            if (sRoom.players[sKey] && typeof sRoom.players[sKey] === 'object') {
+              sRoom.players[sKey].surrendered = true;
+            }
+            Object.keys(sRoom.players).forEach(function (pk) {
+              var pl = sRoom.players[pk];
+              if (pl && typeof pl === 'object' && pl.team != 0 && !pl.surrendered) {
+                activeRemaining++;
+              }
+            });
+          }
+          broadcast('chat message', [sKey + ' surrendered.', true]);
+          if (activeRemaining <= 1) {
+            inMatch = false;
+            clearAllAiTimers();
+            broadcast('end_game_from_server', ['unranked']);
+            notifyAndroid('lobby', n);
+          }
           break;
         }
         inMatch = false;

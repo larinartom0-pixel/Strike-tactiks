@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Strike Tactics"
+rootProject.name = "Strike Tactics Mobile Port"
 
 include(":app")

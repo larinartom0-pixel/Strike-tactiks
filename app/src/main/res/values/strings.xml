@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Strike Tactics</string>
+    <string name="app_name">Strike Tactics Mobile Port</string>
     <string name="loading_title">STRIKE TACTICS</string>
     <string name="loading_subtitle">Initializing tactical command offline…</string>
     <string name="cd_toggle_audio">Toggle audio</string>

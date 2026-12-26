@@ -83,6 +83,8 @@
   var serverOnline = null;
   var statusText = 'Idle';
   var pollInFlight = false;
+  var joiningRoomId = null;
+  var joiningPromise = null;
 
   function notifyListeners() {
     var snap = getSnapshot();
@@ -259,8 +261,20 @@
       emitLog('INFO', 'WebRTC ' + (peer.name || peerId) + ' -> ' + st);
       if (st === 'connected') {
         peer.connected = true;
-      } else if (st === 'failed' || st === 'closed') {
-        cleanupPeer(peerId);
+        peer.relayOnly = false;
+      } else if (st === 'failed') {
+        // Keep peer connected via PythonAnywhere signaling relay on strict mobile NAT
+        emitLog('INFO', 'WebRTC direct failed for ' + (peer.name || peerId) + ' — using server relay');
+        try { if (peer.dc) peer.dc.close(); } catch (e) {}
+        try { if (peer.pc) peer.pc.close(); } catch (e) {}
+        peer.dc = null;
+        peer.pc = null;
+        peer.relayOnly = true;
+        peer.connected = true;
+      } else if (st === 'closed') {
+        if (!peer.relayOnly) {
+          cleanupPeer(peerId);
+        }
         return;
       }
       notifyListeners();
@@ -311,6 +325,13 @@
     }
 
     if (sType === 'offer') {
+      var existingOfferPeer = peers[sid];
+      if (existingOfferPeer && existingOfferPeer.pc && existingOfferPeer.pc.signalingState !== 'stable') {
+        try { existingOfferPeer.pc.onconnectionstatechange = null; } catch (e) {}
+        try { existingOfferPeer.pc.close(); } catch (e) {}
+        existingOfferPeer.pc = null;
+        existingOfferPeer.dc = null;
+      }
       var peer = ensurePeer(sid, pl.name || sid, false);
       if (!peer || !peer.pc) return;
       peer.pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: pl.sdp }))
@@ -483,7 +504,14 @@
   function joinRoom(roomId) {
     var rid = String(roomId || '').trim();
     if (!rid) return Promise.reject(new Error('Room ID required'));
-    return leaveRoom().then(function () {
+    if (joiningPromise && joiningRoomId === rid) {
+      return joiningPromise;
+    }
+    if (activeRoom && activeRoom.id === rid && !isHostFlag) {
+      return Promise.resolve({ roomId: activeRoom.id, roomName: activeRoom.name, hostId: activeRoom.hostId, alreadyJoined: true });
+    }
+    joiningRoomId = rid;
+    joiningPromise = leaveRoom().then(function () {
       statusText = 'Joining ' + rid + '...';
       notifyListeners();
       return apiPost('/api/rooms/' + encodeURIComponent(rid) + '/join', {
@@ -514,6 +542,14 @@
         return res;
       });
     });
+    var clearJoin = function () {
+      if (joiningRoomId === rid) {
+        joiningRoomId = null;
+        joiningPromise = null;
+      }
+    };
+    joiningPromise.then(clearJoin, clearJoin);
+    return joiningPromise;
   }
 
   // Ensure peer leaves cleanly if WebView reloads or closes.

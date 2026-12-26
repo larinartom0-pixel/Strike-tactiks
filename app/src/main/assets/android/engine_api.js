@@ -604,19 +604,27 @@ window.STEngine = {
   ensureMapForRoom: function(roomObj, cb) {
     try {
       if (!roomObj || !roomObj.url) { if (cb) cb(); return; }
-      if (typeof L !== "undefined" && L[roomObj.url]) {
+      if (typeof L !== "undefined" && L[roomObj.url] && L[roomObj.url].settings) {
         if (cb) cb();
         return;
       }
+      var ensureFallback = function() {
+        if (typeof L !== "undefined" && (!L[roomObj.url] || !L[roomObj.url].settings) && roomObj.mapSettings) {
+          L[roomObj.url] = { settings: roomObj.mapSettings };
+        }
+      };
       fetch(roomObj.url)
         .then(function(r) { return r.json(); })
         .then(function(data) {
-          if (typeof L !== "undefined" && data) {
+          if (typeof L !== "undefined" && data && data.settings) {
             L[roomObj.url] = data;
+          } else {
+            ensureFallback();
           }
           if (cb) cb();
         })
         .catch(function() {
+          ensureFallback();
           if (cb) cb();
         });
     } catch (e) {

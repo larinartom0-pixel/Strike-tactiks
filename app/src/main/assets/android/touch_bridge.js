@@ -1317,6 +1317,8 @@
   function bindGamesListSingleTap() {
     if (window.__stGamesListTapBound) return;
     window.__stGamesListTapBound = true;
+    var lastTapTime = 0;
+    var lastTapNum = '';
     document.addEventListener('click', function (e) {
       var target = e.target;
       if (!target || typeof target.closest !== 'function') return;
@@ -1324,6 +1326,12 @@
       if (!row) return;
       var num = row.getAttribute('data-num');
       if (!num || num === '0') return;
+      var now = Date.now();
+      if (num === lastTapNum && now - lastTapTime < 1500) {
+        return;
+      }
+      lastTapTime = now;
+      lastTapNum = num;
       // Trigger the game's original dblclick join handler on a single mobile tap
       var evt = document.createEvent('MouseEvents');
       evt.initEvent('dblclick', true, true);
