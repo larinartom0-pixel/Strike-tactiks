@@ -1611,3 +1611,83 @@ body.st-editor-mode #publish_map {
   border-color: #fff0b8 !important;
 }
 
+/* Fix #5: Keep bot difficulty & team selectmenu dropdowns ABOVE chat & lobby panels */
+.ui-selectmenu-menu,
+.ui-selectmenu-menu.ui-selectmenu-open,
+ul.ui-menu.ui-widget-content {
+  z-index: 999999 !important;
+  pointer-events: auto !important;
+  max-height: 220px !important;
+  overflow-y: auto !important;
+  background: #0d1522 !important;
+  border: 1px solid rgba(255, 230, 147, 0.55) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72) !important;
+}
+
+.ui-selectmenu-menu .ui-menu-item,
+.ui-selectmenu-menu .ui-menu-item-wrapper {
+  padding: 7px 12px !important;
+  min-height: 30px !important;
+  font-size: 12px !important;
+  color: #eaf2fb !important;
+  background: transparent !important;
+}
+
+.ui-selectmenu-menu .ui-state-focus,
+.ui-selectmenu-menu .ui-state-active,
+.ui-selectmenu-menu .ui-menu-item:hover {
+  background: rgba(255, 230, 147, 0.22) !important;
+  color: #ffe693 !important;
+  border: none !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby #lobby_right #messages,
+#game_room_browser_dialog_parent.not_lobby #lobby_right form#chat {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+#game_room_browser_dialog_parent.not_lobby #current_room {
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+/* Highlight running rooms so players know they can tap to spectate */
+#games_list .room_status.running {
+  color: #53f08c !important;
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+}
+
+/* Host offline / game paused overlay banner */
+#st-offline-banner {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 2147483640 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  max-width: 88vw !important;
+  padding: 14px 20px !important;
+  background: rgba(24, 14, 8, 0.94) !important;
+  border: 2px solid #ffb74d !important;
+  border-radius: 8px !important;
+  color: #ffe9b5 !important;
+  font-family: sans-serif !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8) !important;
+  pointer-events: none !important;
+}
+
+#st-offline-banner .st-offline-dot {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: #ff6e40 !important;
+  flex: 0 0 auto !important;
+  box-shadow: 0 0 8px #ff6e40 !important;
+}

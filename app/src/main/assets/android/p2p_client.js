@@ -85,6 +85,37 @@
   var pollInFlight = false;
   var joiningRoomId = null;
   var joiningPromise = null;
+  var inMatchFlag = false;
+  var presenceTimer = null;
+  var pingTimer = null;
+  var sweepTimer = null;
+  var bgLeaveTimer = null;
+  var lastHostSeenAt = Date.now();
+  var lastPollOkAt = Date.now();
+  var pollFailCount = 0;
+  var hostOfflineFlag = false;
+  var subHostId = null;
+  var hostEpoch = 1;
+  var hostConnHandler = null;
+  var subHostHandler = null;
+  var hostRejoinHandler = null;
+  var hostResyncHandler = null;
+  var LOBBY_TIMEOUT_MS = 10000;
+  var MATCH_TIMEOUT_MS = 30000;
+
+  function presenceFileName(rid) {
+    return 'hb_' + String(rid || '').replace(/[^a-zA-Z0-9_-]/g, '') + '.json';
+  }
+
+  function hashStr(str) {
+    var h = 2166136261;
+    var s = String(str || '');
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
 
   function notifyListeners() {
     var snap = getSnapshot();
@@ -144,15 +175,72 @@
     });
   }
 
-  function sendSignal(targetId, type, payload) {
+  function sendSignal(targetId, type, payload, keepalive) {
     if (!activeRoom || !targetId) return Promise.resolve();
-    return apiPost('/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/send', {
+    var url = SERVER_URL + '/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/send?gameId=' + encodeURIComponent(GAME_ID);
+    var body = JSON.stringify({
+      gameId: GAME_ID,
       senderId: playerId,
       targetId: targetId,
       type: type,
       payload: payload
+    });
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'omit',
+      keepalive: !!keepalive,
+      headers: { 'Content-Type': 'application/json' },
+      body: body
     }).catch(function (err) {
-      emitLog('WARN', 'signal/send failed (' + type + '): ' + (err && err.message ? err.message : err));
+      if (!keepalive) {
+        emitLog('WARN', 'signal/send failed (' + type + '): ' + (err && err.message ? err.message : err));
+      }
+    });
+  }
+
+  function writeFile(fileName, obj) {
+    return apiPost('/api/files/write', {
+      fileName: fileName,
+      content: JSON.stringify(obj),
+      mode: 'overwrite'
+    }).catch(function () {});
+  }
+
+  function readFile(fileName) {
+    var url = SERVER_URL + '/api/files/' + encodeURIComponent(fileName) + '?gameId=' + encodeURIComponent(GAME_ID);
+    return fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit' })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data) return null;
+        if (typeof data.content === 'string') {
+          try { return JSON.parse(data.content); } catch (e) { return null; }
+        }
+        return data;
+      })
+      .catch(function () { return null; });
+  }
+
+  function deleteFile(fileName, keepalive) {
+    var url = SERVER_URL + '/api/files/delete?gameId=' + encodeURIComponent(GAME_ID);
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'omit',
+      keepalive: !!keepalive,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gameId: GAME_ID, fileName: fileName })
+    }).catch(function () {});
+  }
+
+  function updatePresence() {
+    if (!activeRoom || !isHostFlag) return;
+    if (!inMatchFlag && typeof document !== 'undefined' && document.hidden) return;
+    writeFile(presenceFileName(activeRoom.id), {
+      ts: Date.now(),
+      inMatch: !!inMatchFlag,
+      hostId: playerId
     });
   }
 
@@ -204,12 +292,56 @@
       return;
     }
     if (!msg || typeof msg !== 'object') return;
+    var now = Date.now();
+    if (peers[fromId]) {
+      peers[fromId].lastSeenAt = now;
+      peers[fromId].connected = true;
+    }
+    if (activeRoom && fromId === activeRoom.hostId) {
+      lastHostSeenAt = now;
+      if (subHostId && !isHostFlag) {
+        subHostId = null;
+        if (typeof subHostHandler === 'function') {
+          try { subHostHandler(null, null, false); } catch (e) {}
+        }
+      }
+    }
+    if (msg.__st_p2p_ping) {
+      return;
+    }
+    if (msg.__st_p2p_leave) {
+      emitLog('INFO', 'Peer left explicitly: ' + (msg.name || fromName || fromId));
+      cleanupPeer(fromId);
+      return;
+    }
+    if (msg.__st_host_rejoin) {
+      emitLog('INFO', 'Original host reconnected: ' + (msg.name || fromName || fromId));
+      if (activeRoom && fromId === activeRoom.hostId) {
+        lastHostSeenAt = now;
+        var wasSub = (subHostId === playerId);
+        subHostId = null;
+        if (typeof hostRejoinHandler === 'function') {
+          try { hostRejoinHandler(fromId, msg.name || fromName || fromId, wasSub); } catch (e) {}
+        }
+        if (typeof subHostHandler === 'function') {
+          try { subHostHandler(null, null, false); } catch (e) {}
+        }
+      }
+      return;
+    }
+    if (msg.__st_host_resync) {
+      if (isHostFlag && typeof hostResyncHandler === 'function') {
+        try { hostResyncHandler(fromId, msg.payload || null); } catch (e) {}
+      }
+      return;
+    }
     if (msg.__st_p2p_hello) {
       var p = peers[fromId];
       var resolvedName = (msg.name ? String(msg.name).slice(0, 20) : '') || (p && p.name) || fromName || fromId;
       if (p) {
         p.name = resolvedName;
         p.connected = true;
+        p.lastSeenAt = now;
       }
       if (isHostFlag && typeof peerJoinHandler === 'function') {
         try { peerJoinHandler(fromId, resolvedName); } catch (e) {}
@@ -398,20 +530,97 @@
     apiGet('/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/poll/' + encodeURIComponent(playerId))
       .then(function (arr) {
         serverOnline = true;
+        lastPollOkAt = Date.now();
+        pollFailCount = 0;
+        if (isHostFlag && hostOfflineFlag) {
+          hostOfflineFlag = false;
+          emitLog('INFO', 'Host connection restored');
+          if (typeof hostConnHandler === 'function') {
+            try { hostConnHandler(true); } catch (e) {}
+          }
+          broadcast({ __st_host_rejoin: true, id: playerId, name: playerName });
+        }
         if (Array.isArray(arr)) {
           arr.forEach(handleSignal);
         }
       })
       .catch(function () {
-        // Transient poll error; next tick retries
+        pollFailCount++;
+        if (isHostFlag && inMatchFlag && !hostOfflineFlag &&
+            ((typeof navigator !== 'undefined' && navigator.onLine === false) ||
+              pollFailCount >= 3 || (Date.now() - lastPollOkAt) > 6000)) {
+          hostOfflineFlag = true;
+          emitLog('WARN', 'Host connection lost during match — pausing');
+          if (typeof hostConnHandler === 'function') {
+            try { hostConnHandler(false); } catch (e) {}
+          }
+        }
       })
       .finally(function () {
         pollInFlight = false;
       });
   }
 
+  function electSubHost() {
+    if (!activeRoom) return;
+    var candidates = [playerId];
+    Object.keys(peers).forEach(function (pid) {
+      if (pid && pid !== activeRoom.hostId && candidates.indexOf(pid) === -1) {
+        candidates.push(pid);
+      }
+    });
+    candidates.sort();
+    if (candidates.length === 0) return;
+    var chosenId = candidates[hashStr(activeRoom.id + ':' + hostEpoch) % candidates.length];
+    hostEpoch++;
+    subHostId = chosenId;
+    var chosenName = (chosenId === playerId) ? playerName : ((peers[chosenId] && peers[chosenId].name) || chosenId);
+    emitLog('WARN', 'Host silent >30s — temporary sub-host: ' + chosenName);
+    if (typeof subHostHandler === 'function') {
+      try { subHostHandler(chosenId, chosenName, chosenId === playerId); } catch (e) {}
+    }
+  }
+
+  function runHeartbeatTick() {
+    if (!activeRoom) return;
+    var pingMsg = { __st_p2p_ping: true, id: playerId, name: playerName, inMatch: !!inMatchFlag };
+    if (isHostFlag) {
+      broadcast(pingMsg);
+    } else if (activeRoom.hostId && activeRoom.hostId !== playerId) {
+      sendToPeer(activeRoom.hostId, pingMsg);
+      if (subHostId && subHostId !== playerId && peers[subHostId]) {
+        sendToPeer(subHostId, pingMsg);
+      }
+    }
+  }
+
+  function runSweepTick() {
+    if (!activeRoom) return;
+    var now = Date.now();
+    var timeout = inMatchFlag ? MATCH_TIMEOUT_MS : LOBBY_TIMEOUT_MS;
+    if (isHostFlag) {
+      Object.keys(peers).forEach(function (pid) {
+        var p = peers[pid];
+        if (!p) return;
+        if (typeof p.lastSeenAt !== 'number') { p.lastSeenAt = now; return; }
+        if (now - p.lastSeenAt > timeout) {
+          emitLog('INFO', 'Peer timed out (' + Math.round(timeout / 1000) + 's): ' + (p.name || pid));
+          cleanupPeer(pid);
+        }
+      });
+    } else if (inMatchFlag && !subHostId && (now - lastHostSeenAt) > MATCH_TIMEOUT_MS) {
+      electSubHost();
+    }
+  }
+
   function startLoops() {
     stopLoops();
+    lastPollOkAt = Date.now();
+    lastHostSeenAt = Date.now();
+    pollFailCount = 0;
+    hostOfflineFlag = false;
+    subHostId = null;
+
     pollSignalsOnce();
     pollTimer = setInterval(pollSignalsOnce, 1000);
 
@@ -421,11 +630,27 @@
         playerId: playerId
       }).catch(function () {});
     }, 18000);
+
+    var pingInterval = inMatchFlag ? 6000 : 3000;
+    pingTimer = setInterval(runHeartbeatTick, pingInterval);
+    setTimeout(runHeartbeatTick, 800);
+
+    var presInterval = inMatchFlag ? 8000 : 4000;
+    if (isHostFlag) {
+      updatePresence();
+      presenceTimer = setInterval(updatePresence, presInterval);
+    }
+
+    sweepTimer = setInterval(runSweepTick, 2500);
   }
 
   function stopLoops() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; }
+    if (bgLeaveTimer) { clearTimeout(bgLeaveTimer); bgLeaveTimer = null; }
     pollInFlight = false;
   }
 
@@ -451,19 +676,66 @@
     });
   }
 
+  function notifyLeaveKeepalive(roomObj, wasHost) {
+    if (!roomObj || !roomObj.id) return;
+    var leavePayload = { __st_p2p_leave: true, id: playerId, name: playerName };
+    var sendSig = function (tid) {
+      if (!tid || tid === playerId) return;
+      try {
+        var sUrl = SERVER_URL + '/api/rooms/' + encodeURIComponent(roomObj.id) + '/signal/send?gameId=' + encodeURIComponent(GAME_ID);
+        fetch(sUrl, {
+          method: 'POST',
+          credentials: 'omit',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            gameId: GAME_ID,
+            senderId: playerId,
+            targetId: tid,
+            type: 'st_relay',
+            payload: { fromName: playerName, data: leavePayload }
+          })
+        }).catch(function () {});
+      } catch (e) {}
+    };
+    if (wasHost) {
+      Object.keys(peers).forEach(sendSig);
+      deleteFile(presenceFileName(roomObj.id), true);
+    } else if (roomObj.hostId && roomObj.hostId !== playerId) {
+      sendSig(roomObj.hostId);
+    }
+    try {
+      var lUrl = SERVER_URL + '/api/rooms/' + encodeURIComponent(roomObj.id) + '/leave?gameId=' + encodeURIComponent(GAME_ID);
+      fetch(lUrl, {
+        method: 'POST',
+        credentials: 'omit',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameId: GAME_ID, playerId: playerId })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function leaveRoom(skipServer) {
-    stopLoops();
     var oldRoom = activeRoom;
+    var wasHost = isHostFlag;
+    stopLoops();
+    if (oldRoom && !skipServer) {
+      notifyLeaveKeepalive(oldRoom, wasHost);
+    }
     activeRoom = null;
     isHostFlag = false;
-    Object.keys(peers).forEach(cleanupPeer);
+    inMatchFlag = false;
+    subHostId = null;
+    hostOfflineFlag = false;
+    Object.keys(peers).forEach(function (pid) {
+      var p = peers[pid];
+      delete peers[pid];
+      try { if (p && p.dc) p.dc.close(); } catch (e) {}
+      try { if (p && p.pc) p.pc.close(); } catch (e) {}
+    });
     statusText = 'Idle';
     notifyListeners();
-    if (oldRoom && !skipServer) {
-      return apiPost('/api/rooms/' + encodeURIComponent(oldRoom.id) + '/leave', {
-        playerId: playerId
-      }).catch(function () {});
-    }
     return Promise.resolve();
   }
 
@@ -589,35 +861,77 @@
     return joiningPromise;
   }
 
-  // Ensure peer leaves cleanly if WebView reloads or closes.
-  // Use fetch(keepalive, credentials: 'omit') instead of sendBeacon because sendBeacon
-  // forces credentials: 'include', which Chromium blocks against Access-Control-Allow-Origin: *.
-  window.addEventListener('beforeunload', function () {
+  // Background/exit handling:
+  // - Lobby: if host or client minimizes/backgrounds the app, leave after 9s (and presence file stops immediately -> hidden at 10s).
+  // - Match: keep room alive while 30s heartbeat/sub-host handles reconnects.
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (!activeRoom) return;
+      if (document.hidden) {
+        if (!inMatchFlag) {
+          if (bgLeaveTimer) clearTimeout(bgLeaveTimer);
+          bgLeaveTimer = setTimeout(function () {
+            if (activeRoom && !inMatchFlag && document.hidden) {
+              emitLog('INFO', 'App in background >9s in lobby — leaving room');
+              leaveRoom();
+            }
+          }, 9000);
+        }
+      } else {
+        if (bgLeaveTimer) { clearTimeout(bgLeaveTimer); bgLeaveTimer = null; }
+        if (isHostFlag) updatePresence();
+        pollSignalsOnce();
+      }
+    });
+  }
+
+  function onWindowUnload() {
     if (!activeRoom) return;
-    try {
-      var url = SERVER_URL + '/api/rooms/' + encodeURIComponent(activeRoom.id) + '/leave?gameId=' + encodeURIComponent(GAME_ID);
-      var body = JSON.stringify({ gameId: GAME_ID, playerId: playerId });
-      fetch(url, {
-        method: 'POST',
-        credentials: 'omit',
-        keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: body
-      }).catch(function () {});
-    } catch (e) {}
+    notifyLeaveKeepalive(activeRoom, isHostFlag);
+  }
+  window.addEventListener('beforeunload', onWindowUnload);
+  window.addEventListener('pagehide', onWindowUnload);
+
+  window.addEventListener('offline', function () {
+    if (activeRoom && isHostFlag && inMatchFlag && !hostOfflineFlag) {
+      hostOfflineFlag = true;
+      if (typeof hostConnHandler === 'function') {
+        try { hostConnHandler(false); } catch (e) {}
+      }
+    }
+  });
+  window.addEventListener('online', function () {
+    if (activeRoom) pollSignalsOnce();
   });
 
   window.STP2P = {
     SERVER_URL: SERVER_URL,
     GAME_ID: GAME_ID,
+    LOBBY_TIMEOUT_MS: LOBBY_TIMEOUT_MS,
+    MATCH_TIMEOUT_MS: MATCH_TIMEOUT_MS,
     isActive: function () { return !!activeRoom; },
     isHost: function () { return !!activeRoom && isHostFlag; },
+    isSubHost: function () { return !!activeRoom && subHostId === playerId; },
+    getSubHostId: function () { return subHostId; },
+    isHostOffline: function () { return !!hostOfflineFlag; },
     getPlayerId: function () { return playerId; },
     getPlayerName: function () { return playerName; },
     setPlayerName: setPlayerName,
     getSnapshot: getSnapshot,
     getRoom: function () { return activeRoom; },
     getHostId: function () { return activeRoom ? activeRoom.hostId : ''; },
+    setInMatch: function (flag) {
+      var next = !!flag;
+      if (inMatchFlag === next) return;
+      inMatchFlag = next;
+      if (activeRoom) {
+        if (isHostFlag) updatePresence();
+        startLoops();
+      }
+    },
+    readRoomPresence: function (roomId) {
+      return readFile(presenceFileName(roomId));
+    },
     checkStatus: checkStatus,
     listRooms: listRooms,
     createRoom: createRoom,
@@ -626,6 +940,9 @@
     sendToPeer: sendToPeer,
     sendToHost: function (obj) {
       if (!activeRoom || !activeRoom.hostId || activeRoom.hostId === playerId) return false;
+      if (subHostId && subHostId !== playerId && peers[subHostId]) {
+        return sendToPeer(subHostId, obj);
+      }
       return sendToPeer(activeRoom.hostId, obj);
     },
     broadcast: broadcast,
@@ -637,6 +954,10 @@
       if (opts.onMessage) messageHandler = opts.onMessage;
       if (opts.onPeerJoin) peerJoinHandler = opts.onPeerJoin;
       if (opts.onPeerLeave) peerLeaveHandler = opts.onPeerLeave;
+      if (opts.onHostConnectionChange) hostConnHandler = opts.onHostConnectionChange;
+      if (opts.onSubHostChange) subHostHandler = opts.onSubHostChange;
+      if (opts.onHostRejoin) hostRejoinHandler = opts.onHostRejoin;
+      if (opts.onHostResync) hostResyncHandler = opts.onHostResync;
     }
   };
 

@@ -12,7 +12,51 @@
   var uidCounter = 100000;
   var joiningP2PRoomId = null;
   var joiningP2PAt = 0;
+  var presenceTracker = {};
+  var subHostActive = false;
+  var hostResumeFallbackTimer = null;
   var td = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
+
+  function showOfflineBanner(show) {
+    try {
+      var id = 'st-offline-banner';
+      var existing = document.getElementById(id);
+      if (!show) {
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        return;
+      }
+      var text = (window.STI18N && window.STI18N.t)
+        ? window.STI18N.t('Connection lost — game paused. Waiting to reconnect…')
+        : 'Connection lost — game paused. Waiting to reconnect…';
+      if (existing) {
+        var sp = existing.querySelector('.st-offline-text');
+        if (sp) sp.textContent = text;
+        return;
+      }
+      var el = document.createElement('div');
+      el.id = id;
+      var dot = document.createElement('span');
+      dot.className = 'st-offline-dot';
+      var span = document.createElement('span');
+      span.className = 'st-offline-text';
+      span.textContent = text;
+      el.appendChild(dot);
+      el.appendChild(span);
+      document.body.appendChild(el);
+    } catch (e) {}
+  }
+
+  function sendSpectateSnapshotToPeer(peerId) {
+    if (!peerId || !window.STP2P || !window.STEngine || typeof window.STEngine.exportBattleSnapshot !== 'function') return;
+    try {
+      var snap = window.STEngine.exportBattleSnapshot();
+      window.STP2P.sendToPeer(peerId, {
+        st_s2c: true,
+        n: 'st_spectate_snapshot',
+        params: [JSON.stringify(snap)]
+      });
+    } catch (e) {}
+  }
 
   function nextUid() {
     return uidCounter++;
@@ -203,11 +247,41 @@
     window.STP2P.listRooms()
       .then(function (list) {
         if (inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+        var items = Array.isArray(list) ? list : [];
+        var checks = items.map(function (rm) {
+          if (!rm || !rm.id || typeof window.STP2P.readRoomPresence !== 'function') {
+            return Promise.resolve({ rm: rm, pres: null });
+          }
+          return window.STP2P.readRoomPresence(rm.id)
+            .then(function (pres) { return { rm: rm, pres: pres }; })
+            .catch(function () { return { rm: rm, pres: null }; });
+        });
+        return Promise.all(checks);
+      })
+      .then(function (results) {
+        if (!results || inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+        var now = Date.now();
         var seen = {};
         if (!rooms[0]) rooms[0] = { index: 0, players: {}, gameType: 'Standard' };
-        (Array.isArray(list) ? list : []).forEach(function (rm) {
+        results.forEach(function (entry) {
+          var rm = entry && entry.rm;
+          var pres = entry && entry.pres;
           if (!rm || !rm.id) return;
           var meta = rm.meta || {};
+          var isRunning = !!meta.running;
+          if (pres && typeof pres.ts === 'number') {
+            isRunning = !!pres.inMatch;
+            var prev = presenceTracker[rm.id];
+            if (!prev || prev.lastTs !== pres.ts) {
+              presenceTracker[rm.id] = { lastTs: pres.ts, changedAt: now, inMatch: isRunning };
+            } else {
+              var timeoutMs = isRunning ? 30000 : 10000;
+              if (now - prev.changedAt > timeoutMs) {
+                // Host stopped sending heartbeats (closed or backgrounded >10s lobby / >30s match)
+                return;
+              }
+            }
+          }
           var numIdx = getRemoteIdx(rm.id);
           seen[String(numIdx)] = true;
           var fakePlayers = {};
@@ -224,8 +298,8 @@
             players: fakePlayers,
             gameType: meta.gameType || 'Standard',
             url: meta.url || '/game_vx/js/data/maps/four_beaches.json',
-            waiting: true,
-            running: !!meta.running,
+            waiting: !isRunning,
+            running: isRunning,
             ranked: false,
             ready: false,
             mapName: meta.mapName || rm.name || rm.id,
@@ -258,9 +332,15 @@
   function resetToMainLobby(kickedMsg) {
     var wasActive = inMatch || !!currentLocalRoomIdx || p2pActive();
     clearAllAiTimers();
+    if (hostResumeFallbackTimer) { clearTimeout(hostResumeFallbackTimer); hostResumeFallbackTimer = null; }
+    showOfflineBanner(false);
+    subHostActive = false;
     inMatch = false;
     currentLocalRoomIdx = null;
     joiningP2PRoomId = null;
+    if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+      window.STP2P.setInMatch(false);
+    }
     if (window.STP2P && p2pActive()) {
       window.STP2P.leaveRoom();
     }
@@ -325,6 +405,24 @@
     };
     if (window.__STLog) window.__STLog('NET', 'P2P peer joined room: ' + pKey + (isObs ? ' (Observer)' : (' (Slot #' + slot + ')')));
     broadcast('game_rooms', [JSON.stringify(rooms)]);
+    if (inMatch && isObs && window.STP2P && p2pIsHost()) {
+      // Drop late-joining peer directly into the live match as a spectator (team 0)
+      try {
+        window.STP2P.sendToPeer(peerId, {
+          st_s2c: true,
+          n: 'game_state',
+          params: [0, JSON.stringify(r), false, 0]
+        });
+        window.STP2P.sendToPeer(peerId, {
+          st_s2c: true,
+          n: 'all_players_ready',
+          params: []
+        });
+        setTimeout(function () {
+          sendSpectateSnapshotToPeer(peerId);
+        }, 2000);
+      } catch (e) {}
+    }
   }
 
   function removePeerFromHostRoom(peerId) {
@@ -376,6 +474,65 @@
         if (!p2pIsHost()) return;
         removePeerFromHostRoom(peerId);
       },
+      onHostConnectionChange: function (isOnline) {
+        if (!inMatch) return;
+        if (!isOnline) {
+          showOfflineBanner(true);
+          if (window.STEngine && typeof window.STEngine.setPaused === 'function') {
+            window.STEngine.setPaused(true);
+          }
+        } else {
+          if (window.__STLog) window.__STLog('NET', 'Host back online — awaiting latest battle state');
+          if (hostResumeFallbackTimer) clearTimeout(hostResumeFallbackTimer);
+          hostResumeFallbackTimer = setTimeout(function () {
+            hostResumeFallbackTimer = null;
+            showOfflineBanner(false);
+            if (window.STEngine && typeof window.STEngine.setPaused === 'function') {
+              window.STEngine.setPaused(false);
+            }
+          }, 3500);
+        }
+      },
+      onSubHostChange: function (electedId, electedName, isMe) {
+        subHostActive = !!isMe;
+        if (electedId) {
+          var label = (window.STI18N && window.STI18N.t)
+            ? window.STI18N.t('Temporarily hosting')
+            : 'Temporarily hosting';
+          sendToMainClient('chat message', [(electedName || electedId) + ' — ' + label, true]);
+          if (window.__STLog) window.__STLog('NET', 'Temporary sub-host: ' + (electedName || electedId) + (isMe ? ' (me)' : ''));
+        }
+      },
+      onHostRejoin: function (hostId, _hostName, wasSub) {
+        if (!wasSub || !window.STP2P) return;
+        var idx = getHostRoomIdx();
+        var snap = (window.STEngine && typeof window.STEngine.exportBattleSnapshot === 'function')
+          ? window.STEngine.exportBattleSnapshot()
+          : null;
+        window.STP2P.sendToPeer(hostId, {
+          __st_host_resync: true,
+          payload: { room: rooms[idx] || null, snapshot: snap }
+        });
+      },
+      onHostResync: function (_fromId, payload) {
+        if (hostResumeFallbackTimer) { clearTimeout(hostResumeFallbackTimer); hostResumeFallbackTimer = null; }
+        if (payload && payload.room) {
+          var idx = getHostRoomIdx();
+          rooms[idx] = payload.room;
+          broadcast('game_rooms', [JSON.stringify(rooms)]);
+        }
+        if (payload && payload.snapshot && window.STEngine && typeof window.STEngine.applyBattleSnapshot === 'function') {
+          window.STEngine.applyBattleSnapshot(payload.snapshot);
+        }
+        showOfflineBanner(false);
+        if (window.STEngine && typeof window.STEngine.setPaused === 'function') {
+          window.STEngine.setPaused(false);
+        }
+        var okMsg = (window.STI18N && window.STI18N.t)
+          ? window.STI18N.t('Connection restored — syncing latest battle state…')
+          : 'Connection restored — syncing latest battle state…';
+        broadcast('chat message', [okMsg, true]);
+      },
       onMessage: function (fromId, fromName, msg) {
         if (!msg || typeof msg !== 'object') return;
         if (msg.st_s2c && !p2pIsHost()) {
@@ -412,17 +569,24 @@
           }
           if (msg.n === 'game_state' || msg.n === 'all_players_ready') {
             inMatch = true;
+            if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+              window.STP2P.setInMatch(true);
+            }
             notifyAndroid('playing', msg.n);
           }
           if (msg.n === 'end_game_from_server') {
             inMatch = false;
+            subHostActive = false;
+            if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+              window.STP2P.setInMatch(false);
+            }
             sendToMainClient('end_game_from_server', ['unranked']);
             return;
           }
           sendToMainClient(msg.n, msg.params || []);
           return;
         }
-        if (msg.st_c2s && p2pIsHost()) {
+        if (msg.st_c2s && (p2pIsHost() || subHostActive)) {
           var fakeInfo = {
             playerName: msg.playerName || fromName || ('peer_' + String(fromId).slice(-4)),
             isPing: false,
@@ -821,6 +985,9 @@
         inMatch = true;
         clearAllAiTimers();
         if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
+        if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+          window.STP2P.setInMatch(true);
+        }
         if (p2pActive() && p2pIsHost()) {
           // Deliver customized playerNum + isHost=true to host, and per-peer playerNum + isHost=false to each peer
           var hostSlot = (rStart.players[playerName] && rStart.players[playerName].player) || 1;
@@ -851,6 +1018,11 @@
           rReady.players[playerName].ready = true;
         }
         readyMap[playerName] = true;
+        if (inMatch && overrideInfo && overrideInfo._peerId && rReady && rReady.players[playerName] && rReady.players[playerName].isObserver) {
+          // Late-joining observer finished loading the map — push live units & reveal fog
+          sendSpectateSnapshotToPeer(overrideInfo._peerId);
+          break;
+        }
         if (p2pActive() && p2pIsHost() && rReady && !checkAllPlayersReady(rReady)) {
           if (!readyFallbackTimer) {
             readyFallbackTimer = setTimeout(function () {
@@ -968,14 +1140,22 @@
           broadcast('chat message', [sKey + ' surrendered.', true]);
           if (activeRemaining <= 1) {
             inMatch = false;
+            subHostActive = false;
             clearAllAiTimers();
+            if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+              window.STP2P.setInMatch(false);
+            }
             broadcast('end_game_from_server', ['unranked']);
             notifyAndroid('lobby', n);
           }
           break;
         }
         inMatch = false;
+        subHostActive = false;
         clearAllAiTimers();
+        if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+          window.STP2P.setInMatch(false);
+        }
         if (p2pActive() && p2pIsHost()) {
           broadcast('end_game_from_server', ['unranked']);
         }

@@ -105,7 +105,11 @@
       'Apply': 'Застосувати',
       'Official': 'Офіційні',
       'Community': 'Спільноти',
-      'All': 'Усі'
+      'All': 'Усі',
+      'Connection lost — game paused. Waiting to reconnect…': 'Зʼєднання втрачено — гру призупинено. Очікування відновлення…',
+      'Connection restored — syncing latest battle state…': 'Зʼєднання відновлено — синхронізація бою…',
+      'Temporarily hosting': 'Тимчасовий хост',
+      'Watch (Spectate)': 'Дивитися'
     },
     ru: {
       // Main lobby & buttons
@@ -193,7 +197,11 @@
       'Apply': 'Применить',
       'Official': 'Официальные',
       'Community': 'Сообщества',
-      'All': 'Все'
+      'All': 'Все',
+      'Connection lost — game paused. Waiting to reconnect…': 'Соединение потеряно — игра приостановлена. Ожидание сети…',
+      'Connection restored — syncing latest battle state…': 'Соединение восстановлено — синхронизация боя…',
+      'Temporarily hosting': 'Временный хост',
+      'Watch (Spectate)': 'Смотреть'
     }
   };
 

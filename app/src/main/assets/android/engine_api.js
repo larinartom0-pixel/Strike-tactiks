@@ -643,5 +643,111 @@ window.STEngine = {
       if (window.__STLog) window.__STLog("ERR", "togglePlayersTab: " + e.message);
       return false;
     }
+  },
+  setPaused: function(paused) {
+    try {
+      if (typeof z !== "undefined" && z) {
+        z.paused = !!paused;
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  },
+  revealAllFog: function() {
+    try {
+      if (typeof xb === "function") {
+        xb();
+      }
+      if (typeof miniMap !== "undefined" && miniMap && miniMap.fowImage) {
+        miniMap.fowImage.visible = false;
+      }
+      if (typeof fogOfWar !== "undefined" && fogOfWar) {
+        fogOfWar.visible = false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+  exportBattleSnapshot: function() {
+    try {
+      var units = [];
+      if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
+        U.forEachAlive(function(u) {
+          if (!u || u.uid == null || !u.unitName) return;
+          units.push({
+            uid: u.uid,
+            unitName: u.unitName,
+            x: Math.round(u.x || 0),
+            y: Math.round(u.y || 0),
+            hp: typeof u.health === "number" ? Math.round(u.health) : null,
+            rot: typeof u.rotation === "number" ? Number(u.rotation.toFixed(3)) : 0,
+            playerNum: u.player || u.playerNum || 1,
+            playerKey: u.playerKey || "",
+            team: u.team != null ? u.team : (u.player || 1),
+            finished: u.finishedBuilding !== false
+          });
+        });
+      }
+      var resMap = {};
+      if (typeof F !== "undefined" && F && F.players) {
+        for (var pk in F.players) {
+          var pl = F.players[pk];
+          if (pl && typeof pl === "object" && pl.resources) {
+            resMap[pk] = {
+              ore: pl.resources.ore || 0,
+              carbon: pl.resources.carbon || 0,
+              energy: pl.resources.energy || 0
+            };
+          }
+        }
+      }
+      return { ts: Date.now(), units: units, resources: resMap };
+    } catch (e) {
+      return { ts: Date.now(), units: [], resources: {} };
+    }
+  },
+  applyBattleSnapshot: function(snap) {
+    try {
+      if (!snap || typeof snap !== "object") return false;
+      if (snap.resources && typeof F !== "undefined" && F && F.players) {
+        for (var pk in snap.resources) {
+          if (F.players[pk] && typeof F.players[pk] === "object") {
+            F.players[pk].resources = snap.resources[pk];
+          }
+        }
+      }
+      if (!Array.isArray(snap.units)) return true;
+      var seen = {};
+      for (var i = 0; i < snap.units.length; i++) {
+        var su = snap.units[i];
+        if (!su || su.uid == null || !su.unitName) continue;
+        seen[String(su.uid)] = true;
+        var existing = (typeof enemyPlayers !== "undefined" && enemyPlayers[su.uid]) || null;
+        if (!existing && typeof U !== "undefined" && U && typeof U.iterate === "function") {
+          existing = U.iterate("uid", su.uid, 2);
+        }
+        if (existing && existing.alive) {
+          if (typeof su.x === "number" && typeof su.y === "number") {
+            existing.x = su.x;
+            existing.y = su.y;
+          }
+          if (typeof su.hp === "number") existing.health = su.hp;
+          if (typeof su.rot === "number") existing.rotation = su.rot;
+        } else if (typeof Nw === "function") {
+          try {
+            var spawned = Nw(su.unitName, su.x || 0, su.y || 0, su.uid, !!su.finished, su.rot || 0, su.playerNum || 1, false, su.playerKey || "");
+            if (spawned && typeof su.hp === "number") spawned.health = su.hp;
+          } catch (e2) {}
+        }
+      }
+      return true;
+    } catch (e) {
+      if (window.__STLog) window.__STLog("WARN", "applyBattleSnapshot: " + e.message);
+      return false;
+    }
   }
 };
+

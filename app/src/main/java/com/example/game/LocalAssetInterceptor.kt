@@ -162,7 +162,7 @@ object LocalAssetInterceptor {
     private const val END_GAME_ON_ORIGINAL =
         """Y.on("end_game_from_server",function(e){if(F==undefined||F.index==0){return}setTimeout(function(){wb(e)},2e3)});"""
     private const val END_GAME_ON_PATCHED =
-        """Y.on("end_game_from_server",function(e){if(F==undefined||F.index==0){return}var _ev=(typeof e==="string"&&(e.charAt(0)==="{"||e==="unranked"))?e:"unranked";setTimeout(function(){wb(_ev)},2e3)});Y.on("st_kicked",function(msg){if(typeof window.__ST_onKicked==="function"){window.__ST_onKicked(msg||"Removed by host")}else{qw()}});Y.on("st_ai_takeover",function(pk,authName,diff){if(!O||!F||!F.players||!F.players[pk])return;var _d=diff||"medium";var _an=authName||F.authority||playerName;F.players[pk].isAI=true;F.players[pk].difficulty=_d;F.players[pk].auth=_an;if(!F.players[pk].globals){F.players[pk].globals={ranStartActions:true,finishedStartActions:true}}if(!F.players[pk].resources){F.players[pk].resources={ore:100,carbon:200,energy:200}}if(F.players[pk].playerName&&F.players[pk].playerName.indexOf("(AI)")===-1){F.players[pk].playerName+=" (AI)"}U.forEachAlive(function(u){if(u.playerKey==pk){u.isAI=true;if(_an==playerName){u.isAuth=true}}});if(_an==playerName&&typeof s_==="function"){s_(pk)}if(typeof _==="function"){_(F.players[pk].playerName+" took over (Medium AI)")}});"""
+        """Y.on("end_game_from_server",function(e){if(F==undefined||F.index==0){return}var _ev=(typeof e==="string"&&(e.charAt(0)==="{"||e==="unranked"))?e:"unranked";setTimeout(function(){wb(_ev)},2e3)});Y.on("st_kicked",function(msg){if(typeof window.__ST_onKicked==="function"){window.__ST_onKicked(msg||"Removed by host")}else{qw()}});Y.on("st_spectate_snapshot",function(snapJson){if(window.STEngine&&window.STEngine.applyBattleSnapshot){try{window.STEngine.applyBattleSnapshot(JSON.parse(snapJson))}catch(e){}}if(window.STEngine&&window.STEngine.revealAllFog){window.STEngine.revealAllFog()}});Y.on("st_ai_takeover",function(pk,authName,diff){if(!O||!F||!F.players||!F.players[pk])return;var _d=diff||"medium";var _an=authName||F.authority||playerName;F.players[pk].isAI=true;F.players[pk].difficulty=_d;F.players[pk].auth=_an;if(!F.players[pk].globals){F.players[pk].globals={ranStartActions:true,finishedStartActions:true}}if(!F.players[pk].resources){F.players[pk].resources={ore:100,carbon:200,energy:200}}if(F.players[pk].playerName&&F.players[pk].playerName.indexOf("(AI)")===-1){F.players[pk].playerName+=" (AI)"}U.forEachAlive(function(u){if(u.playerKey==pk){u.isAI=true;if(_an==playerName){u.isAuth=true}}});if(_an==playerName&&typeof s_==="function"){s_(pk)}if(typeof _==="function"){_(F.players[pk].playerName+" took over (Medium AI)")}});"""
     private const val DW_FN_ORIGINAL =
         """var t="players_in_room";if($("#"+t).length>0){if(e){if($("#"+t).dialog("isOpen")){$("#"+t).dialog("close")}else{$("#"+t).dialog("open")}return}else{$("#"+t).dialog("open")}return}"""
     private const val DW_FN_PATCHED =
@@ -227,6 +227,18 @@ object LocalAssetInterceptor {
         """function Xx(t){if(!En){alert("Unable to join. Network games are currently disabled.");return}E[t].isFull=Object.keys(E[t].players).length>=E[t].maxPlayers;"""
     private const val XX_GUARD_PATCHED =
         """function Xx(t){if(!En){alert("Unable to join. Network games are currently disabled.");return}if(!E||!E[t]||!E[t].players){return}E[t].isFull=Object.keys(E[t].players).length>=E[t].maxPlayers;"""
+    private const val XX_ALLOW_SPECTATE_ORIGINAL =
+        """if(E[t].running){alert("Cannot join a game that is in session.");return}"""
+    private const val XX_ALLOW_SPECTATE_PATCHED =
+        """/* Allow joining running rooms as spectator (observer) */"""
+    private const val NX_DIFF_SELECT_ORIGINAL =
+        """$(".difficulty_select").selectmenu({width:62,change:"""
+    private const val NX_DIFF_SELECT_PATCHED =
+        """$(".difficulty_select").selectmenu({width:76,appendTo:"body",position:{my:"left bottom",at:"left top",collision:"flipfit"},change:"""
+    private const val FX_TEAM_SELECT_ORIGINAL =
+        """$(".team_select").selectmenu({width:60,change:"""
+    private const val FX_TEAM_SELECT_PATCHED =
+        """$(".team_select").selectmenu({width:66,appendTo:"body",position:{my:"left bottom",at:"left top",collision:"flipfit"},change:"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -411,6 +423,7 @@ object LocalAssetInterceptor {
                 val dlgPatched = js.contains(SAFE_DIALOG_DESTROY_ORIGINAL)
                 val safeJoinPatched = js.contains(START_POS_SETTINGS_ORIGINAL) && js.contains(LOBBY_HEX_1_ORIGINAL) && js.contains(LOBBY_HEX_2_ORIGINAL) && js.contains(CHAT_HEX_ORIGINAL) && js.contains(STATS_HEX_1_ORIGINAL) && js.contains(STATS_HEX_2_ORIGINAL) && js.contains(TABLE_HEX_ORIGINAL)
                 val joinGuardPatched = js.contains(UX_NO_AUTOKICK_ORIGINAL) && js.contains(XX_GUARD_ORIGINAL)
+                val uxExtrasPatched = js.contains(XX_ALLOW_SPECTATE_ORIGINAL) && js.contains(NX_DIFF_SELECT_ORIGINAL) && js.contains(FX_TEAM_SELECT_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -455,11 +468,14 @@ object LocalAssetInterceptor {
                 js = js.replace(TABLE_HEX_ORIGINAL, TABLE_HEX_PATCHED)
                 js = js.replace(UX_NO_AUTOKICK_ORIGINAL, UX_NO_AUTOKICK_PATCHED)
                 js = js.replace(XX_GUARD_ORIGINAL, XX_GUARD_PATCHED)
+                js = js.replace(XX_ALLOW_SPECTATE_ORIGINAL, XX_ALLOW_SPECTATE_PATCHED)
+                js = js.replace(NX_DIFF_SELECT_ORIGINAL, NX_DIFF_SELECT_PATCHED)
+                js = js.replace(FX_TEAM_SELECT_ORIGINAL, FX_TEAM_SELECT_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
