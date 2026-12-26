@@ -206,21 +206,46 @@
     }).catch(function () {});
   }
 
+  function parseFilePayload(text) {
+    if (!text) return null;
+    var parsed = text;
+    if (typeof text === 'string') {
+      try { parsed = JSON.parse(text); } catch (e) { return null; }
+    }
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.content !== undefined) {
+      if (typeof parsed.content === 'string') {
+        try { return JSON.parse(parsed.content); } catch (e) { return null; }
+      }
+      if (parsed.content && typeof parsed.content === 'object') return parsed.content;
+    }
+    if (parsed.data !== undefined) {
+      if (typeof parsed.data === 'string') {
+        try { return JSON.parse(parsed.data); } catch (e) { return null; }
+      }
+      if (parsed.data && typeof parsed.data === 'object') return parsed.data;
+    }
+    return parsed;
+  }
+
   function readFile(fileName) {
     var url = SERVER_URL + '/api/files/' + encodeURIComponent(fileName) + '?gameId=' + encodeURIComponent(GAME_ID);
     return fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit' })
       .then(function (r) {
         if (!r.ok) return null;
-        return r.json();
+        return r.text().then(parseFilePayload);
       })
-      .then(function (data) {
-        if (!data) return null;
-        if (typeof data.content === 'string') {
-          try { return JSON.parse(data.content); } catch (e) { return null; }
-        }
-        return data;
+      .then(function (res) {
+        if (res) return res;
+        return apiPost('/api/files/read', { fileName: fileName })
+          .then(parseFilePayload)
+          .catch(function () { return null; });
       })
-      .catch(function () { return null; });
+      .catch(function () {
+        return apiPost('/api/files/read', { fileName: fileName })
+          .then(parseFilePayload)
+          .catch(function () { return null; });
+      });
   }
 
   function deleteFile(fileName, keepalive) {
@@ -768,6 +793,7 @@
   }
 
   function createRoom(roomName, maxPlayers, meta) {
+    var keepMatch = inMatchFlag;
     return leaveRoom().then(function () {
       var code = 'ST-' + Math.floor(1000 + Math.random() * 9000);
       var rName = String(roomName || (playerName + "'s Room")).trim().slice(0, 32);
@@ -786,6 +812,7 @@
         if (!res || !res.room) throw new Error('Invalid server response');
         activeRoom = res.room;
         isHostFlag = true;
+        if (keepMatch) inMatchFlag = true;
         serverOnline = true;
         statusText = 'Hosting ' + activeRoom.id;
         emitLog('INFO', 'Created P2P room ' + activeRoom.id + ' (' + activeRoom.name + ')');

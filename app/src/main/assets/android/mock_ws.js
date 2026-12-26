@@ -15,7 +15,20 @@
   var presenceTracker = {};
   var subHostActive = false;
   var hostResumeFallbackTimer = null;
+  var hasGameState = false;
+  var pendingAllReady = false;
   var td = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
+
+  // Prevent ReferenceError before st16.js fd() initializes implicit Phaser keyboard globals
+  (function initKeyboardStubs() {
+    var keys = ['shiftKey', 'deleteKey', 'controlKey', 'tabKey', 'altKey', 'WKey', 'AKey', 'SKey', 'DKey'];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (typeof window[k] === 'undefined') {
+        window[k] = { isDown: false, isUp: true, onDown: { add: function () {} }, onUp: { add: function () {} } };
+      }
+    }
+  })();
 
   function showOfflineBanner(show) {
     try {
@@ -336,6 +349,8 @@
     showOfflineBanner(false);
     subHostActive = false;
     inMatch = false;
+    hasGameState = false;
+    pendingAllReady = false;
     currentLocalRoomIdx = null;
     joiningP2PRoomId = null;
     if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
@@ -407,17 +422,23 @@
     broadcast('game_rooms', [JSON.stringify(rooms)]);
     if (inMatch && isObs && window.STP2P && p2pIsHost()) {
       // Drop late-joining peer directly into the live match as a spectator (team 0)
+      r.running = true;
+      r.waiting = false;
       try {
         window.STP2P.sendToPeer(peerId, {
           st_s2c: true,
           n: 'game_state',
           params: [0, JSON.stringify(r), false, 0]
         });
-        window.STP2P.sendToPeer(peerId, {
-          st_s2c: true,
-          n: 'all_players_ready',
-          params: []
-        });
+        setTimeout(function () {
+          try {
+            window.STP2P.sendToPeer(peerId, {
+              st_s2c: true,
+              n: 'all_players_ready',
+              params: []
+            });
+          } catch (e) {}
+        }, 500);
         setTimeout(function () {
           sendSpectateSnapshotToPeer(peerId);
         }, 2000);
@@ -567,15 +588,50 @@
               }
             } catch (e) {}
           }
-          if (msg.n === 'game_state' || msg.n === 'all_players_ready') {
+          if (msg.n === 'game_state') {
+            inMatch = true;
+            hasGameState = true;
+            if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
+              window.STP2P.setInMatch(true);
+            }
+            var deliverGs = function () {
+              sendToMainClient('game_state', msg.params || []);
+              notifyAndroid('playing', 'game_state');
+              if (pendingAllReady) {
+                pendingAllReady = false;
+                setTimeout(function () {
+                  sendToMainClient('all_players_ready', []);
+                  notifyAndroid('playing', 'all_players_ready');
+                }, 150);
+              }
+            };
+            if (msg.params && msg.params[1] && window.STEngine && typeof window.STEngine.ensureMapForRoom === 'function') {
+              try {
+                var gsRoom = JSON.parse(msg.params[1]);
+                window.STEngine.ensureMapForRoom(gsRoom, deliverGs);
+                return;
+              } catch (e) {}
+            }
+            deliverGs();
+            return;
+          }
+          if (msg.n === 'all_players_ready') {
+            if (!hasGameState) {
+              pendingAllReady = true;
+              return;
+            }
             inMatch = true;
             if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
               window.STP2P.setInMatch(true);
             }
             notifyAndroid('playing', msg.n);
+            sendToMainClient(msg.n, msg.params || []);
+            return;
           }
           if (msg.n === 'end_game_from_server') {
             inMatch = false;
+            hasGameState = false;
+            pendingAllReady = false;
             subHostActive = false;
             if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
               window.STP2P.setInMatch(false);
@@ -983,11 +1039,16 @@
         sanitizePlayers(rStart);
         readyMap = {};
         inMatch = true;
+        hasGameState = true;
+        pendingAllReady = false;
+        rStart.running = true;
+        rStart.waiting = false;
         clearAllAiTimers();
         if (readyFallbackTimer) { clearTimeout(readyFallbackTimer); readyFallbackTimer = null; }
         if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
           window.STP2P.setInMatch(true);
         }
+        broadcast('game_rooms', [JSON.stringify(rooms)]);
         if (p2pActive() && p2pIsHost()) {
           // Deliver customized playerNum + isHost=true to host, and per-peer playerNum + isHost=false to each peer
           var hostSlot = (rStart.players[playerName] && rStart.players[playerName].player) || 1;
@@ -1140,24 +1201,33 @@
           broadcast('chat message', [sKey + ' surrendered.', true]);
           if (activeRemaining <= 1) {
             inMatch = false;
+            hasGameState = false;
+            pendingAllReady = false;
             subHostActive = false;
+            if (sRoom) { sRoom.running = false; sRoom.waiting = true; }
             clearAllAiTimers();
             if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
               window.STP2P.setInMatch(false);
             }
             broadcast('end_game_from_server', ['unranked']);
+            broadcast('game_rooms', [JSON.stringify(rooms)]);
             notifyAndroid('lobby', n);
           }
           break;
         }
         inMatch = false;
+        hasGameState = false;
+        pendingAllReady = false;
         subHostActive = false;
+        var eRoom = rooms[info.currentRoom];
+        if (eRoom) { eRoom.running = false; eRoom.waiting = true; }
         clearAllAiTimers();
         if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
           window.STP2P.setInMatch(false);
         }
         if (p2pActive() && p2pIsHost()) {
           broadcast('end_game_from_server', ['unranked']);
+          broadcast('game_rooms', [JSON.stringify(rooms)]);
         }
         notifyAndroid('lobby', n);
         break;

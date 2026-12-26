@@ -94,7 +94,7 @@ object LocalAssetInterceptor {
     private const val MT_ORIGINAL =
         """function mt(){Tr=Ln;if(O){Tr=Object.keys(F.players).length}if(mode=="editor"){Tr=4}"""
     private const val MT_PATCHED =
-        """function mt(){Tr=Ln;if(O){var mc=1;for(var pk in F.players){var po=F.players[pk];if(po&&typeof po==="object"){var pi=parseInt(po.player,10)||1;var ci=((Math.max(1,pi)-1)%4)+1;if(ci>mc){mc=ci}}}Tr=mc}if(mode=="editor"){Tr=4}"""
+        """function mt(){Tr=Ln;if(O||mode=="editor"){Tr=4}"""
     private const val PC_ORIGINAL =
         """playerColors[a].hex="0x"+playerColors[a].hex}}gameTypes="""
     private const val PC_PATCHED =
@@ -239,6 +239,22 @@ object LocalAssetInterceptor {
         """$(".team_select").selectmenu({width:60,change:"""
     private const val FX_TEAM_SELECT_PATCHED =
         """$(".team_select").selectmenu({width:66,appendTo:"body",position:{my:"left bottom",at:"left top",collision:"flipfit"},change:"""
+    private const val ANIM_GUARD_1_ORIGINAL =
+        """if(n){if(e.animations.currentAnim.name==t+i&&e.animations.isPlaying){return}}"""
+    private const val ANIM_GUARD_1_PATCHED =
+        """if(n){if(e.animations.currentAnim&&e.animations.currentAnim.name==t+i&&e.animations.isPlaying){return}}"""
+    private const val ANIM_GUARD_2_ORIGINAL =
+        """else{if(e.animations.currentAnim.isPlaying){return}if(e.attributes.animSpeed!=undefined){vv(e,"legs","""
+    private const val ANIM_GUARD_2_PATCHED =
+        """else{if(e.animations.currentAnim&&e.animations.currentAnim.isPlaying){return}if(e.attributes.animSpeed!=undefined){vv(e,"legs","""
+    private const val ANIM_GUARD_3_ORIGINAL =
+        """Gv(e);if(!e.animations.currentAnim.isPlaying){var l=e.x-e.lastDestination.x;"""
+    private const val ANIM_GUARD_3_PATCHED =
+        """Gv(e);if(!e.animations.currentAnim||!e.animations.currentAnim.isPlaying){var l=e.x-e.lastDestination.x;"""
+    private const val ANIM_GUARD_4_ORIGINAL =
+        """if(e.animations._anims.down!=undefined){if(e.animations.currentAnim.isPlaying==false){"""
+    private const val ANIM_GUARD_4_PATCHED =
+        """if(e.animations._anims.down!=undefined){if(!e.animations.currentAnim||e.animations.currentAnim.isPlaying==false){"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -424,6 +440,7 @@ object LocalAssetInterceptor {
                 val safeJoinPatched = js.contains(START_POS_SETTINGS_ORIGINAL) && js.contains(LOBBY_HEX_1_ORIGINAL) && js.contains(LOBBY_HEX_2_ORIGINAL) && js.contains(CHAT_HEX_ORIGINAL) && js.contains(STATS_HEX_1_ORIGINAL) && js.contains(STATS_HEX_2_ORIGINAL) && js.contains(TABLE_HEX_ORIGINAL)
                 val joinGuardPatched = js.contains(UX_NO_AUTOKICK_ORIGINAL) && js.contains(XX_GUARD_ORIGINAL)
                 val uxExtrasPatched = js.contains(XX_ALLOW_SPECTATE_ORIGINAL) && js.contains(NX_DIFF_SELECT_ORIGINAL) && js.contains(FX_TEAM_SELECT_ORIGINAL)
+                val animGuardPatched = js.contains(ANIM_GUARD_1_ORIGINAL) && js.contains(ANIM_GUARD_2_ORIGINAL) && js.contains(ANIM_GUARD_3_ORIGINAL) && js.contains(ANIM_GUARD_4_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -471,11 +488,15 @@ object LocalAssetInterceptor {
                 js = js.replace(XX_ALLOW_SPECTATE_ORIGINAL, XX_ALLOW_SPECTATE_PATCHED)
                 js = js.replace(NX_DIFF_SELECT_ORIGINAL, NX_DIFF_SELECT_PATCHED)
                 js = js.replace(FX_TEAM_SELECT_ORIGINAL, FX_TEAM_SELECT_PATCHED)
+                js = js.replace(ANIM_GUARD_1_ORIGINAL, ANIM_GUARD_1_PATCHED)
+                js = js.replace(ANIM_GUARD_2_ORIGINAL, ANIM_GUARD_2_PATCHED)
+                js = js.replace(ANIM_GUARD_3_ORIGINAL, ANIM_GUARD_3_PATCHED)
+                js = js.replace(ANIM_GUARD_4_ORIGINAL, ANIM_GUARD_4_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
