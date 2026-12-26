@@ -738,8 +738,37 @@ window.STEngine = {
           if (typeof su.rot === "number") existing.rotation = su.rot;
         } else if (typeof Nw === "function") {
           try {
-            var spawned = Nw(su.unitName, su.x || 0, su.y || 0, su.uid, !!su.finished, su.rot || 0, su.playerNum || 1, false, su.playerKey || "");
-            if (spawned && typeof su.hp === "number") spawned.health = su.hp;
+            var pKey = su.playerKey || "";
+            var pNum = su.playerNum || 1;
+            var pTeam = su.team != null ? su.team : pNum;
+            if (pKey && typeof F !== "undefined" && F && F.players && !F.players[pKey]) {
+              F.players[pKey] = {
+                isAI: false,
+                isObserver: false,
+                player: pNum,
+                team: pTeam,
+                playerName: pKey,
+                playerKey: pKey,
+                dm: 1,
+                dr: 1,
+                resources: { ore: 0, carbon: 0, energy: 0 }
+              };
+            }
+            var spawned = Nw(
+              su.unitName,
+              su.x || 0,
+              su.y || 0,
+              su.uid,
+              pTeam,
+              undefined,
+              pNum,
+              pKey,
+              su.finished !== false
+            );
+            if (spawned) {
+              if (typeof su.hp === "number") spawned.health = su.hp;
+              if (typeof su.rot === "number") spawned.rotation = su.rot;
+            }
           } catch (e2) {}
         }
       }

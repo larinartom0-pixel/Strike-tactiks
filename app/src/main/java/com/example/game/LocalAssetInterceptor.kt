@@ -170,7 +170,7 @@ object LocalAssetInterceptor {
     private const val OBS_AI_BASE_ORIGINAL =
         """if(T==false){if(B=="Standard"){for(var e in F.players){if(F.players[e].isAI){if(F.players[e].auth==playerName){if(F.players[e].startPosition==undefined){F.players[e].startPosition=g1(e)}g_(F.players[e].startPosition[0],F.players[e].startPosition[1],"command_center",e)}}}g_(F.players[playerName].startPosition[0],F.players[playerName].startPosition[1],"command_center",playerName);var t="droid";var i=0;startInt=setInterval(function(){i++;if(i>Me){window.clearInterval(startInt);return}Y.emit("002",t,playerName)},50)}else if(B=="Deathmatch"){qy()}}"""
     private const val OBS_AI_BASE_PATCHED =
-        """if(B=="Standard"){for(var e in F.players){if(F.players[e].isAI&&F.players[e].team!=0){if(F.players[e].auth==playerName||!F.players[e].auth){F.players[e].auth=playerName;if(F.players[e].startPosition==undefined){F.players[e].startPosition=g1(e)}g_(F.players[e].startPosition[0],F.players[e].startPosition[1],"command_center",e)}}}if(T==false){g_(F.players[playerName].startPosition[0],F.players[playerName].startPosition[1],"command_center",playerName);var t="droid";var i=0;startInt=setInterval(function(){i++;if(i>Me){window.clearInterval(startInt);return}Y.emit("002",t,playerName)},50)}}else if(B=="Deathmatch"){qy()}"""
+        """if(B=="Standard"){for(var e in F.players){if(F.players[e].isAI&&F.players[e].team!=0){if(F.players[e].auth==playerName||(!F.players[e].auth&&es)){F.players[e].auth=playerName;if(F.players[e].startPosition==undefined){F.players[e].startPosition=g1(e)}g_(F.players[e].startPosition[0],F.players[e].startPosition[1],"command_center",e)}}}if(T==false){g_(F.players[playerName].startPosition[0],F.players[playerName].startPosition[1],"command_center",playerName);var t="droid";var i=0;startInt=setInterval(function(){i++;if(i>Me){window.clearInterval(startInt);return}Y.emit("002",t,playerName)},50)}}else if(B=="Deathmatch"){qy()}"""
     private const val W_I18N_ORIGINAL =
         """function w(e){switch(e){"""
     private const val W_I18N_PATCHED =
@@ -255,6 +255,30 @@ object LocalAssetInterceptor {
         """if(e.animations._anims.down!=undefined){if(e.animations.currentAnim.isPlaying==false){"""
     private const val ANIM_GUARD_4_PATCHED =
         """if(e.animations._anims.down!=undefined){if(!e.animations.currentAnim||e.animations.currentAnim.isPlaying==false){"""
+    private const val G1_ORIGINAL =
+        """function g1(e){var t=F.players[e].player;var i=F.players[e].team;if(F.players[e].team==0){return[z.world.centerX,z.world.centerY]}var n=L[F.url].settings.start_positions;var a=n.length;var r=f1(F);p1();var s=false;for(var o=0;o<n.length;o++){var l=n[o].length;var h=0;for(var u in F.players){if(F.players[u].teamIndex==o){h++}}if(h>l){s=true}}if(r>a||s){var d=c1(n);var c=d[t-1]}else{var f=F.players[e].teamIndex;var p=0;for(var g in F.players){if(g==e){break}if(F.players[g].team==i){p++}}var c=n[f][p]}return c}"""
+    private const val G1_PATCHED =
+        """function g1(e){if(!F||!F.players||!F.players[e]||F.players[e].team==0){return[z.world.centerX,z.world.centerY]}var t=parseInt(F.players[e].player,10)||1;var i=F.players[e].team;var _ms=(L[F.url]&&L[F.url].settings)||F.mapSettings;var n=_ms&&_ms.start_positions;if(!n||!n.length){return[z.world.centerX,z.world.centerY]}var a=n.length;var r=f1(F);p1();var s=false;for(var o=0;o<n.length;o++){var l=n[o].length;var h=0;for(var u in F.players){if(F.players[u]&&F.players[u].team!=0&&F.players[u].teamIndex==o){h++}}if(h>l){s=true}}var c;if(r>a||s){var d=c1(n);c=d[(Math.max(1,t)-1)%d.length]}else{var f=F.players[e].teamIndex||0;var mates=[];for(var g in F.players){if(F.players[g]&&F.players[g].team==i){mates.push(g)}}mates.sort(function(x,y){var px=parseInt(F.players[x].player,10)||0;var py=parseInt(F.players[y].player,10)||0;if(px!==py)return px-py;return x<y?-1:(x>y?1:0)});var p=Math.max(0,mates.indexOf(e));var grp=n[f%n.length];c=(grp&&grp.length)?grp[p%grp.length]:c1(n)[0]}return c||[z.world.centerX,z.world.centerY]}"""
+    private const val GAME_ROOMS_LIVE_SYNC_ORIGINAL =
+        """Y.on("game_rooms",function(e){if(!O){"""
+    private const val GAME_ROOMS_LIVE_SYNC_PATCHED =
+        """Y.on("game_rooms",function(e){if(O){try{var _er=JSON.parse(e);if(F&&F.index&&_er[F.index]&&_er[F.index].players){var _rp=_er[F.index].players;var _chg=false;for(var _pk in _rp){var _np=_rp[_pk];if(!_np||typeof _np!=="object")continue;if(!F.players[_pk]){F.players[_pk]=_np;if(!F.players[_pk].resources){F.players[_pk].resources={ore:0,carbon:0,energy:0}}if(F.players[_pk].dm==undefined)F.players[_pk].dm=1;if(F.players[_pk].dr==undefined)F.players[_pk].dr=1;_chg=true}else{if(_np.isObserver!==undefined&&F.players[_pk].isObserver!==_np.isObserver){F.players[_pk].isObserver=_np.isObserver;_chg=true}if(_np.disconnected!==undefined){F.players[_pk].disconnected=_np.disconnected}}}if(_chg&&typeof Dw==="function"&&$("#players_in_room").length>0&&$("#players_in_room").hasClass("ui-dialog-content")&&$("#players_in_room").dialog("isOpen")){Dw(false)}}}catch(_ge){}return}if(!O){"""
+    private const val IW_PING_GUARD_ORIGINAL =
+        """function Iw(e){if(F==undefined||F.index==0){return}F.players[e.playerKey].ping=e.ping;"""
+    private const val IW_PING_GUARD_PATCHED =
+        """function Iw(e){if(!e||!e.playerKey||F==undefined||F.index==0||!F.players||!F.players[e.playerKey]){return}F.players[e.playerKey].ping=e.ping;"""
+    private const val PING_SELF_GUARD_ORIGINAL =
+        """if(O){Oi=Date.now();F.players[playerName].ping=Ii;"""
+    private const val PING_SELF_GUARD_PATCHED =
+        """if(O&&F&&F.players&&F.players[playerName]){Oi=Date.now();F.players[playerName].ping=Ii;"""
+    private const val WX_RELOAD_ORIGINAL =
+        """function Wx(e){if(k){$("#tutorial_box_parent").remove();k=false}F={index:0};gs=true;c="default";Y.emit("join_game",0)}"""
+    private const val WX_RELOAD_PATCHED =
+        """function Wx(e){if(k){$("#tutorial_box_parent").remove();k=false}F={index:0};gs=true;c="default";try{Y.emit("join_game",0)}catch(_e){}try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e2){}setTimeout(function(){window.location.replace("/play")},180)}"""
+    private const val QW_RELOAD_ORIGINAL =
+        """function qw(){window.location="/play"}"""
+    private const val QW_RELOAD_PATCHED =
+        """function qw(){try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e){}setTimeout(function(){window.location.replace("/play")},150)}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -441,6 +465,9 @@ object LocalAssetInterceptor {
                 val joinGuardPatched = js.contains(UX_NO_AUTOKICK_ORIGINAL) && js.contains(XX_GUARD_ORIGINAL)
                 val uxExtrasPatched = js.contains(XX_ALLOW_SPECTATE_ORIGINAL) && js.contains(NX_DIFF_SELECT_ORIGINAL) && js.contains(FX_TEAM_SELECT_ORIGINAL)
                 val animGuardPatched = js.contains(ANIM_GUARD_1_ORIGINAL) && js.contains(ANIM_GUARD_2_ORIGINAL) && js.contains(ANIM_GUARD_3_ORIGINAL) && js.contains(ANIM_GUARD_4_ORIGINAL)
+                val g1Patched = js.contains(G1_ORIGINAL)
+                val specSyncPatched = js.contains(GAME_ROOMS_LIVE_SYNC_ORIGINAL) && js.contains(IW_PING_GUARD_ORIGINAL) && js.contains(PING_SELF_GUARD_ORIGINAL)
+                val reloadPatched = js.contains(WX_RELOAD_ORIGINAL) && js.contains(QW_RELOAD_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -492,11 +519,17 @@ object LocalAssetInterceptor {
                 js = js.replace(ANIM_GUARD_2_ORIGINAL, ANIM_GUARD_2_PATCHED)
                 js = js.replace(ANIM_GUARD_3_ORIGINAL, ANIM_GUARD_3_PATCHED)
                 js = js.replace(ANIM_GUARD_4_ORIGINAL, ANIM_GUARD_4_PATCHED)
+                js = js.replace(G1_ORIGINAL, G1_PATCHED)
+                js = js.replace(GAME_ROOMS_LIVE_SYNC_ORIGINAL, GAME_ROOMS_LIVE_SYNC_PATCHED)
+                js = js.replace(IW_PING_GUARD_ORIGINAL, IW_PING_GUARD_PATCHED)
+                js = js.replace(PING_SELF_GUARD_ORIGINAL, PING_SELF_GUARD_PATCHED)
+                js = js.replace(WX_RELOAD_ORIGINAL, WX_RELOAD_PATCHED)
+                js = js.replace(QW_RELOAD_ORIGINAL, QW_RELOAD_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

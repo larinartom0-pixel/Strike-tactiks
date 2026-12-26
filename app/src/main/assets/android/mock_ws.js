@@ -424,7 +424,13 @@
       // Drop late-joining peer directly into the live match as a spectator (team 0)
       r.running = true;
       r.waiting = false;
+      broadcast('chat message', [pKey + ' joined as spectator.', true]);
       try {
+        window.STP2P.sendToPeer(peerId, {
+          st_s2c: true,
+          n: 'game_rooms',
+          params: [JSON.stringify(rooms)]
+        });
         window.STP2P.sendToPeer(peerId, {
           st_s2c: true,
           n: 'game_state',
@@ -1048,10 +1054,25 @@
         if (window.STP2P && typeof window.STP2P.setInMatch === 'function') {
           window.STP2P.setInMatch(true);
         }
+        // Guarantee every non-observer player has a unique positive player slot (1..N)
+        var usedSlots = {};
+        Object.keys(rStart.players).sort().forEach(function (k) {
+          var plObj = rStart.players[k];
+          if (!plObj || typeof plObj !== 'object' || plObj.isObserver || Number(plObj.team) === 0) return;
+          var sl = parseInt(plObj.player, 10);
+          if (!sl || sl < 1 || usedSlots[sl]) {
+            var nextSl = 1;
+            while (usedSlots[nextSl]) nextSl++;
+            plObj.player = nextSl;
+            sl = nextSl;
+          }
+          usedSlots[sl] = true;
+        });
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         if (p2pActive() && p2pIsHost()) {
           // Deliver customized playerNum + isHost=true to host, and per-peer playerNum + isHost=false to each peer
-          var hostSlot = (rStart.players[playerName] && rStart.players[playerName].player) || 1;
+          var hostObj = rStart.players[playerName];
+          var hostSlot = (hostObj && hostObj.player != null) ? Number(hostObj.player) : 1;
           sendToMainClient('game_state', [hostSlot, JSON.stringify(rStart), true, hostSlot]);
           var peerSnap = window.STP2P.getSnapshot();
           (peerSnap.peers || []).forEach(function (pr) {
@@ -1059,7 +1080,7 @@
             Object.keys(rStart.players).forEach(function (k) {
               if (rStart.players[k] && rStart.players[k].peerId === pr.id) pObj = rStart.players[k];
             });
-            var pSlot = (pObj && pObj.player) || 0;
+            var pSlot = (pObj && pObj.player != null) ? Number(pObj.player) : 0;
             window.STP2P.sendToPeer(pr.id, {
               st_s2c: true,
               n: 'game_state',
@@ -1067,7 +1088,9 @@
             });
           });
         } else {
-          broadcast('game_state', [1, JSON.stringify(rStart), true, 1]);
+          var localSlot = (rStart.players[playerName] && rStart.players[playerName].player != null)
+            ? Number(rStart.players[playerName].player) : 1;
+          broadcast('game_state', [localSlot, JSON.stringify(rStart), true, localSlot]);
         }
         notifyAndroid('playing', 'start_game');
         break;
@@ -1105,21 +1128,29 @@
 
       case '005': {
         var unitName = params[0];
-        var playerNum = params[1];
+        var teamParam = params[1];
         var position = params[2];
         var uid = params[3];
-        var playerKey = params[4];
+        var playerKey = params[4] || playerName;
         var isPlacement = params[5];
+        var r005 = rooms[info.currentRoom];
+        var pl005 = (r005 && r005.players && typeof r005.players[playerKey] === 'object') ? r005.players[playerKey] : null;
+        // Client sends F.players[key].team as params[1], NOT the unique player slot number!
+        // Always resolve true team & unique playerNum from the authoritative room player record.
+        var trueTeam = (pl005 && pl005.team != null) ? Number(pl005.team) : Number(teamParam);
+        var truePlayerNum = (pl005 && pl005.player != null) ? Number(pl005.player) : Number(teamParam);
+        if (!isFinite(trueTeam)) trueTeam = 1;
+        if (!isFinite(truePlayerNum)) truePlayerNum = 1;
         var unit = {
           unitName: unitName,
           position: position,
           XYVelocity: [0, 0],
           rotation: 0,
           uid: nextUid(),
-          team: playerNum,
+          team: trueTeam,
           isBot: true,
           owner: uid,
-          playerNum: playerNum,
+          playerNum: truePlayerNum,
           playerKey: playerKey,
           autoBuild: isPlacement === true ? true : null
         };
@@ -1133,15 +1164,17 @@
         var rSpawn = rooms[info.currentRoom];
         var pl = rSpawn && rSpawn.players[pKey];
         if (!pl) break;
+        var spawnTeam = (pl.team != null) ? Number(pl.team) : Number(pl.player);
+        var spawnPlayer = (pl.player != null) ? Number(pl.player) : 1;
         var spawned = {
           unitName: uName,
           XYVelocity: [0, 0],
           rotation: 0,
           uid: nextUid(),
-          team: pl.player,
+          team: spawnTeam,
           isBot: true,
           owner: null,
-          playerNum: pl.player,
+          playerNum: spawnPlayer,
           playerKey: pKey
         };
         broadcast('spawn_from_server', [JSON.stringify(spawned)]);
@@ -1154,6 +1187,11 @@
 
       case '003':
         if (p2pActive() && p2pIsHost() && params[0]) {
+          var r003 = rooms[info.currentRoom];
+          var p003 = r003 && r003.players && r003.players[playerName];
+          if (p003 && (p003.isObserver || Number(p003.team) === 0)) {
+            break;
+          }
           broadcast('move_from_server', [params[0]], sock);
         }
         break;
