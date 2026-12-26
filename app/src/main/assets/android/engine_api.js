@@ -872,9 +872,11 @@ window.STEngine = {
       if (!snap || typeof snap !== "object") return false;
       var tries = attempt || 0;
       if (!this.isInGame() || typeof U === "undefined" || !U || typeof staticGrid === "undefined" || !staticGrid || typeof enemyPlayers === "undefined") {
-        if (tries < 15) {
+        if (tries < 25) {
           var self = this;
           setTimeout(function() { self.applyBattleSnapshot(snap, tries + 1); }, 400);
+        } else if (window.__STLog) {
+          window.__STLog("WARN", "applyBattleSnapshot timed out waiting for world");
         }
         return false;
       }
@@ -886,6 +888,7 @@ window.STEngine = {
         }
       }
       if (!Array.isArray(snap.units)) return true;
+      var appliedCount = 0;
       for (var i = 0; i < snap.units.length; i++) {
         var su = snap.units[i];
         if (!su || su.uid == null || !su.unitName) continue;
@@ -901,6 +904,7 @@ window.STEngine = {
           }
           if (typeof su.hp === "number") existing.health = su.hp;
           if (typeof su.rot === "number") existing.rotation = su.rot;
+          appliedCount++;
         } else if (typeof Nw === "function") {
           try {
             var pKey = su.playerKey || "";
@@ -933,11 +937,13 @@ window.STEngine = {
             if (spawned) {
               if (typeof su.hp === "number") spawned.health = su.hp;
               if (typeof su.rot === "number") spawned.rotation = su.rot;
+              appliedCount++;
             }
           } catch (e2) {}
         }
       }
       if (typeof this.revealAllFog === "function") this.revealAllFog();
+      if (window.__STLog) window.__STLog("NET", "Applied spectate snapshot (" + appliedCount + "/" + snap.units.length + " units)");
       return true;
     } catch (e) {
       if (window.__STLog) window.__STLog("WARN", "applyBattleSnapshot: " + e.message);

@@ -176,7 +176,7 @@
   }
 
   function sendSignal(targetId, type, payload, keepalive) {
-    if (!activeRoom || !targetId) return Promise.resolve();
+    if (!activeRoom || !targetId) return Promise.resolve(false);
     var url = SERVER_URL + '/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/send?gameId=' + encodeURIComponent(GAME_ID);
     var body = JSON.stringify({
       gameId: GAME_ID,
@@ -191,10 +191,19 @@
       keepalive: !!keepalive,
       headers: { 'Content-Type': 'application/json' },
       body: body
+    }).then(function (r) {
+      if (!r.ok) {
+        if (!keepalive) {
+          emitLog('WARN', 'signal/send HTTP ' + r.status + ' (' + type + ')');
+        }
+        return false;
+      }
+      return true;
     }).catch(function (err) {
       if (!keepalive) {
         emitLog('WARN', 'signal/send failed (' + type + '): ' + (err && err.message ? err.message : err));
       }
+      return false;
     });
   }
 
@@ -269,10 +278,18 @@
     });
   }
 
+  function clearPeerTimers(p) {
+    if (!p) return;
+    if (p.relayFlushTimer) { clearTimeout(p.relayFlushTimer); p.relayFlushTimer = null; }
+    if (p.connectFallbackTimer) { clearTimeout(p.connectFallbackTimer); p.connectFallbackTimer = null; }
+  }
+
   function cleanupPeer(peerId) {
     var p = peers[peerId];
     if (!p) return;
     delete peers[peerId];
+    clearPeerTimers(p);
+    p.relayQueue = [];
     try { if (p.dc) p.dc.close(); } catch (e) {}
     try { if (p.pc) p.pc.close(); } catch (e) {}
     emitLog('INFO', 'Peer disconnected: ' + (p.name || peerId));
@@ -286,8 +303,18 @@
     peer.dc = dc;
     dc.onopen = function () {
       peer.connected = true;
+      peer.relayOnly = false;
+      if (peer.connectFallbackTimer) { clearTimeout(peer.connectFallbackTimer); peer.connectFallbackTimer = null; }
       emitLog('INFO', 'DataChannel OPEN with ' + (peer.name || peer.id));
       statusText = 'Connected (' + (Object.keys(peers).length + 1) + ' in room)';
+      // Drain any queued relay packets directly over the newly opened DataChannel
+      if (Array.isArray(peer.relayQueue) && peer.relayQueue.length > 0) {
+        var queued = peer.relayQueue.splice(0, peer.relayQueue.length);
+        if (peer.relayFlushTimer) { clearTimeout(peer.relayFlushTimer); peer.relayFlushTimer = null; }
+        for (var qi = 0; qi < queued.length; qi++) {
+          try { dc.send(JSON.stringify(queued[qi])); } catch (e) {}
+        }
+      }
       notifyListeners();
       // Announce identity over fresh DC
       try {
@@ -423,9 +450,23 @@
     peer.pc = pc;
     peer.dc = null;
     peer.relayOnly = false;
+    if (!Array.isArray(peer.relayQueue)) peer.relayQueue = [];
+    if (peer.connectFallbackTimer) { clearTimeout(peer.connectFallbackTimer); peer.connectFallbackTimer = null; }
     if (peerName) peer.name = peerName;
     if (!Array.isArray(peer.pendingIce)) peer.pendingIce = [];
     peers[peerId] = peer;
+
+    // Activate relay fallback cleanly after 6.5s if direct ICE is still connecting (do NOT close pc yet in case it succeeds later)
+    peer.connectFallbackTimer = setTimeout(function () {
+      peer.connectFallbackTimer = null;
+      if (peers[peerId] === peer && (!peer.dc || peer.dc.readyState !== 'open') && !peer.relayOnly) {
+        peer.relayOnly = true;
+        peer.connected = true;
+        emitLog('INFO', 'WebRTC slow for ' + (peer.name || peerId) + ' — using server relay');
+        flushPeerRelay(peerId, true);
+        notifyListeners();
+      }
+    }, 6500);
 
     pc.onicecandidate = function (ev) {
       if (ev.candidate) {
@@ -439,15 +480,18 @@
       if (st === 'connected') {
         peer.connected = true;
         peer.relayOnly = false;
+        if (peer.connectFallbackTimer) { clearTimeout(peer.connectFallbackTimer); peer.connectFallbackTimer = null; }
       } else if (st === 'failed') {
         // Keep peer connected via PythonAnywhere signaling relay on strict mobile NAT
         emitLog('INFO', 'WebRTC direct failed for ' + (peer.name || peerId) + ' — using server relay');
+        if (peer.connectFallbackTimer) { clearTimeout(peer.connectFallbackTimer); peer.connectFallbackTimer = null; }
         try { if (peer.dc) peer.dc.close(); } catch (e) {}
         try { if (peer.pc) peer.pc.close(); } catch (e) {}
         peer.dc = null;
         peer.pc = null;
         peer.relayOnly = true;
         peer.connected = true;
+        flushPeerRelay(peerId, true);
       } else if (st === 'closed') {
         if (!peer.relayOnly) {
           cleanupPeer(peerId);
@@ -494,10 +538,23 @@
 
     if (sType === 'st_relay') {
       if (!peers[sid]) {
-        peers[sid] = { id: sid, name: pl.fromName || sid, pc: null, dc: null, connected: true, pendingIce: [] };
+        peers[sid] = { id: sid, name: pl.fromName || sid, pc: null, dc: null, connected: true, relayOnly: true, pendingIce: [], relayQueue: [] };
         notifyListeners();
       }
       handleIncomingRaw(sid, pl.fromName || peers[sid].name, pl.data);
+      return;
+    }
+
+    if (sType === 'st_relay_batch') {
+      if (!peers[sid]) {
+        peers[sid] = { id: sid, name: pl.fromName || sid, pc: null, dc: null, connected: true, relayOnly: true, pendingIce: [], relayQueue: [] };
+        notifyListeners();
+      }
+      var items = Array.isArray(pl.items) ? pl.items : [];
+      var pName = pl.fromName || peers[sid].name;
+      for (var bi = 0; bi < items.length; bi++) {
+        handleIncomingRaw(sid, pName, items[bi]);
+      }
       return;
     }
 
@@ -638,6 +695,27 @@
     }
   }
 
+  function isRelayNeeded() {
+    var ids = Object.keys(peers);
+    if (ids.length === 0) return false;
+    for (var i = 0; i < ids.length; i++) {
+      var p = peers[ids[i]];
+      if (!p || !p.dc || p.dc.readyState !== 'open') return true;
+    }
+    return false;
+  }
+
+  function scheduleNextPoll() {
+    if (!activeRoom) return;
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    var delay = isRelayNeeded() ? 550 : 1100;
+    pollTimer = setTimeout(function () {
+      pollTimer = null;
+      pollSignalsOnce();
+      scheduleNextPoll();
+    }, delay);
+  }
+
   function startLoops() {
     stopLoops();
     lastPollOkAt = Date.now();
@@ -647,7 +725,7 @@
     subHostId = null;
 
     pollSignalsOnce();
-    pollTimer = setInterval(pollSignalsOnce, 1000);
+    scheduleNextPoll();
 
     heartbeatTimer = setInterval(function () {
       if (!activeRoom) return;
@@ -670,7 +748,7 @@
   }
 
   function stopLoops() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
@@ -679,18 +757,114 @@
     pollInFlight = false;
   }
 
+  function isCriticalRelayMsg(obj) {
+    if (!obj || typeof obj !== 'object') return false;
+    if (obj.__st_p2p_ping) return false;
+    if (obj.n === '003' || obj.n === 'move_from_server' || obj.n === 'eco_stats' || obj.n === 'eco_stats_from_server') {
+      return false;
+    }
+    return true;
+  }
+
+  function enqueueRelayMsg(peer, obj) {
+    if (!Array.isArray(peer.relayQueue)) peer.relayQueue = [];
+    if (obj && obj.__st_p2p_ping) {
+      // Never stack duplicate pings in relay queue
+      for (var i = 0; i < peer.relayQueue.length; i++) {
+        if (peer.relayQueue[i] && peer.relayQueue[i].__st_p2p_ping) return;
+      }
+    } else if (obj && (obj.n === 'eco_stats' || obj.n === 'eco_stats_from_server')) {
+      // Coalesce eco stats to latest only
+      for (var j = peer.relayQueue.length - 1; j >= 0; j--) {
+        var em = peer.relayQueue[j];
+        if (em && em.n === obj.n) peer.relayQueue.splice(j, 1);
+      }
+    } else if (obj && (obj.n === '003' || obj.n === 'move_from_server')) {
+      // Keep at most 2 pending move sync packets per peer on server relay so PythonAnywhere never chokes
+      var moveIdx = [];
+      for (var m = 0; m < peer.relayQueue.length; m++) {
+        var mm = peer.relayQueue[m];
+        if (mm && mm.n === obj.n) moveIdx.push(m);
+      }
+      if (moveIdx.length >= 2) {
+        peer.relayQueue.splice(moveIdx[0], 1);
+      }
+    }
+    peer.relayQueue.push(obj);
+  }
+
+  function flushPeerRelay(peerId, forceImmediate) {
+    var p = peers[peerId];
+    if (!p || !activeRoom) return;
+    if (!Array.isArray(p.relayQueue) || p.relayQueue.length === 0) return;
+    if (p.dc && p.dc.readyState === 'open') {
+      var directItems = p.relayQueue.splice(0, p.relayQueue.length);
+      for (var di = 0; di < directItems.length; di++) {
+        try { p.dc.send(JSON.stringify(directItems[di])); } catch (e) {}
+      }
+      return;
+    }
+    if (p.relayInFlight) return;
+    var hasCritical = p.relayQueue.some(isCriticalRelayMsg);
+    if (!forceImmediate && !hasCritical) {
+      var elapsed = Date.now() - (p.lastRelaySentAt || 0);
+      if (elapsed < 320) {
+        if (!p.relayFlushTimer) {
+          p.relayFlushTimer = setTimeout(function () {
+            p.relayFlushTimer = null;
+            flushPeerRelay(peerId, true);
+          }, Math.max(40, 320 - elapsed));
+        }
+        return;
+      }
+    }
+    if (p.relayFlushTimer) { clearTimeout(p.relayFlushTimer); p.relayFlushTimer = null; }
+    var batch = p.relayQueue.splice(0, Math.min(24, p.relayQueue.length));
+    p.relayInFlight = true;
+    p.lastRelaySentAt = Date.now();
+    var req = (batch.length === 1)
+      ? sendSignal(peerId, 'st_relay', { fromName: playerName, data: batch[0] })
+      : sendSignal(peerId, 'st_relay_batch', { fromName: playerName, items: batch });
+
+    req.then(function (ok) {
+      if (!ok) {
+        // Retry critical packets up to 2 times if server returned an error/timeout
+        var keep = batch.filter(isCriticalRelayMsg);
+        var retries = (p.relayRetries || 0);
+        if (keep.length > 0 && retries < 2 && peers[peerId] === p) {
+          p.relayRetries = retries + 1;
+          p.relayQueue = keep.concat(p.relayQueue);
+          if (p.relayFlushTimer) clearTimeout(p.relayFlushTimer);
+          p.relayFlushTimer = setTimeout(function () {
+            p.relayFlushTimer = null;
+            flushPeerRelay(peerId, true);
+          }, retries === 0 ? 600 : 1500);
+        } else {
+          p.relayRetries = 0;
+        }
+      } else {
+        p.relayRetries = 0;
+      }
+    }).finally(function () {
+      p.relayInFlight = false;
+      if (peers[peerId] === p && !p.relayFlushTimer && Array.isArray(p.relayQueue) && p.relayQueue.length > 0) {
+        flushPeerRelay(peerId, false);
+      }
+    });
+  }
+
   function sendToPeer(peerId, obj) {
     var p = peers[peerId];
     if (!p) return false;
-    var text = JSON.stringify(obj);
     if (p.dc && p.dc.readyState === 'open') {
       try {
-        p.dc.send(text);
+        p.dc.send(JSON.stringify(obj));
         return true;
       } catch (e) {}
     }
-    // Fallback over signaling relay so room setup & chat never drop while ICE finishes
-    sendSignal(peerId, 'st_relay', { fromName: playerName, data: obj });
+    // Batched & throttled fallback over signaling relay so room setup, snapshots & matches never flood PythonAnywhere
+    enqueueRelayMsg(p, obj);
+    flushPeerRelay(peerId, isCriticalRelayMsg(obj));
     return true;
   }
 
@@ -756,6 +930,7 @@
     Object.keys(peers).forEach(function (pid) {
       var p = peers[pid];
       delete peers[pid];
+      clearPeerTimers(p);
       try { if (p && p.dc) p.dc.close(); } catch (e) {}
       try { if (p && p.pc) p.pc.close(); } catch (e) {}
     });
