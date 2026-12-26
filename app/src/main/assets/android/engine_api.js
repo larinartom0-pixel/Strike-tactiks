@@ -709,9 +709,17 @@ window.STEngine = {
       return { ts: Date.now(), units: [], resources: {} };
     }
   },
-  applyBattleSnapshot: function(snap) {
+  applyBattleSnapshot: function(snap, attempt) {
     try {
       if (!snap || typeof snap !== "object") return false;
+      var tries = attempt || 0;
+      if (!this.isInGame() || typeof U === "undefined" || !U || typeof staticGrid === "undefined" || !staticGrid || typeof enemyPlayers === "undefined") {
+        if (tries < 15) {
+          var self = this;
+          setTimeout(function() { self.applyBattleSnapshot(snap, tries + 1); }, 400);
+        }
+        return false;
+      }
       if (snap.resources && typeof F !== "undefined" && F && F.players) {
         for (var pk in snap.resources) {
           if (F.players[pk] && typeof F.players[pk] === "object") {
@@ -720,11 +728,10 @@ window.STEngine = {
         }
       }
       if (!Array.isArray(snap.units)) return true;
-      var seen = {};
       for (var i = 0; i < snap.units.length; i++) {
         var su = snap.units[i];
         if (!su || su.uid == null || !su.unitName) continue;
-        seen[String(su.uid)] = true;
+        if (typeof I !== "undefined" && !I[su.unitName]) continue;
         var existing = (typeof enemyPlayers !== "undefined" && enemyPlayers[su.uid]) || null;
         if (!existing && typeof U !== "undefined" && U && typeof U.iterate === "function") {
           existing = U.iterate("uid", su.uid, 2);
@@ -772,6 +779,7 @@ window.STEngine = {
           } catch (e2) {}
         }
       }
+      if (typeof this.revealAllFog === "function") this.revealAllFog();
       return true;
     } catch (e) {
       if (window.__STLog) window.__STLog("WARN", "applyBattleSnapshot: " + e.message);

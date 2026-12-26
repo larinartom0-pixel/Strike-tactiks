@@ -645,6 +645,13 @@
             sendToMainClient('end_game_from_server', ['unranked']);
             return;
           }
+          if (msg.n === 'spawn_from_server' || msg.n === 'move_from_server' ||
+              msg.n === 'death_from_server' || msg.n === 'finished_building_server' ||
+              msg.n === 'level_up_from_server') {
+            if (!window.STEngine || typeof window.STEngine.isInGame !== 'function' || !window.STEngine.isInGame()) {
+              return;
+            }
+          }
           sendToMainClient(msg.n, msg.params || []);
           return;
         }

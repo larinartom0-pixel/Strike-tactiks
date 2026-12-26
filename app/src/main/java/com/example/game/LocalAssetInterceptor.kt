@@ -279,6 +279,54 @@ object LocalAssetInterceptor {
         """function qw(){window.location="/play"}"""
     private const val QW_RELOAD_PATCHED =
         """function qw(){try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e){}setTimeout(function(){window.location.replace("/play")},150)}"""
+    private const val SAFE_SPAWN_ORIGINAL =
+        """Y.on("spawn_from_server",function(e){Oi=Date.now();e=JSON.parse(e);var t=e.team;var i=e.playerKey;var n=e.playerNum;var a=e.autoBuild;var r=e.owner;var s=U.iterate("uid",r,2);var o=I[e.unitName].unitType;"""
+    private const val SAFE_SPAWN_PATCHED =
+        """Y.on("spawn_from_server",function(e){Oi=Date.now();try{e=JSON.parse(e)}catch(_se){return}if(!e||!e.unitName||typeof I==="undefined"||!I[e.unitName]||typeof U==="undefined"||!U||typeof enemyPlayers==="undefined"||!O){return}var t=e.team;var i=e.playerKey;var n=e.playerNum;var a=e.autoBuild;var r=e.owner;if(i&&F&&F.players&&!F.players[i]){F.players[i]={isAI:false,isObserver:false,player:n||1,team:t!=null?t:(n||1),playerName:i,playerKey:i,dm:1,dr:1,resources:{ore:0,carbon:0,energy:0}}}var s=(r!=null)?U.iterate("uid",r,2):null;var o=I[e.unitName].unitType;"""
+    private const val SAFE_MOVE_ORIGINAL =
+        """Y.on("move_from_server",function(e){Oi=Date.now();if(e==""){return}if(e==null){return}e=JSON.parse(e);Pw(e);Yw(e.units);Iw(e.meta)});"""
+    private const val SAFE_MOVE_PATCHED =
+        """Y.on("move_from_server",function(e){Oi=Date.now();if(!O||e==""||e==null){return}try{e=JSON.parse(e)}catch(_me){return}if(!e){return}if(e.damageDone){Pw(e)}if(e.units&&typeof enemyPlayers!=="undefined"){Yw(e.units)}if(e.meta){Iw(e.meta)}});"""
+    private const val SAFE_GAME_STATE_ORIGINAL =
+        """if(L[F.url].settings.start_positions.length!=t.mapSettings.start_positions.length){_("There are more players than player start positions defined in the map file. Some players will spawn at random locations.")}L[F.url].settings=t.mapSettings;F.players[playerName].startPosition=g1(playerName);"""
+    private const val SAFE_GAME_STATE_PATCHED =
+        """if(L[F.url]&&L[F.url].settings&&L[F.url].settings.start_positions&&t.mapSettings&&t.mapSettings.start_positions&&L[F.url].settings.start_positions.length!=t.mapSettings.start_positions.length){_("There are more players than player start positions defined in the map file. Some players will spawn at random locations.")}if(L[F.url]&&t.mapSettings){L[F.url].settings=t.mapSettings}if(F&&F.players&&!F.players[playerName]){F.players[playerName]={isAI:false,isObserver:nl===0,player:nl,team:nl,playerName:playerName,playerKey:playerName,dm:1,dr:1,resources:{ore:0,carbon:0,energy:0}}}if(F&&F.players&&F.players[playerName]){F.players[playerName].startPosition=g1(playerName)}"""
+    private const val SAFE_FIN_BLDG_ORIGINAL =
+        """Y.on("finished_building_server",function(e){if(enemyPlayers[e].isAuth){return}n1(enemyPlayers[e])});"""
+    private const val SAFE_FIN_BLDG_PATCHED =
+        """Y.on("finished_building_server",function(e){if(typeof enemyPlayers==="undefined"||!enemyPlayers[e]||enemyPlayers[e].isAuth){return}n1(enemyPlayers[e])});"""
+    private const val SAFE_LVL_UP_ORIGINAL =
+        """Y.on("level_up_from_server",function(e,t){Sw(enemyPlayers[e],t)});"""
+    private const val SAFE_LVL_UP_PATCHED =
+        """Y.on("level_up_from_server",function(e,t){if(typeof enemyPlayers==="undefined"||!enemyPlayers[e]){return}Sw(enemyPlayers[e],t)});"""
+    private const val SAFE_HW_ORIGINAL =
+        """function Hw(e){for(var t=0;t<e.length;t++){"""
+    private const val SAFE_HW_PATCHED =
+        """function Hw(e){if(!e||!e.length){return}for(var t=0;t<e.length;t++){"""
+    private const val SAFE_PW_ORIGINAL =
+        """function Pw(e){var t=e.damageDone;Hw(t)}"""
+    private const val SAFE_PW_PATCHED =
+        """function Pw(e){if(!e){return}var t=e.damageDone;Hw(t)}"""
+    private const val SAFE_UW_ORIGINAL =
+        """function Uw(e){if(e==undefined){return}var t={};for(var i=0;i<e.length;i++){var n=e[i][0];var a=enemyPlayers[n];if(As==false&&a.isAuth){return}"""
+    private const val SAFE_UW_PATCHED =
+        """function Uw(e){if(e==undefined){return}var t={};for(var i=0;i<e.length;i++){var n=e[i][0];var a=enemyPlayers[n];if(!a){continue}if(As==false&&a.isAuth){continue}"""
+    private const val SAFE_JW_ORIGINAL =
+        """function jw(e,t){if(enemyPlayers[e].isAuth){return}if(t==undefined){return}if(t!==false){for(var i=0;i<t.length;i++){var n=t[i][0];var a=t[i][1];var r=t[i][3];if(isNaN(r)){continue}if(enemyPlayers[e].guns[n].sprite==undefined){continue}"""
+    private const val SAFE_JW_PATCHED =
+        """function jw(e,t){if(!enemyPlayers[e]||enemyPlayers[e].isAuth){return}if(t==undefined){return}if(t!==false){for(var i=0;i<t.length;i++){var n=t[i][0];var a=t[i][1];var r=t[i][3];if(isNaN(r)){continue}if(!enemyPlayers[e].guns||!enemyPlayers[e].guns[n]||enemyPlayers[e].guns[n].sprite==undefined){continue}"""
+    private const val SAFE_ITERATE_BLDG_ORIGINAL =
+        """var h=U.iterate("uid",e.goToTarget.uid,2);if(h.finishedBuilding){Jd(e)}"""
+    private const val SAFE_ITERATE_BLDG_PATCHED =
+        """var h=U.iterate("uid",e.goToTarget.uid,2);if(h&&h.finishedBuilding){Jd(e)}"""
+    private const val SAFE_XW_LASER_ORIGINAL =
+        """if(a!=null){if(e.laserImage.widthTween.isRunning==false){e.laserImage.widthTween.start()}else{e.laserImage.widthTween.resume()}Hm(true,e.laserImage)}else{if(e.laserImage.widthTween!=undefined){e.laserImage.widthTween.pause()}if(e.unitToBuild==undefined){Hm(false,e.laserImage)}}"""
+    private const val SAFE_XW_LASER_PATCHED =
+        """if(e.laserImage){if(a!=null){if(e.laserImage.widthTween){if(e.laserImage.widthTween.isRunning==false){e.laserImage.widthTween.start()}else{e.laserImage.widthTween.resume()}}Hm(true,e.laserImage)}else{if(e.laserImage.widthTween!=undefined){e.laserImage.widthTween.pause()}if(e.unitToBuild==undefined){Hm(false,e.laserImage)}}}"""
+    private const val SAFE_YW_GUN_ORIGINAL =
+        """if(enemyPlayers[w]!=undefined){enemyPlayers[o].guns[0].targetingUnit=enemyPlayers[w]}"""
+    private const val SAFE_YW_GUN_PATCHED =
+        """if(enemyPlayers[w]!=undefined&&enemyPlayers[o].guns&&enemyPlayers[o].guns[0]){enemyPlayers[o].guns[0].targetingUnit=enemyPlayers[w]}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -468,6 +516,7 @@ object LocalAssetInterceptor {
                 val g1Patched = js.contains(G1_ORIGINAL)
                 val specSyncPatched = js.contains(GAME_ROOMS_LIVE_SYNC_ORIGINAL) && js.contains(IW_PING_GUARD_ORIGINAL) && js.contains(PING_SELF_GUARD_ORIGINAL)
                 val reloadPatched = js.contains(WX_RELOAD_ORIGINAL) && js.contains(QW_RELOAD_ORIGINAL)
+                val netSafePatched = js.contains(SAFE_SPAWN_ORIGINAL) && js.contains(SAFE_MOVE_ORIGINAL) && js.contains(SAFE_GAME_STATE_ORIGINAL) && js.contains(SAFE_FIN_BLDG_ORIGINAL) && js.contains(SAFE_LVL_UP_ORIGINAL) && js.contains(SAFE_HW_ORIGINAL) && js.contains(SAFE_PW_ORIGINAL) && js.contains(SAFE_UW_ORIGINAL) && js.contains(SAFE_JW_ORIGINAL) && js.contains(SAFE_ITERATE_BLDG_ORIGINAL) && js.contains(SAFE_XW_LASER_ORIGINAL) && js.contains(SAFE_YW_GUN_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -525,11 +574,23 @@ object LocalAssetInterceptor {
                 js = js.replace(PING_SELF_GUARD_ORIGINAL, PING_SELF_GUARD_PATCHED)
                 js = js.replace(WX_RELOAD_ORIGINAL, WX_RELOAD_PATCHED)
                 js = js.replace(QW_RELOAD_ORIGINAL, QW_RELOAD_PATCHED)
+                js = js.replace(SAFE_SPAWN_ORIGINAL, SAFE_SPAWN_PATCHED)
+                js = js.replace(SAFE_MOVE_ORIGINAL, SAFE_MOVE_PATCHED)
+                js = js.replace(SAFE_GAME_STATE_ORIGINAL, SAFE_GAME_STATE_PATCHED)
+                js = js.replace(SAFE_FIN_BLDG_ORIGINAL, SAFE_FIN_BLDG_PATCHED)
+                js = js.replace(SAFE_LVL_UP_ORIGINAL, SAFE_LVL_UP_PATCHED)
+                js = js.replace(SAFE_HW_ORIGINAL, SAFE_HW_PATCHED)
+                js = js.replace(SAFE_PW_ORIGINAL, SAFE_PW_PATCHED)
+                js = js.replace(SAFE_UW_ORIGINAL, SAFE_UW_PATCHED)
+                js = js.replace(SAFE_JW_ORIGINAL, SAFE_JW_PATCHED)
+                js = js.replace(SAFE_ITERATE_BLDG_ORIGINAL, SAFE_ITERATE_BLDG_PATCHED)
+                js = js.replace(SAFE_XW_LASER_ORIGINAL, SAFE_XW_LASER_PATCHED)
+                js = js.replace(SAFE_YW_GUN_ORIGINAL, SAFE_YW_GUN_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
