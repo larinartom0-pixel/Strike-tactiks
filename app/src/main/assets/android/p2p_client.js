@@ -17,10 +17,32 @@
   var GAME_ID = 'strike-tactics';
   var CLIENT_VERSION = '1.0.0';
   var ICE_CONFIG = {
+    iceTransportPolicy: 'all',
+    iceCandidatePoolSize: 2,
     iceServers: [
+      { urls: 'stun:stun.relay.metered.ca:80' },
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' }
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      {
+        urls: 'turn:global.relay.metered.ca:80',
+        username: 'f88a3cdb07868c06b5c55a90',
+        credential: 'HBkySFXjaWEq6NYz'
+      },
+      {
+        urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+        username: 'f88a3cdb07868c06b5c55a90',
+        credential: 'HBkySFXjaWEq6NYz'
+      },
+      {
+        urls: 'turn:global.relay.metered.ca:443',
+        username: 'f88a3cdb07868c06b5c55a90',
+        credential: 'HBkySFXjaWEq6NYz'
+      },
+      {
+        urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+        username: 'f88a3cdb07868c06b5c55a90',
+        credential: 'HBkySFXjaWEq6NYz'
+      }
     ]
   };
 
@@ -456,7 +478,7 @@
     if (!Array.isArray(peer.pendingIce)) peer.pendingIce = [];
     peers[peerId] = peer;
 
-    // Activate relay fallback cleanly after 6.5s if direct ICE is still connecting (do NOT close pc yet in case it succeeds later)
+    // Activate relay fallback cleanly after 8.5s if direct/TURN ICE is still connecting (do NOT close pc yet in case it succeeds later)
     peer.connectFallbackTimer = setTimeout(function () {
       peer.connectFallbackTimer = null;
       if (peers[peerId] === peer && (!peer.dc || peer.dc.readyState !== 'open') && !peer.relayOnly) {
@@ -466,7 +488,7 @@
         flushPeerRelay(peerId, true);
         notifyListeners();
       }
-    }, 6500);
+    }, 8500);
 
     pc.onicecandidate = function (ev) {
       if (ev.candidate) {
@@ -481,6 +503,24 @@
         peer.connected = true;
         peer.relayOnly = false;
         if (peer.connectFallbackTimer) { clearTimeout(peer.connectFallbackTimer); peer.connectFallbackTimer = null; }
+        if (typeof pc.getStats === 'function') {
+          pc.getStats().then(function (stats) {
+            var selectedPair = null;
+            stats.forEach(function (report) {
+              if (report.type === 'candidate-pair' && report.state === 'succeeded' && (report.nominated || !selectedPair)) {
+                selectedPair = report;
+              }
+            });
+            if (selectedPair) {
+              var localCand = stats.get(selectedPair.localCandidateId);
+              var remoteCand = stats.get(selectedPair.remoteCandidateId);
+              var lType = (localCand && localCand.candidateType) || '?';
+              var rType = (remoteCand && remoteCand.candidateType) || '?';
+              var proto = (localCand && localCand.protocol) || '?';
+              emitLog('INFO', 'WebRTC path ' + (peer.name || peerId) + ': ' + lType + ' <-> ' + rType + ' (' + proto + ')');
+            }
+          }).catch(function () {});
+        }
       } else if (st === 'failed') {
         // Keep peer connected via PythonAnywhere signaling relay on strict mobile NAT
         emitLog('INFO', 'WebRTC direct failed for ' + (peer.name || peerId) + ' — using server relay');

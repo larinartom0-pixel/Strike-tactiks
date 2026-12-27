@@ -63,9 +63,32 @@
     } catch (e) {}
   }
 
+  var lastSnapReqAt = 0;
+  var peerSnapSentAt = {};
+
+  function triggerKeyframeWindow(ms) {
+    window.__ST_keyframeUntil = Date.now() + (ms || 2500);
+  }
+
+  window.__ST_onMissingUnit = function (uid) {
+    if (!inMatch || !p2pActive() || p2pIsHost()) return;
+    var now = Date.now();
+    if (now - lastSnapReqAt < 3500) return;
+    lastSnapReqAt = now;
+    if (window.__STLog) window.__STLog('NET', 'Missing unit ' + uid + ' — requesting fresh snapshot');
+    try {
+      window.STP2P.sendToHost({
+        st_c2s: true,
+        n: 'st_request_snapshot',
+        params: [uid]
+      });
+    } catch (e) {}
+  };
+
   function sendSpectateSnapshotToPeer(peerId) {
     if (!peerId || !window.STP2P || !window.STEngine || typeof window.STEngine.exportBattleSnapshot !== 'function') return;
     try {
+      triggerKeyframeWindow(2500);
       var snap = window.STEngine.exportBattleSnapshot();
       var unitCount = (snap && Array.isArray(snap.units)) ? snap.units.length : 0;
       if (window.__STLog) window.__STLog('NET', 'Sending spectate snapshot to ' + peerId + ' (' + unitCount + ' units)');
@@ -1165,6 +1188,7 @@
               });
             } catch (e) {}
           }
+          triggerKeyframeWindow(3000);
           setTimeout(function () { sendSpectateSnapshotToPeer(obsPid); }, 350);
           setTimeout(function () { sendSpectateSnapshotToPeer(obsPid); }, 2000);
           break;
@@ -1279,6 +1303,18 @@
       case 'chat message':
         broadcast('chat message', params);
         break;
+
+      case 'st_request_snapshot': {
+        if (inMatch && p2pActive() && p2pIsHost() && overrideInfo && overrideInfo._peerId) {
+          var reqPid = overrideInfo._peerId;
+          var nowSnap = Date.now();
+          if (!peerSnapSentAt[reqPid] || nowSnap - peerSnapSentAt[reqPid] >= 1500) {
+            peerSnapSentAt[reqPid] = nowSnap;
+            sendSpectateSnapshotToPeer(reqPid);
+          }
+        }
+        break;
+      }
 
       case 'end_game':
       case 'surrender': {

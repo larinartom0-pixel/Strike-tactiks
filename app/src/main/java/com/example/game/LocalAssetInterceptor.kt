@@ -327,6 +327,42 @@ object LocalAssetInterceptor {
         """if(enemyPlayers[w]!=undefined){enemyPlayers[o].guns[0].targetingUnit=enemyPlayers[w]}"""
     private const val SAFE_YW_GUN_PATCHED =
         """if(enemyPlayers[w]!=undefined&&enemyPlayers[o].guns&&enemyPlayers[o].guns[0]){enemyPlayers[o].guns[0].targetingUnit=enemyPlayers[w]}"""
+    private const val SAFE_YW_MISSING_ORIGINAL =
+        """if(enemyPlayers[o]==undefined){console.log("trying to move a gameObject that does not exist: uid: "+o);continue}"""
+    private const val SAFE_YW_MISSING_PATCHED =
+        """if(enemyPlayers[o]==undefined){if(typeof window.__ST_onMissingUnit==="function"){window.__ST_onMissingUnit(o)}continue}"""
+    private const val SAFE_YW_ALIVE_ORIGINAL =
+        """if(enemyPlayers[o].alive==false){Y.emit("001",o);continue}"""
+    private const val SAFE_YW_ALIVE_PATCHED =
+        """if(enemyPlayers[o].alive==false){if(!T){Y.emit("001",o)}continue}"""
+    private const val SAFE_YW_POS_ORIGINAL =
+        """if(enemyPlayers[o].inCamera==false){enemyPlayers[o].x=f;enemyPlayers[o].y=p}if(m!=undefined){var R=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||R>500){enemyPlayers[o].appliedFirstPosition=true;enemyPlayers[o].x=f;enemyPlayers[o].y=p}Vw(enemyPlayers[o],m,f,p)}"""
+    private const val SAFE_YW_POS_PATCHED =
+        """if(enemyPlayers[o].inCamera==false&&isFinite(f)&&isFinite(p)){enemyPlayers[o].x=f;enemyPlayers[o].y=p}if(m!=undefined){if(isFinite(f)&&isFinite(p)){var R=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||R>500){enemyPlayers[o].appliedFirstPosition=true;if(enemyPlayers[o].networkMoveTween){enemyPlayers[o].networkMoveTween.stop()}enemyPlayers[o].x=f;enemyPlayers[o].y=p}}Vw(enemyPlayers[o],m,f,p)}else if(T==null&&isFinite(f)&&isFinite(p)){var _r2=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||_r2>420){enemyPlayers[o].appliedFirstPosition=true;if(enemyPlayers[o].networkMoveTween){enemyPlayers[o].networkMoveTween.stop()}enemyPlayers[o].x=f;enemyPlayers[o].y=p}else if(_r2>18&&(!enemyPlayers[o].networkMoveTween||!enemyPlayers[o].networkMoveTween.isRunning)){enemyPlayers[o].lastNetworkGoTo=[NaN,NaN];Vw(enemyPlayers[o],[f,p],f,p)}}"""
+    private const val SAFE_VW_ORIGINAL =
+        """function Vw(e,t,i,n,a){if(t[0]!=undefined&&t[1]!=undefined){var r=t[0]!=e.lastNetworkGoTo[0]||t[1]!=e.lastNetworkGoTo[1];"""
+    private const val SAFE_VW_PATCHED =
+        """function Vw(e,t,i,n,a){if(!e||!t){return}if(!Array.isArray(e.lastNetworkGoTo)){e.lastNetworkGoTo=[NaN,NaN]}if(t[0]!=undefined&&t[1]!=undefined){var r=t[0]!=e.lastNetworkGoTo[0]||t[1]!=e.lastNetworkGoTo[1];"""
+    private const val SAFE_GW_POS_ORIGINAL =
+        """if(!c){e.x=t;e.y=i}"""
+    private const val SAFE_GW_POS_PATCHED =
+        """if(!c||!e.appliedFirstPosition||(isFinite(t)&&isFinite(i)&&Phaser.Math.distance(e.x,e.y,t,i)>180)){if(isFinite(t)&&isFinite(i)){e.x=t;e.y=i;e.appliedFirstPosition=true}}"""
+    private const val SAFE_LW_DELTA_ORIGINAL =
+        """if(e.lastSentNetworkMessage!=undefined){for(var S in T){if(S!=0&&S!=1){if(Array.isArray(T[S])&&Array.isArray(e.lastSentNetworkMessage[S])){if(ye(T[S],e.lastSentNetworkMessage[S])){delete T[S]}}else{if(T[S]===e.lastSentNetworkMessage[S]){delete T[S]}}}}}e.lastSentNetworkMessage=P;"""
+    private const val SAFE_LW_DELTA_PATCHED =
+        """var _stKf=(window.__ST_keyframeUntil&&Date.now()<window.__ST_keyframeUntil);if(!_stKf&&e.lastSentNetworkMessage!=undefined){for(var S in T){if(S!=0&&S!=1){if(Array.isArray(T[S])&&Array.isArray(e.lastSentNetworkMessage[S])){if(ye(T[S],e.lastSentNetworkMessage[S])){delete T[S]}}else{if(T[S]===e.lastSentNetworkMessage[S]){delete T[S]}}}}}e.lastSentNetworkMessage=P;"""
+    private const val SAFE_CW_PAUSE_ORIGINAL =
+        """if(c=="default"&&Li&&Ma){if(Date.now()-Oi>5e3){"""
+    private const val SAFE_CW_PAUSE_PATCHED =
+        """if(c=="default"&&Li&&Ma&&!T){if(Date.now()-Oi>30e3){"""
+    private const val SAFE_WW_OBS_ORIGINAL =
+        """function Ww(e){if(!O){return true}if(F.players[e.playerKey]==undefined){console.log("the playerKey this unit was set to is no longer in the room.");return false}if(F.players[e.playerKey].isAI&&F.players[e.playerKey].auth==playerName){return true}if(e.player==F.players[playerName].player){return true}else{return false}}"""
+    private const val SAFE_WW_OBS_PATCHED =
+        """function Ww(e){if(!O){return true}if(T||!F||!F.players||!F.players[playerName]||F.players[playerName].team==0){return false}if(F.players[e.playerKey]==undefined){console.log("the playerKey this unit was set to is no longer in the room.");return false}if(F.players[e.playerKey].isAI&&F.players[e.playerKey].auth==playerName){return true}if(e.player==F.players[playerName].player){return true}else{return false}}"""
+    private const val SAFE_LOOP_PK_ORIGINAL =
+        """if(O){if(v.unitName=="droid"){F.players[v.playerKey].droidCount++}"""
+    private const val SAFE_LOOP_PK_PATCHED =
+        """if(O){if(v.playerKey&&!F.players[v.playerKey]){F.players[v.playerKey]={isAI:false,isObserver:false,player:v.player||1,team:v.team!=null?v.team:(v.player||1),playerName:v.playerKey,playerKey:v.playerKey,dm:1,dr:1,droidCount:0,militaryCount:0,numLivingUnitsForPlayer:0,popLimit:0,resources:{ore:0,carbon:0,energy:0}}}if(v.unitName=="droid"){F.players[v.playerKey].droidCount++}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -517,6 +553,7 @@ object LocalAssetInterceptor {
                 val specSyncPatched = js.contains(GAME_ROOMS_LIVE_SYNC_ORIGINAL) && js.contains(IW_PING_GUARD_ORIGINAL) && js.contains(PING_SELF_GUARD_ORIGINAL)
                 val reloadPatched = js.contains(WX_RELOAD_ORIGINAL) && js.contains(QW_RELOAD_ORIGINAL)
                 val netSafePatched = js.contains(SAFE_SPAWN_ORIGINAL) && js.contains(SAFE_MOVE_ORIGINAL) && js.contains(SAFE_GAME_STATE_ORIGINAL) && js.contains(SAFE_FIN_BLDG_ORIGINAL) && js.contains(SAFE_LVL_UP_ORIGINAL) && js.contains(SAFE_HW_ORIGINAL) && js.contains(SAFE_PW_ORIGINAL) && js.contains(SAFE_UW_ORIGINAL) && js.contains(SAFE_JW_ORIGINAL) && js.contains(SAFE_ITERATE_BLDG_ORIGINAL) && js.contains(SAFE_XW_LASER_ORIGINAL) && js.contains(SAFE_YW_GUN_ORIGINAL)
+                val syncArchPatched = js.contains(SAFE_YW_MISSING_ORIGINAL) && js.contains(SAFE_YW_ALIVE_ORIGINAL) && js.contains(SAFE_YW_POS_ORIGINAL) && js.contains(SAFE_VW_ORIGINAL) && js.contains(SAFE_GW_POS_ORIGINAL) && js.contains(SAFE_LW_DELTA_ORIGINAL) && js.contains(SAFE_CW_PAUSE_ORIGINAL) && js.contains(SAFE_WW_OBS_ORIGINAL) && js.contains(SAFE_LOOP_PK_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -586,11 +623,20 @@ object LocalAssetInterceptor {
                 js = js.replace(SAFE_ITERATE_BLDG_ORIGINAL, SAFE_ITERATE_BLDG_PATCHED)
                 js = js.replace(SAFE_XW_LASER_ORIGINAL, SAFE_XW_LASER_PATCHED)
                 js = js.replace(SAFE_YW_GUN_ORIGINAL, SAFE_YW_GUN_PATCHED)
+                js = js.replace(SAFE_YW_MISSING_ORIGINAL, SAFE_YW_MISSING_PATCHED)
+                js = js.replace(SAFE_YW_ALIVE_ORIGINAL, SAFE_YW_ALIVE_PATCHED)
+                js = js.replace(SAFE_YW_POS_ORIGINAL, SAFE_YW_POS_PATCHED)
+                js = js.replace(SAFE_VW_ORIGINAL, SAFE_VW_PATCHED)
+                js = js.replace(SAFE_GW_POS_ORIGINAL, SAFE_GW_POS_PATCHED)
+                js = js.replace(SAFE_LW_DELTA_ORIGINAL, SAFE_LW_DELTA_PATCHED)
+                js = js.replace(SAFE_CW_PAUSE_ORIGINAL, SAFE_CW_PAUSE_PATCHED)
+                js = js.replace(SAFE_WW_OBS_ORIGINAL, SAFE_WW_OBS_PATCHED)
+                js = js.replace(SAFE_LOOP_PK_ORIGINAL, SAFE_LOOP_PK_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

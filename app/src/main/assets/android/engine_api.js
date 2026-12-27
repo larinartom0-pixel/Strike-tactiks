@@ -835,17 +835,39 @@ window.STEngine = {
       if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
         U.forEachAlive(function(u) {
           if (!u || u.uid == null || !u.unitName) return;
+          var ux = Math.round(u.x || 0);
+          var uy = Math.round(u.y || 0);
+          var goTo = null;
+          var cand = null;
+          if (u.qPaths && u.qPaths.length > 0 && Array.isArray(u.qPaths[0]) && u.qPaths[0].length >= 2) {
+            cand = [Math.round(u.qPaths[0][0]), Math.round(u.qPaths[0][1])];
+          } else if (u.lastDestination && typeof u.lastDestination.x === "number" && typeof u.lastDestination.y === "number") {
+            cand = [Math.round(u.lastDestination.x), Math.round(u.lastDestination.y)];
+          } else if (u.goToTarget && typeof u.goToTarget.x === "number" && typeof u.goToTarget.y === "number") {
+            cand = [Math.round(u.goToTarget.x), Math.round(u.goToTarget.y)];
+          }
+          if (cand && Math.hypot(cand[0] - ux, cand[1] - uy) > 12) {
+            goTo = cand;
+          }
+          var vx = (u.body && u.body.velocity && isFinite(u.body.velocity.x)) ? Number(u.body.velocity.x.toFixed(1)) : 0;
+          var vy = (u.body && u.body.velocity && isFinite(u.body.velocity.y)) ? Number(u.body.velocity.y.toFixed(1)) : 0;
           units.push({
             uid: u.uid,
             unitName: u.unitName,
-            x: Math.round(u.x || 0),
-            y: Math.round(u.y || 0),
+            x: ux,
+            y: uy,
+            vx: vx,
+            vy: vy,
+            goTo: goTo,
             hp: typeof u.health === "number" ? Math.round(u.health) : null,
             rot: typeof u.rotation === "number" ? Number(u.rotation.toFixed(3)) : 0,
             playerNum: u.player || u.playerNum || 1,
             playerKey: u.playerKey || "",
             team: u.team != null ? u.team : (u.player || 1),
-            finished: u.finishedBuilding !== false
+            finished: u.finishedBuilding !== false,
+            isAI: !!u.isAI,
+            anim: typeof u.lastAnim === "string" ? u.lastAnim : null,
+            buildUid: (u.unitToBuild && u.unitToBuild.uid != null) ? u.unitToBuild.uid : null
           });
         });
       }
@@ -880,6 +902,9 @@ window.STEngine = {
         }
         return false;
       }
+      if (typeof Oi !== "undefined") {
+        Oi = Date.now();
+      }
       if (snap.resources && typeof F !== "undefined" && F && F.players) {
         for (var pk in snap.resources) {
           if (F.players[pk] && typeof F.players[pk] === "object") {
@@ -893,53 +918,91 @@ window.STEngine = {
         var su = snap.units[i];
         if (!su || su.uid == null || !su.unitName) continue;
         if (typeof I !== "undefined" && !I[su.unitName]) continue;
-        var existing = (typeof enemyPlayers !== "undefined" && enemyPlayers[su.uid]) || null;
-        if (!existing && typeof U !== "undefined" && U && typeof U.iterate === "function") {
-          existing = U.iterate("uid", su.uid, 2);
-        }
-        if (existing && existing.alive) {
-          if (typeof su.x === "number" && typeof su.y === "number") {
-            existing.x = su.x;
-            existing.y = su.y;
+        var unitObj = (typeof enemyPlayers !== "undefined" && enemyPlayers[su.uid]) || null;
+        if (!unitObj && typeof U !== "undefined" && U && typeof U.iterate === "function") {
+          unitObj = U.iterate("uid", su.uid, 2);
+          if (unitObj && typeof enemyPlayers !== "undefined") {
+            enemyPlayers[su.uid] = unitObj;
           }
-          if (typeof su.hp === "number") existing.health = su.hp;
-          if (typeof su.rot === "number") existing.rotation = su.rot;
+        }
+        var isNew = false;
+        if (!unitObj || !unitObj.alive) {
+          if (typeof Nw === "function") {
+            try {
+              var pKey = su.playerKey || "";
+              var pNum = su.playerNum || 1;
+              var pTeam = su.team != null ? su.team : pNum;
+              if (pKey && typeof F !== "undefined" && F && F.players && !F.players[pKey]) {
+                F.players[pKey] = {
+                  isAI: !!su.isAI,
+                  isObserver: false,
+                  player: pNum,
+                  team: pTeam,
+                  playerName: pKey,
+                  playerKey: pKey,
+                  dm: 1,
+                  dr: 1,
+                  resources: { ore: 0, carbon: 0, energy: 0 }
+                };
+              }
+              unitObj = Nw(
+                su.unitName,
+                su.x || 0,
+                su.y || 0,
+                su.uid,
+                pTeam,
+                undefined,
+                pNum,
+                pKey,
+                su.finished !== false
+              );
+              isNew = !!unitObj;
+            } catch (e2) {}
+          }
+        } else {
+          if (typeof su.x === "number" && typeof su.y === "number") {
+            var drift = Math.hypot((unitObj.x || 0) - su.x, (unitObj.y || 0) - su.y);
+            if (!su.goTo || drift > 120) {
+              if (unitObj.networkMoveTween && unitObj.networkMoveTween.isRunning) {
+                try { unitObj.networkMoveTween.stop(); } catch (te) {}
+              }
+              unitObj.x = su.x;
+              unitObj.y = su.y;
+            }
+          }
+          if (su.finished === true && unitObj.finishedBuilding === false && typeof n1 === "function" && !unitObj.isAuth) {
+            try { n1(unitObj); } catch (fe) {}
+          }
+        }
+        if (unitObj) {
+          if (typeof su.hp === "number") unitObj.health = su.hp;
+          if (typeof su.rot === "number") unitObj.rotation = su.rot;
+          if (typeof su.isAI === "boolean") unitObj.isAI = su.isAI;
+          unitObj.appliedFirstPosition = true;
+          if (!Array.isArray(unitObj.lastNetworkGoTo)) {
+            unitObj.lastNetworkGoTo = [NaN, NaN];
+          }
+          if (typeof Ww === "function") {
+            unitObj.isAuth = Ww(unitObj);
+          }
+          if (!unitObj.isAuth) {
+            if (unitObj.unitType === "aircraft" && unitObj.body && unitObj.body.velocity) {
+              if (typeof su.vx === "number") unitObj.body.velocity.x = su.vx;
+              if (typeof su.vy === "number") unitObj.body.velocity.y = su.vy;
+            } else if (unitObj.unitType !== "building" && Array.isArray(su.goTo) && su.goTo.length >= 2 && typeof Vw === "function") {
+              var gDist = Math.hypot((unitObj.x || 0) - su.goTo[0], (unitObj.y || 0) - su.goTo[1]);
+              if (gDist > 16) {
+                unitObj.lastNetworkGoTo = [NaN, NaN];
+                try { Vw(unitObj, su.goTo, su.x || unitObj.x, su.y || unitObj.y); } catch (ve) {}
+              }
+            } else if (isNew && unitObj.networkMoveTween && unitObj.networkMoveTween.isRunning) {
+              try { unitObj.networkMoveTween.stop(); } catch (te2) {}
+            }
+            if (su.anim && typeof gv === "function") {
+              try { gv(unitObj, su.anim); } catch (ae) {}
+            }
+          }
           appliedCount++;
-        } else if (typeof Nw === "function") {
-          try {
-            var pKey = su.playerKey || "";
-            var pNum = su.playerNum || 1;
-            var pTeam = su.team != null ? su.team : pNum;
-            if (pKey && typeof F !== "undefined" && F && F.players && !F.players[pKey]) {
-              F.players[pKey] = {
-                isAI: false,
-                isObserver: false,
-                player: pNum,
-                team: pTeam,
-                playerName: pKey,
-                playerKey: pKey,
-                dm: 1,
-                dr: 1,
-                resources: { ore: 0, carbon: 0, energy: 0 }
-              };
-            }
-            var spawned = Nw(
-              su.unitName,
-              su.x || 0,
-              su.y || 0,
-              su.uid,
-              pTeam,
-              undefined,
-              pNum,
-              pKey,
-              su.finished !== false
-            );
-            if (spawned) {
-              if (typeof su.hp === "number") spawned.health = su.hp;
-              if (typeof su.rot === "number") spawned.rotation = su.rot;
-              appliedCount++;
-            }
-          } catch (e2) {}
         }
       }
       if (typeof this.revealAllFog === "function") this.revealAllFog();
