@@ -1,11 +1,18 @@
 package com.example.game
 
+import android.content.Context
 import android.os.Build
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -44,7 +51,9 @@ data class GameUiState(
     val logs: List<LogEntry> = emptyList(),
     val errorCount: Int = 0,
     val showExitDialog: Boolean = false,
-    val uiScale: Float = 0.64f
+    val uiScale: Float = 0.64f,
+    val updateState: UpdateState = UpdateState.Idle,
+    val currentVersionName: String = BuildConfig.VERSION_NAME
 )
 
 class GameViewModel : ViewModel() {
@@ -53,9 +62,10 @@ class GameViewModel : ViewModel() {
 
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
     private var nextLogId = 1L
+    private var updateJob: Job? = null
 
     init {
-        addLog("INFO", "App started (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE})")
+        addLog("INFO", "App started v${BuildConfig.VERSION_NAME} (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE})")
     }
 
     fun onPageFinished() {
@@ -177,6 +187,117 @@ class GameViewModel : ViewModel() {
                 selectionCount = 0
             )
         }
+    }
+
+    fun checkForUpdate(manual: Boolean = false) {
+        val cur = _uiState.value.updateState
+        if (cur is UpdateState.Checking || cur is UpdateState.Downloading) return
+        val currentVersion = _uiState.value.currentVersionName
+        _uiState.update { it.copy(updateState = UpdateState.Checking) }
+        addLog("INFO", "Checking GitHub updates (current v$currentVersion)")
+        viewModelScope.launch {
+            try {
+                val info = AppUpdater.checkForUpdate(currentVersion)
+                if (info != null) {
+                    addLog("INFO", "Update available: v${info.versionName} (${info.apkName})")
+                    _uiState.update { it.copy(updateState = UpdateState.Available(info)) }
+                } else {
+                    addLog("INFO", "App is up to date (v$currentVersion)")
+                    _uiState.update {
+                        it.copy(
+                            updateState = if (manual) {
+                                UpdateState.UpToDate(currentVersion)
+                            } else {
+                                UpdateState.Idle
+                            }
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = e.message ?: "Помилка мережі"
+                addLog("WARN", "Update check failed: $msg")
+                _uiState.update {
+                    it.copy(
+                        updateState = if (manual) {
+                            UpdateState.Error(msg)
+                        } else {
+                            UpdateState.Idle
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    fun startUpdateDownload(
+        context: Context,
+        info: UpdateInfo,
+        onDownloaded: (UpdateInfo, File) -> Unit
+    ) {
+        val appContext = context.applicationContext
+        updateJob?.cancel()
+        _uiState.update {
+            it.copy(
+                updateState = UpdateState.Downloading(
+                    info = info,
+                    progress = 0f,
+                    downloadedBytes = 0L,
+                    totalBytes = info.apkSizeBytes
+                )
+            )
+        }
+        addLog("INFO", "Downloading update v${info.versionName} from ${info.apkName}")
+        updateJob = viewModelScope.launch {
+            try {
+                val apkFile = AppUpdater.downloadApk(appContext, info) { progress, downloaded, total ->
+                    _uiState.update {
+                        it.copy(
+                            updateState = UpdateState.Downloading(
+                                info = info,
+                                progress = progress,
+                                downloadedBytes = downloaded,
+                                totalBytes = total
+                            )
+                        )
+                    }
+                }
+                addLog("INFO", "Update APK downloaded (${apkFile.length()} bytes)")
+                onDownloaded(info, apkFile)
+            } catch (_: CancellationException) {
+                addLog("INFO", "Update download cancelled")
+                _uiState.update { it.copy(updateState = UpdateState.Idle) }
+            } catch (e: Exception) {
+                val msg = e.message ?: "Не вдалося завантажити APK"
+                addLog("ERR", "Update download failed: $msg")
+                _uiState.update { it.copy(updateState = UpdateState.Error(msg, info)) }
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        updateJob?.cancel()
+        updateJob = null
+        _uiState.update { it.copy(updateState = UpdateState.Idle) }
+    }
+
+    fun dismissUpdateDialog() {
+        if (_uiState.value.updateState is UpdateState.Downloading) return
+        _uiState.update { it.copy(updateState = UpdateState.Idle) }
+    }
+
+    fun markNeedsInstallPermission(info: UpdateInfo, apkFile: File) {
+        _uiState.update { it.copy(updateState = UpdateState.NeedsPermission(info, apkFile)) }
+    }
+
+    fun markReadyToInstall(info: UpdateInfo, apkFile: File) {
+        _uiState.update { it.copy(updateState = UpdateState.ReadyToInstall(info, apkFile)) }
+    }
+
+    fun setUpdateError(message: String, info: UpdateInfo? = null) {
+        addLog("ERR", "Update install failed: $message")
+        _uiState.update { it.copy(updateState = UpdateState.Error(message, info)) }
     }
 
     companion object {

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -79,6 +80,9 @@ import com.example.R
 import com.example.game.GamePhase
 import com.example.game.GameUiState
 import com.example.game.LogFilter
+import com.example.game.UpdateInfo
+import com.example.game.UpdateState
+import java.io.File
 import com.example.ui.theme.AmberMuted
 import com.example.ui.theme.CyanMuted
 import com.example.ui.theme.DangerRed
@@ -113,6 +117,12 @@ fun RtsControlsOverlay(
     onCancelSelection: () -> Unit,
     onDismissExitDialog: () -> Unit,
     onConfirmExit: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onConfirmUpdateDownload: (UpdateInfo) -> Unit,
+    onCancelUpdateDownload: () -> Unit,
+    onOpenInstallPermission: (UpdateInfo, File) -> Unit,
+    onInstallUpdateApk: (UpdateInfo, File) -> Unit,
+    onDismissUpdateDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -180,6 +190,23 @@ fun RtsControlsOverlay(
                         tint = TacticalTextMuted,
                         modifier = Modifier.size(16.dp)
                     )
+                }
+                if (state.phase != GamePhase.PLAYING || state.updateState is UpdateState.Available) {
+                    IconButton(
+                        onClick = onCheckUpdate,
+                        modifier = Modifier.testTag("check_update_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SystemUpdateAlt,
+                            contentDescription = stringResource(R.string.cd_check_update),
+                            tint = if (state.updateState is UpdateState.Available || state.updateState is UpdateState.ReadyToInstall) {
+                                StrikeAccentGold
+                            } else {
+                                TacticalTextMuted
+                            },
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -262,6 +289,16 @@ fun RtsControlsOverlay(
             formatForClipboard = formatLogsForClipboard
         )
     }
+
+    UpdateDialog(
+        updateState = state.updateState,
+        currentVersion = state.currentVersionName,
+        onConfirmDownload = onConfirmUpdateDownload,
+        onCancelDownload = onCancelUpdateDownload,
+        onOpenPermissionSettings = onOpenInstallPermission,
+        onInstallApk = onInstallUpdateApk,
+        onDismiss = onDismissUpdateDialog
+    )
 
     if (state.showExitDialog) {
         AlertDialog(

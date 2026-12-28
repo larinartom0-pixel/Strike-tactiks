@@ -26,4 +26,24 @@
     <string name="filter_err">ERR</string>
     <string name="filter_net">NET</string>
     <string name="filter_input">IN</string>
+    <string name="cd_check_update">Перевірити оновлення</string>
+    <string name="update_available_title">Доступне оновлення</string>
+    <string name="update_version_summary">Версія %1$s → %2$s</string>
+    <string name="update_size_label">Розмір APK: %1$s MB</string>
+    <string name="update_confirm">Оновити</string>
+    <string name="update_later">Пізніше</string>
+    <string name="update_downloading_title">Завантаження v%1$s…</string>
+    <string name="update_cancel">Скасувати</string>
+    <string name="update_permission_title">Потрібен дозвіл на встановлення</string>
+    <string name="update_permission_message">Дозвольте встановлення додатків із цього джерела, щоб відкрити вікно оновлення APK.</string>
+    <string name="update_grant_permission">Надати дозвіл</string>
+    <string name="update_ready_title">Оновлення завантажено</string>
+    <string name="update_ready_message">Файл версії v%1$s готовий. Натисніть «Встановити», щоб відкрити системне вікно встановлення.</string>
+    <string name="update_install">Встановити</string>
+    <string name="update_up_to_date_title">Актуальна версія</string>
+    <string name="update_up_to_date_message">У вас уже встановлена остання версія (v%1$s).</string>
+    <string name="update_ok">ОК</string>
+    <string name="update_error_title">Не вдалося оновити</string>
+    <string name="update_close">Закрити</string>
+    <string name="update_retry">Спробувати ще</string>
 </resources>
