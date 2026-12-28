@@ -91,6 +91,18 @@ jobs:
           echo "tag=v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "Computed version: v${VERSION_NAME} (code ${NUM})"
 
+      - name: Cache HDiffPatch build & tools
+        uses: actions/cache@v4
+        with:
+          path: .hdiffpatch-cache
+          key: hdiffpatch-v5.1.3-ndk-${{ hashFiles('scripts/build_hpatch_android.sh') }}
+
+      - name: Build libhpatchz.so & fetch HDiffPatch tools
+        continue-on-error: true
+        run: |
+          chmod +x scripts/build_hpatch_android.sh
+          bash scripts/build_hpatch_android.sh
+
       - name: Build installable APK
         run: |
           VERSION_CODE="${{ steps.version.outputs.code }}"
@@ -108,12 +120,27 @@ jobs:
           echo "=== Verifying baked BuildConfig version ==="
           grep -rn "VERSION_NAME\|VERSION_CODE" app/build/generated/source/buildConfig/debug/ || true
 
-      - name: Rename APK artifact
+      - name: Stage APK and generate verified delta updates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          rm -rf dist
           mkdir -p dist
           VERSION_NAME="${{ steps.version.outputs.name }}"
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/StrikeTactics-MobilePort-v${VERSION_NAME}.apk"
+          TAG_NAME="${{ steps.version.outputs.tag }}"
+          APK_PATH="dist/StrikeTactics-MobilePort-v${VERSION_NAME}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK_PATH"
+          python3 scripts/generate_delta.py \
+            --new-apk "$APK_PATH" \
+            --new-version "$VERSION_NAME" \
+            --new-tag "$TAG_NAME" \
+            --repo "${{ github.repository }}" \
+            --hdiffz ".hdiffpatch-cache/bin/hdiffz" \
+            --hpatchz ".hdiffpatch-cache/bin/hpatchz" \
+            --out-dir dist \
+            --max-prev 2
           ls -lh dist/
+          cat dist/update-delta.json
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -123,6 +150,7 @@ jobs:
           body: |
             Automatic Android build for commit `${{ github.sha }}`.
             Download `StrikeTactics-MobilePort-${{ steps.version.outputs.tag }}.apk` and install on your device.
-          files: dist/StrikeTactics-MobilePort-${{ steps.version.outputs.tag }}.apk
+            Verified HDiffPatch delta patches (`.hdiff`) and `update-delta.json` are included when available so existing installs download smaller updates with SHA-256 verification and automatic full-APK fallback.
+          files: dist/*
           draft: false
           prerelease: false

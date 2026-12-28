@@ -40,6 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.game.UpdateInfo
 import com.example.game.UpdateState
+import com.example.game.UpdateTransferPhase
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.HairlineBorder
@@ -122,7 +123,19 @@ fun UpdateDialog(
                             style = MaterialTheme.typography.bodyMedium,
                             color = ElectricCyan
                         )
-                        if (info.apkSizeBytes > 0L) {
+                        val delta = info.deltaPatch
+                        if (delta != null && delta.patchSizeBytes > 0L) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.update_delta_size_label,
+                                    formatMb(delta.patchSizeBytes),
+                                    formatMb(info.apkSizeBytes)
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = PanEmerald
+                            )
+                        } else if (info.apkSizeBytes > 0L) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = stringResource(
@@ -183,13 +196,27 @@ fun UpdateDialog(
                     }
 
                     is UpdateState.Downloading -> {
+                        val dlTitle = when (updateState.phase) {
+                            UpdateTransferPhase.DOWNLOADING_DELTA ->
+                                stringResource(R.string.update_downloading_delta_title, updateState.info.versionName)
+                            UpdateTransferPhase.VERIFYING_DELTA ->
+                                stringResource(R.string.update_verifying_delta_title)
+                            UpdateTransferPhase.PATCHING ->
+                                stringResource(R.string.update_patching_title)
+                            UpdateTransferPhase.FALLBACK_FULL ->
+                                stringResource(R.string.update_fallback_full_title, updateState.info.versionName)
+                            UpdateTransferPhase.VERIFYING_FULL ->
+                                stringResource(R.string.update_verifying_full_title)
+                            UpdateTransferPhase.DOWNLOADING_FULL ->
+                                stringResource(R.string.update_downloading_title, updateState.info.versionName)
+                        }
                         UpdateDialogHeader(
                             icon = Icons.Filled.SystemUpdateAlt,
                             tint = ElectricCyan,
-                            title = stringResource(R.string.update_downloading_title, updateState.info.versionName)
+                            title = dlTitle
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        if (updateState.progress >= 0f) {
+                        if (updateState.progress >= 0f && updateState.totalBytes > 0L) {
                             LinearProgressIndicator(
                                 progress = { updateState.progress },
                                 color = OrderAmber,
@@ -213,12 +240,14 @@ fun UpdateDialog(
                                     .fillMaxWidth()
                                     .height(6.dp)
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "${formatMb(updateState.downloadedBytes)} MB",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TacticalTextMuted
-                            )
+                            if (updateState.downloadedBytes > 0L) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "${formatMb(updateState.downloadedBytes)} MB",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TacticalTextMuted
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(

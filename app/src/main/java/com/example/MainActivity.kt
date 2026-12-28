@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(Unit) {
                     if (!BuildConfig.ASSET_DOWNLOADER_MODE) {
-                        viewModel.checkForUpdate(manual = false)
+                        viewModel.checkForUpdate(this@MainActivity.applicationContext, manual = false)
                     }
                 }
 
@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
                         onCancelSelection = { controller.cancelOrDeselect() },
                         onDismissExitDialog = { viewModel.setShowExitDialog(false) },
                         onConfirmExit = { finish() },
-                        onCheckUpdate = { viewModel.checkForUpdate(manual = true) },
+                        onCheckUpdate = { viewModel.checkForUpdate(this@MainActivity.applicationContext, manual = true) },
                         onConfirmUpdateDownload = { info ->
                             viewModel.startUpdateDownload(this@MainActivity, info) { doneInfo, apkFile ->
                                 handleDownloadedApk(doneInfo, apkFile)

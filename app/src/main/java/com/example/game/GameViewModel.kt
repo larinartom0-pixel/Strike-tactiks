@@ -192,17 +192,21 @@ class GameViewModel : ViewModel() {
         }
     }
 
-    fun checkForUpdate(manual: Boolean = false) {
+    fun checkForUpdate(context: Context? = null, manual: Boolean = false) {
         val cur = _uiState.value.updateState
         if (cur is UpdateState.Checking || cur is UpdateState.Downloading) return
         val currentVersion = _uiState.value.currentVersionName
+        val appContext = context?.applicationContext
         _uiState.update { it.copy(updateState = UpdateState.Checking) }
         addLog("INFO", "Checking GitHub updates (current v$currentVersion)")
         viewModelScope.launch {
             try {
-                val info = AppUpdater.checkForUpdate(currentVersion)
+                val info = AppUpdater.checkForUpdate(currentVersion, appContext)
                 if (info != null) {
-                    addLog("INFO", "Update available: v${info.versionName} (${info.apkName})")
+                    val deltaNote = info.deltaPatch?.let {
+                        " [delta ${it.patchSizeBytes} B vs full ${info.apkSizeBytes} B]"
+                    } ?: " [full APK]"
+                    addLog("INFO", "Update available: v${info.versionName} (${info.apkName})$deltaNote")
                     _uiState.update { it.copy(updateState = UpdateState.Available(info)) }
                 } else {
                     addLog("INFO", "App is up to date (v$currentVersion)")
@@ -247,32 +251,58 @@ class GameViewModel : ViewModel() {
     ) {
         val appContext = context.applicationContext
         updateJob?.cancel()
+        val initialPhase = if (info.deltaPatch != null) {
+            UpdateTransferPhase.DOWNLOADING_DELTA
+        } else {
+            UpdateTransferPhase.DOWNLOADING_FULL
+        }
+        val initialTotal = info.deltaPatch?.patchSizeBytes ?: info.apkSizeBytes
         _uiState.update {
             it.copy(
                 updateState = UpdateState.Downloading(
                     info = info,
+                    phase = initialPhase,
                     progress = 0f,
                     downloadedBytes = 0L,
-                    totalBytes = info.apkSizeBytes
+                    totalBytes = initialTotal
                 )
             )
         }
-        addLog("INFO", "Downloading update v${info.versionName} from ${info.apkName}")
+        addLog("INFO", "Starting update v${info.versionName} (${initialPhase.name})")
         updateJob = viewModelScope.launch {
             try {
-                val apkFile = AppUpdater.downloadApk(appContext, info) { progress, downloaded, total ->
-                    _uiState.update {
-                        it.copy(
-                            updateState = UpdateState.Downloading(
-                                info = info,
-                                progress = progress,
-                                downloadedBytes = downloaded,
-                                totalBytes = total
-                            )
-                        )
-                    }
-                }
-                addLog("INFO", "Update APK downloaded (${apkFile.length()} bytes)")
+                val apkFile = AppUpdater.downloadAndPrepareApk(
+                    context = appContext,
+                    info = info,
+                    onPhaseChanged = { phase ->
+                        _uiState.update { state ->
+                            val cur = state.updateState
+                            if (cur is UpdateState.Downloading) {
+                                state.copy(updateState = cur.copy(phase = phase))
+                            } else {
+                                state
+                            }
+                        }
+                    },
+                    onProgress = { progress, downloaded, total ->
+                        _uiState.update { state ->
+                            val cur = state.updateState
+                            if (cur is UpdateState.Downloading) {
+                                state.copy(
+                                    updateState = cur.copy(
+                                        progress = progress,
+                                        downloadedBytes = downloaded,
+                                        totalBytes = total
+                                    )
+                                )
+                            } else {
+                                state
+                            }
+                        }
+                    },
+                    onLog = { level, msg -> addLog(level, msg) }
+                )
+                addLog("INFO", "Update APK ready (${apkFile.length()} bytes)")
                 onDownloaded(info, apkFile)
             } catch (_: CancellationException) {
                 addLog("INFO", "Update download cancelled")

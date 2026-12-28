@@ -30,9 +30,15 @@
     <string name="update_available_title">Доступне оновлення</string>
     <string name="update_version_summary">Версія %1$s → %2$s</string>
     <string name="update_size_label">Розмір APK: %1$s MB</string>
+    <string name="update_delta_size_label">Дельта-патч: %1$s MB (замість %2$s MB)</string>
     <string name="update_confirm">Оновити</string>
     <string name="update_later">Пізніше</string>
     <string name="update_downloading_title">Завантаження v%1$s…</string>
+    <string name="update_downloading_delta_title">Завантаження патчу v%1$s…</string>
+    <string name="update_verifying_delta_title">Перевірка SHA-256 патчу…</string>
+    <string name="update_patching_title">Застосування патчу (HDiffPatch)…</string>
+    <string name="update_fallback_full_title">Завантаження повного APK v%1$s…</string>
+    <string name="update_verifying_full_title">Перевірка SHA-256 APK…</string>
     <string name="update_cancel">Скасувати</string>
     <string name="update_permission_title">Потрібен дозвіл на встановлення</string>
     <string name="update_permission_message">Дозвольте встановлення додатків із цього джерела, щоб відкрити вікно оновлення APK.</string>
