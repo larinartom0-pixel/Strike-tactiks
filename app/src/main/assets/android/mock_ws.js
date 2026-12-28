@@ -405,20 +405,23 @@
             delete rooms[k];
           }
         });
-        // Merge live lobby players (from 10s heartbeat file) into rooms[0] without duplicating in-room players
+        // Merge live lobby players (from 10s heartbeat file) into rooms[0] without duplicating self or in-room players
         var nextLobbyPlayers = {};
-        var myP2PNick = (window.STP2P && window.STP2P.getPlayerName && window.STP2P.getPlayerName()) || '';
-        clients.forEach(function (ci) {
-          if (ci && ci.playerName && !inRoomNames[ci.playerName]) {
-            nextLobbyPlayers[ci.playerName] = { playerName: ci.playerName };
+        var myP2PNick = getUnifiedLocalNick('');
+        var myPid = (window.STP2P && typeof window.STP2P.getSnapshot === 'function')
+          ? (window.STP2P.getSnapshot().playerId || '')
+          : '';
+        if (myP2PNick) {
+          syncLocalPlayerName(myP2PNick);
+          if (!inRoomNames[myP2PNick]) {
+            nextLobbyPlayers[myP2PNick] = { playerName: myP2PNick };
           }
-        });
-        if (myP2PNick && !inRoomNames[myP2PNick]) {
-          nextLobbyPlayers[myP2PNick] = { playerName: myP2PNick };
         }
         Object.keys(lobbyMap).forEach(function (pid) {
+          if (myPid && pid === myPid) return;
           var ent = lobbyMap[pid];
           if (!ent || !ent.name || inRoomNames[ent.name]) return;
+          if (myP2PNick && ent.name === myP2PNick) return;
           nextLobbyPlayers[ent.name] = { playerName: ent.name };
         });
         rooms[0].players = nextLobbyPlayers;
@@ -474,12 +477,10 @@
       window.STP2P.leaveRoom();
     }
     var lobbyPlayers = {};
-    clients.forEach(function (ci) {
-      if (ci && ci.playerName) lobbyPlayers[ci.playerName] = { playerName: ci.playerName };
-    });
-    if (window.STEngine && typeof window.STEngine.getEnginePlayerName === 'function') {
-      var epn = window.STEngine.getEnginePlayerName();
-      if (epn) lobbyPlayers[epn] = { playerName: epn };
+    var myNick = getUnifiedLocalNick('');
+    if (myNick) {
+      syncLocalPlayerName(myNick);
+      lobbyPlayers[myNick] = { playerName: myNick };
     }
     rooms = { 0: { index: 0, players: lobbyPlayers, gameType: 'Standard' } };
     sendToMainClient('game_rooms', [JSON.stringify(rooms)]);
@@ -491,6 +492,52 @@
   }
 
   window.__ST_resetToLobby = resetToMainLobby;
+
+  function isGuestName(name) {
+    return /^guest_\d+$/i.test(String(name || '').trim());
+  }
+
+  function getUnifiedLocalNick(fallback) {
+    var p2pNick = (window.STP2P && typeof window.STP2P.getPlayerName === 'function')
+      ? String(window.STP2P.getPlayerName() || '').trim()
+      : '';
+    if (p2pNick) return p2pNick;
+    var fb = String(fallback || '').trim();
+    return fb || '';
+  }
+
+  function syncLocalPlayerName(newName) {
+    var clean = String(newName || '').trim();
+    if (!clean) return;
+    clients.forEach(function (ci) {
+      if (ci && !ci.isPing) ci.playerName = clean;
+    });
+    if (window.STEngine && typeof window.STEngine.setEnginePlayerName === 'function') {
+      window.STEngine.setEnginePlayerName(clean);
+    }
+  }
+
+  window.__ST_onPlayerNameChanged = function (newName) {
+    var clean = getUnifiedLocalNick(newName);
+    if (!clean) return;
+    var oldNames = {};
+    clients.forEach(function (ci) {
+      if (ci && !ci.isPing && ci.playerName) oldNames[ci.playerName] = true;
+    });
+    syncLocalPlayerName(clean);
+    if (!inMatch && !p2pActive() && !(currentLocalRoomIdx && rooms[currentLocalRoomIdx])) {
+      if (!rooms[0]) rooms[0] = { index: 0, players: {}, gameType: 'Standard' };
+      var next = {};
+      Object.keys(rooms[0].players || {}).forEach(function (k) {
+        if (!isGuestName(k) && !oldNames[k]) next[k] = rooms[0].players[k];
+      });
+      next[clean] = { playerName: clean };
+      rooms[0].players = next;
+      sendToMainClient('game_rooms', [JSON.stringify(rooms)]);
+      sendLobbyPresenceHeartbeat();
+      pollRemoteLobbyRooms();
+    }
+  };
 
   function ensurePeerInHostRoom(peerId, peerName) {
     var idx = getHostRoomIdx();
@@ -849,8 +896,17 @@
         break;
 
       case 'finished_loading': {
+        var myNickFl = getUnifiedLocalNick(playerName);
+        if (!isPing && myNickFl) {
+          info.playerName = myNickFl;
+          playerName = myNickFl;
+          syncLocalPlayerName(myNickFl);
+        }
         if (!rooms[0]) rooms[0] = { index: 0, players: {}, gameType: 'Standard' };
-        rooms[0].players[playerName] = { playerName: playerName };
+        if (myNickFl) {
+          rooms[0].players = {};
+          rooms[0].players[myNickFl] = { playerName: myNickFl };
+        }
         broadcast('game_rooms', [JSON.stringify(rooms)]);
         notifyAndroid('lobby', 'finished_loading');
         startLobbyPolling();
@@ -911,6 +967,13 @@
         var mapSettingsJson = params[1];
         var html = params[2];
         var pn = params[4] || playerName;
+        var unifiedPn = getUnifiedLocalNick(pn);
+        if (unifiedPn && (isGuestName(pn) || !pn)) {
+          pn = unifiedPn;
+          info.playerName = pn;
+          playerName = pn;
+          syncLocalPlayerName(pn);
+        }
         var isTutorial = params[5] === true;
 
         var mapSettings = {};
@@ -1490,6 +1553,15 @@
       playerName = parsed.searchParams.get('playerName') || 'guest';
       isPing = parsed.searchParams.get('isPing') === 'true';
     } catch (e) {}
+    if (!isPing && (!playerName || isGuestName(playerName))) {
+      var unifiedInit = getUnifiedLocalNick('');
+      if (unifiedInit) {
+        playerName = unifiedInit;
+        if (window.STEngine && typeof window.STEngine.setEnginePlayerName === 'function') {
+          window.STEngine.setEnginePlayerName(unifiedInit);
+        }
+      }
+    }
 
     clients.set(this, {
       playerName: playerName,

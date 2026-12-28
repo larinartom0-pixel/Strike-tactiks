@@ -81,7 +81,7 @@
   }
 
   function setPlayerName(name) {
-    var clean = String(name || '').trim().slice(0, 20);
+    var clean = String(name || '').replace(/[<>"'&\r\n\t]/g, '').trim().slice(0, 20);
     if (!clean) clean = 'Player_' + getOrCreatePlayerId().slice(-4).toUpperCase();
     try { localStorage.setItem(NAME_KEY, clean); } catch (e) {}
     playerName = clean;

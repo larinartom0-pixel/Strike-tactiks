@@ -113,7 +113,10 @@
       'Cancel Building': 'Скасувати будівлю',
       'P2P': 'P2P Мережа',
       'WebRTC Direct': 'Пряме підключення',
-      'Offline': 'Немає мережі'
+      'Offline': 'Немає мережі',
+      'Nick': 'Нік',
+      'Save': 'OK',
+      'Saved': '✓'
     },
     ru: {
       // Main lobby & buttons
@@ -209,7 +212,10 @@
       'Cancel Building': 'Отменить постройку',
       'P2P': 'P2P Сеть',
       'WebRTC Direct': 'Прямое подключение',
-      'Offline': 'Нет сети'
+      'Offline': 'Нет сети',
+      'Nick': 'Ник',
+      'Save': 'OK',
+      'Saved': '✓'
     }
   };
 
@@ -453,6 +459,80 @@
     // Sync live chat placeholder
     var chatInput = document.getElementById('m');
     if (chatInput) chatInput.setAttribute('placeholder', t('Type here to chat...'));
+
+    // Sync nickname editor label & current value when not actively focused
+    var nickLbl = document.querySelector('#st-nick-bar .st-nick-label');
+    if (nickLbl) nickLbl.textContent = t('Nick') + ':';
+    var nickInput = document.getElementById('st-nick-input');
+    if (nickInput && document.activeElement !== nickInput && window.STP2P && typeof window.STP2P.getPlayerName === 'function') {
+      var curNick = window.STP2P.getPlayerName();
+      if (curNick && nickInput.value !== curNick) nickInput.value = curNick;
+    }
+  }
+
+  function injectNicknameEditor(host, beforeEl) {
+    if (!host || document.getElementById('st-nick-bar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'st-nick-bar';
+    bar.className = 'st-nick-bar';
+    var initialNick = (window.STP2P && typeof window.STP2P.getPlayerName === 'function')
+      ? window.STP2P.getPlayerName()
+      : '';
+    bar.innerHTML =
+      '<span class="st-nick-label">' + t('Nick') + ':</span>' +
+      '<input id="st-nick-input" class="st-nick-input" type="text" maxlength="20" autocomplete="off" spellcheck="false" />' +
+      '<button id="st-nick-save" type="button" class="st-nick-save">' + t('Save') + '</button>';
+    if (beforeEl) {
+      host.insertBefore(bar, beforeEl);
+    } else {
+      host.appendChild(bar);
+    }
+    var input = document.getElementById('st-nick-input');
+    var saveBtn = document.getElementById('st-nick-save');
+    if (input) input.value = initialNick || '';
+
+    function commitNick() {
+      if (!input || !window.STP2P || typeof window.STP2P.setPlayerName !== 'function') return;
+      var saved = window.STP2P.setPlayerName(input.value);
+      input.value = saved;
+      if (typeof window.__ST_onPlayerNameChanged === 'function') {
+        window.__ST_onPlayerNameChanged(saved);
+      }
+      if (saveBtn) {
+        saveBtn.textContent = t('Saved');
+        saveBtn.classList.add('saved');
+        setTimeout(function () {
+          if (saveBtn) {
+            saveBtn.textContent = t('Save');
+            saveBtn.classList.remove('saved');
+          }
+        }, 1200);
+      }
+      if (window.__STLog) window.__STLog('INFO', 'Nickname -> ' + saved);
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        commitNick();
+      });
+    }
+    if (input) {
+      input.addEventListener('keydown', function (ev) {
+        ev.stopPropagation();
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          commitNick();
+          input.blur();
+        }
+      });
+      input.addEventListener('keyup', function (ev) { ev.stopPropagation(); });
+      input.addEventListener('keypress', function (ev) { ev.stopPropagation(); });
+    }
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (evName) {
+      bar.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: true });
+    });
   }
 
   function injectLanguageSwitcher() {
@@ -475,6 +555,7 @@
     } else {
       host.appendChild(wrap);
     }
+    injectNicknameEditor(host, wrap);
 
     var btns = wrap.querySelectorAll('.st-lang-btn');
     for (var i = 0; i < btns.length; i++) {

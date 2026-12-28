@@ -1611,6 +1611,77 @@ body.st-editor-mode #publish_map {
   border-color: #fff0b8 !important;
 }
 
+/* Main menu P2P nickname editor */
+.st-nick-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin: 6px 0 0 0 !important;
+  padding: 5px 8px !important;
+  background: rgba(10, 16, 26, 0.78) !important;
+  border: 1px solid rgba(142, 169, 196, 0.35) !important;
+  border-radius: 4px !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+}
+
+.st-nick-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #b7c6da !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+}
+
+.st-nick-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 26px !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  color: #ffe693 !important;
+  background: rgba(15, 24, 38, 0.95) !important;
+  border: 1px solid rgba(142, 169, 196, 0.4) !important;
+  border-radius: 3px !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+
+.st-nick-input:focus {
+  border-color: #e6ba55 !important;
+}
+
+.st-nick-save {
+  position: static !important;
+  float: none !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 34px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 7px !important;
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #cfe4fa !important;
+  background: rgba(20, 31, 48, 0.92) !important;
+  background-image: none !important;
+  border: 1px solid rgba(142, 169, 196, 0.4) !important;
+  border-radius: 3px !important;
+  text-shadow: none !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+.st-nick-save.saved {
+  color: #0a1019 !important;
+  background: linear-gradient(180deg, #9af0b8, #39a96b) !important;
+  border-color: #c8f9d9 !important;
+}
+
 /* Fix #5: Keep bot difficulty & team selectmenu dropdowns ABOVE chat & lobby panels */
 .ui-selectmenu-menu,
 .ui-selectmenu-menu.ui-selectmenu-open,
