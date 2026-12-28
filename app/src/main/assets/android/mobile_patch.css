@@ -105,7 +105,10 @@ ul#main_lobby_links,
 }
 
 .cell.tech {
-  background-image: linear-gradient(135deg, rgba(20, 30, 48, 0.92), rgba(10, 15, 24, 0.96)) !important;
+  background-color: rgba(12, 18, 28, 0.92);
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
   border: 1px solid rgba(142, 169, 196, 0.35) !important;
   border-radius: 3px !important;
 }
