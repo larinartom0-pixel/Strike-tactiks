@@ -122,8 +122,24 @@
   var subHostHandler = null;
   var hostRejoinHandler = null;
   var hostResyncHandler = null;
+  var lastWarnAt = {};
   var LOBBY_TIMEOUT_MS = 10000;
   var MATCH_TIMEOUT_MS = 30000;
+  var LOBBY_PRESENCE_FILE = 'lobby_presence.json';
+  var LOBBY_PRESENCE_TTL_MS = 25000;
+
+  function isDeviceOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
+  function emitThrottledWarn(key, msg, minIntervalMs) {
+    if (isDeviceOffline()) return;
+    var now = Date.now();
+    var interval = minIntervalMs || 15000;
+    if (lastWarnAt[key] && (now - lastWarnAt[key]) < interval) return;
+    lastWarnAt[key] = now;
+    emitLog('WARN', msg);
+  }
 
   function presenceFileName(rid) {
     return 'hb_' + String(rid || '').replace(/[^a-zA-Z0-9_-]/g, '') + '.json';
@@ -170,6 +186,11 @@
   }
 
   function apiGet(path) {
+    if (isDeviceOffline()) {
+      var offErr = new Error('Offline');
+      offErr.offline = true;
+      return Promise.reject(offErr);
+    }
     var sep = path.indexOf('?') === -1 ? '?' : '&';
     var url = SERVER_URL + path + sep + 'gameId=' + encodeURIComponent(GAME_ID);
     return fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit' }).then(function (r) {
@@ -181,6 +202,11 @@
   }
 
   function apiPost(path, body) {
+    if (isDeviceOffline()) {
+      var offErr = new Error('Offline');
+      offErr.offline = true;
+      return Promise.reject(offErr);
+    }
     var sep = path.indexOf('?') === -1 ? '?' : '&';
     var url = SERVER_URL + path + sep + 'gameId=' + encodeURIComponent(GAME_ID);
     var payload = Object.assign({ gameId: GAME_ID }, body || {});
@@ -198,7 +224,7 @@
   }
 
   function sendSignal(targetId, type, payload, keepalive) {
-    if (!activeRoom || !targetId) return Promise.resolve(false);
+    if (!activeRoom || !targetId || isDeviceOffline()) return Promise.resolve(false);
     var url = SERVER_URL + '/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/send?gameId=' + encodeURIComponent(GAME_ID);
     var body = JSON.stringify({
       gameId: GAME_ID,
@@ -216,20 +242,21 @@
     }).then(function (r) {
       if (!r.ok) {
         if (!keepalive) {
-          emitLog('WARN', 'signal/send HTTP ' + r.status + ' (' + type + ')');
+          emitThrottledWarn('sig_http_' + type, 'signal/send HTTP ' + r.status + ' (' + type + ')', 15000);
         }
         return false;
       }
       return true;
     }).catch(function (err) {
       if (!keepalive) {
-        emitLog('WARN', 'signal/send failed (' + type + '): ' + (err && err.message ? err.message : err));
+        emitThrottledWarn('sig_err_' + type, 'signal/send failed (' + type + '): ' + (err && err.message ? err.message : err), 15000);
       }
       return false;
     });
   }
 
   function writeFile(fileName, obj) {
+    if (isDeviceOffline()) return Promise.resolve();
     return apiPost('/api/files/write', {
       fileName: fileName,
       content: JSON.stringify(obj),
@@ -260,6 +287,7 @@
   }
 
   function readFile(fileName) {
+    if (isDeviceOffline()) return Promise.resolve(null);
     var url = SERVER_URL + '/api/files/' + encodeURIComponent(fileName) + '?gameId=' + encodeURIComponent(GAME_ID);
     return fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit' })
       .then(function (r) {
@@ -268,11 +296,13 @@
       })
       .then(function (res) {
         if (res) return res;
+        if (isDeviceOffline()) return null;
         return apiPost('/api/files/read', { fileName: fileName })
           .then(parseFilePayload)
           .catch(function () { return null; });
       })
       .catch(function () {
+        if (isDeviceOffline()) return null;
         return apiPost('/api/files/read', { fileName: fileName })
           .then(parseFilePayload)
           .catch(function () { return null; });
@@ -280,6 +310,7 @@
   }
 
   function deleteFile(fileName, keepalive) {
+    if (isDeviceOffline()) return Promise.resolve();
     var url = SERVER_URL + '/api/files/delete?gameId=' + encodeURIComponent(GAME_ID);
     return fetch(url, {
       method: 'POST',
@@ -290,8 +321,39 @@
     }).catch(function () {});
   }
 
+  function readLobbyPresence() {
+    if (isDeviceOffline()) return Promise.resolve({});
+    return readFile(LOBBY_PRESENCE_FILE).then(function (data) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+      var now = Date.now();
+      var fresh = {};
+      Object.keys(data).forEach(function (id) {
+        var entry = data[id];
+        if (!entry || typeof entry !== 'object') return;
+        if (typeof entry.ts !== 'number' || (now - entry.ts) > LOBBY_PRESENCE_TTL_MS) return;
+        if (!entry.name) return;
+        fresh[id] = entry;
+      });
+      return fresh;
+    }).catch(function () { return {}; });
+  }
+
+  function heartbeatLobbyPresence() {
+    if (isDeviceOffline()) return Promise.resolve({});
+    if (typeof document !== 'undefined' && document.hidden) return Promise.resolve({});
+    return readLobbyPresence().then(function (map) {
+      var next = map && typeof map === 'object' ? map : {};
+      next[playerId] = {
+        name: playerName,
+        ts: Date.now(),
+        status: 'lobby'
+      };
+      return writeFile(LOBBY_PRESENCE_FILE, next).then(function () { return next; });
+    }).catch(function () { return {}; });
+  }
+
   function updatePresence() {
-    if (!activeRoom || !isHostFlag) return;
+    if (!activeRoom || !isHostFlag || isDeviceOffline()) return;
     if (!inMatchFlag && typeof document !== 'undefined' && document.hidden) return;
     writeFile(presenceFileName(activeRoom.id), {
       ts: Date.now(),
@@ -748,7 +810,9 @@
   function scheduleNextPoll() {
     if (!activeRoom) return;
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
-    var delay = isRelayNeeded() ? 550 : 1100;
+    var delay = (isDeviceOffline() || pollFailCount >= 2)
+      ? 3000
+      : (isRelayNeeded() ? 550 : 1100);
     pollTimer = setTimeout(function () {
       pollTimer = null;
       pollSignalsOnce();
@@ -1174,6 +1238,9 @@
     readRoomPresence: function (roomId) {
       return readFile(presenceFileName(roomId));
     },
+    readLobbyPresence: readLobbyPresence,
+    heartbeatLobbyPresence: heartbeatLobbyPresence,
+    isOffline: isDeviceOffline,
     checkStatus: checkStatus,
     listRooms: listRooms,
     createRoom: createRoom,

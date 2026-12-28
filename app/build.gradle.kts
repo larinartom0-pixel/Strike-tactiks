@@ -16,8 +16,10 @@ android {
     applicationId = "com.aistudio.striketactics.kqvzrm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    val ciVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull()
+    val ciVersionName = (project.findProperty("appVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+    versionCode = ciVersionCode ?: 1
+    versionName = ciVersionName ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

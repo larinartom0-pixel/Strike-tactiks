@@ -216,16 +216,22 @@ class GameViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = e.message ?: "Помилка мережі"
-                addLog("WARN", "Update check failed: $msg")
-                _uiState.update {
-                    it.copy(
-                        updateState = if (manual) {
-                            UpdateState.Error(msg)
-                        } else {
-                            UpdateState.Idle
-                        }
-                    )
+                val isOffline = e is java.net.UnknownHostException ||
+                    e is java.net.ConnectException ||
+                    e is java.net.SocketTimeoutException
+                if (manual) {
+                    val msg = if (isOffline) {
+                        "Немає підключення до інтернету"
+                    } else {
+                        e.message ?: "Помилка мережі"
+                    }
+                    addLog("WARN", "Update check failed: $msg")
+                    _uiState.update { it.copy(updateState = UpdateState.Error(msg)) }
+                } else {
+                    if (!isOffline) {
+                        addLog("INFO", "Update check skipped: ${e.message ?: "network"}")
+                    }
+                    _uiState.update { it.copy(updateState = UpdateState.Idle) }
                 }
             }
         }

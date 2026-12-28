@@ -110,7 +110,10 @@
       'Connection restored — syncing latest battle state…': 'Зʼєднання відновлено — синхронізація бою…',
       'Temporarily hosting': 'Тимчасовий хост',
       'Watch (Spectate)': 'Дивитися',
-      'Cancel Building': 'Скасувати будівлю'
+      'Cancel Building': 'Скасувати будівлю',
+      'P2P': 'P2P Мережа',
+      'WebRTC Direct': 'Пряме підключення',
+      'Offline': 'Немає мережі'
     },
     ru: {
       // Main lobby & buttons
@@ -203,7 +206,10 @@
       'Connection restored — syncing latest battle state…': 'Соединение восстановлено — синхронизация боя…',
       'Temporarily hosting': 'Временный хост',
       'Watch (Spectate)': 'Смотреть',
-      'Cancel Building': 'Отменить постройку'
+      'Cancel Building': 'Отменить постройку',
+      'P2P': 'P2P Сеть',
+      'WebRTC Direct': 'Прямое подключение',
+      'Offline': 'Нет сети'
     }
   };
 
@@ -319,6 +325,20 @@
     setIfText(document.getElementById('start_game'), 'Start Game');
     setIfText(document.getElementById('add_ai'), '+AI');
     setIfText(document.getElementById('skip_tut'), 'Skip Tutorial »');
+
+    // Server card P2P label & live offline status
+    var sNameEl = document.getElementById('server_name');
+    if (sNameEl) {
+      var snTxt = t('P2P');
+      if (sNameEl.textContent !== snTxt) sNameEl.textContent = snTxt;
+    }
+    var sLocEl = document.getElementById('server_loc');
+    if (sLocEl) {
+      var isOff = (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+        (window.STP2P && typeof window.STP2P.getSnapshot === 'function' && window.STP2P.getSnapshot().serverOnline === false);
+      var slTxt = t(isOff ? 'Offline' : 'WebRTC Direct');
+      if (sLocEl.textContent !== slTxt) sLocEl.textContent = slTxt;
+    }
 
     // DataTable headers in #games_list
     var ths = document.querySelectorAll('#games_list thead th');

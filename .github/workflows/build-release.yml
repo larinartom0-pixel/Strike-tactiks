@@ -103,8 +103,10 @@ jobs:
             GRADLE_CMD="gradle"
           fi
           "$GRADLE_CMD" :app:assembleDebug --no-daemon \
-            -Pandroid.injected.version.code="${VERSION_CODE}" \
-            -Pandroid.injected.version.name="${VERSION_NAME}"
+            -PappVersionCode="${VERSION_CODE}" \
+            -PappVersionName="${VERSION_NAME}"
+          echo "=== Verifying baked BuildConfig version ==="
+          grep -rn "VERSION_NAME\|VERSION_CODE" app/build/generated/source/buildConfig/debug/ || true
 
       - name: Rename APK artifact
         run: |

@@ -21,6 +21,9 @@
   var allReadyWaitTimer = null;
   var lateJoinStateSent = {}; // peerId -> true during current match
   var lateJoinReadySent = {}; // peerId -> true during current match
+  var lobbyPresenceTimer = null;
+  var lobbyPollFailCount = 0;
+  var nextLobbyPollAt = 0;
   var td = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
 
   // Prevent ReferenceError before st16.js fd() initializes implicit Phaser keyboard globals
@@ -299,14 +302,37 @@
     broadcast('game_rooms', [JSON.stringify(rooms)]);
   }
 
+  function sendLobbyPresenceHeartbeat() {
+    if (!window.STP2P || typeof window.STP2P.heartbeatLobbyPresence !== 'function') return;
+    if (inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    window.STP2P.heartbeatLobbyPresence();
+  }
+
   function pollRemoteLobbyRooms() {
     if (!window.STP2P || typeof window.STP2P.listRooms !== 'function') return;
     if (inMatch || p2pActive() || lobbyPollInFlight) return;
     if (currentLocalRoomIdx && rooms[currentLocalRoomIdx]) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      lobbyPollFailCount = Math.min(5, lobbyPollFailCount + 1);
+      return;
+    }
+    var nowStart = Date.now();
+    if (nextLobbyPollAt > nowStart) return;
     lobbyPollInFlight = true;
-    window.STP2P.listRooms()
-      .then(function (list) {
+    var roomsPromise = window.STP2P.listRooms();
+    var lobbyPresPromise = (typeof window.STP2P.readLobbyPresence === 'function')
+      ? window.STP2P.readLobbyPresence()
+      : Promise.resolve({});
+
+    Promise.all([roomsPromise, lobbyPresPromise])
+      .then(function (pair) {
         if (inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+        lobbyPollFailCount = 0;
+        nextLobbyPollAt = 0;
+        var list = pair && pair[0];
+        var lobbyMap = (pair && pair[1]) || {};
         var items = Array.isArray(list) ? list : [];
         var checks = items.map(function (rm) {
           if (!rm || !rm.id || typeof window.STP2P.readRoomPresence !== 'function') {
@@ -316,12 +342,17 @@
             .then(function (pres) { return { rm: rm, pres: pres }; })
             .catch(function () { return { rm: rm, pres: null }; });
         });
-        return Promise.all(checks);
+        return Promise.all(checks).then(function (results) {
+          return { results: results, lobbyMap: lobbyMap };
+        });
       })
-      .then(function (results) {
-        if (!results || inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+      .then(function (bundle) {
+        if (!bundle || inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
+        var results = bundle.results;
+        var lobbyMap = bundle.lobbyMap || {};
         var now = Date.now();
         var seen = {};
+        var inRoomNames = {};
         if (!rooms[0]) rooms[0] = { index: 0, players: {}, gameType: 'Standard' };
         results.forEach(function (entry) {
           var rm = entry && entry.rm;
@@ -347,6 +378,7 @@
           var fakePlayers = {};
           var hName = rm.hostName || 'Host';
           fakePlayers[hName] = { playerName: hName, player: 1, team: 1, isAI: false };
+          inRoomNames[hName] = true;
           var count = Math.max(1, parseInt(rm.playerCount, 10) || 1);
           for (var i = 1; i < count; i++) {
             fakePlayers['__p_' + i] = { playerName: 'Player ' + (i + 1), player: i + 1, team: i + 1, isAI: false };
@@ -373,10 +405,29 @@
             delete rooms[k];
           }
         });
+        // Merge live lobby players (from 10s heartbeat file) into rooms[0] without duplicating in-room players
+        var nextLobbyPlayers = {};
+        var myP2PNick = (window.STP2P && window.STP2P.getPlayerName && window.STP2P.getPlayerName()) || '';
+        clients.forEach(function (ci) {
+          if (ci && ci.playerName && !inRoomNames[ci.playerName]) {
+            nextLobbyPlayers[ci.playerName] = { playerName: ci.playerName };
+          }
+        });
+        if (myP2PNick && !inRoomNames[myP2PNick]) {
+          nextLobbyPlayers[myP2PNick] = { playerName: myP2PNick };
+        }
+        Object.keys(lobbyMap).forEach(function (pid) {
+          var ent = lobbyMap[pid];
+          if (!ent || !ent.name || inRoomNames[ent.name]) return;
+          nextLobbyPlayers[ent.name] = { playerName: ent.name };
+        });
+        rooms[0].players = nextLobbyPlayers;
         sendToMainClient('game_rooms', [JSON.stringify(rooms)]);
       })
       .catch(function () {
-        // Offline or server waking up — stay quiet and keep local lobby working
+        // Offline or server waking up — stay quiet and back off smoothly
+        lobbyPollFailCount = Math.min(5, lobbyPollFailCount + 1);
+        nextLobbyPollAt = Date.now() + Math.min(20000, 4000 * lobbyPollFailCount);
       })
       .finally(function () {
         lobbyPollInFlight = false;
@@ -384,10 +435,22 @@
   }
 
   function startLobbyPolling() {
-    if (lobbyPollTimer) return;
-    setTimeout(pollRemoteLobbyRooms, 900);
-    lobbyPollTimer = setInterval(pollRemoteLobbyRooms, 4000);
+    if (!lobbyPollTimer) {
+      setTimeout(pollRemoteLobbyRooms, 900);
+      lobbyPollTimer = setInterval(pollRemoteLobbyRooms, 4000);
+    }
+    if (!lobbyPresenceTimer) {
+      setTimeout(sendLobbyPresenceHeartbeat, 1200);
+      lobbyPresenceTimer = setInterval(sendLobbyPresenceHeartbeat, 10000);
+    }
   }
+
+  window.addEventListener('online', function () {
+    lobbyPollFailCount = 0;
+    nextLobbyPollAt = 0;
+    sendLobbyPresenceHeartbeat();
+    pollRemoteLobbyRooms();
+  });
 
   function resetToMainLobby(kickedMsg) {
     var wasActive = inMatch || !!currentLocalRoomIdx || p2pActive();

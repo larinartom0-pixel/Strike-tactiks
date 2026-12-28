@@ -435,6 +435,14 @@ object LocalAssetInterceptor {
         """if(enemyPlayers[o].unitName=="droid"&&enemyPlayers[o].isAuth==false){"""
     private const val SAFE_YW_UNITNAME_PATCHED =
         """if(enemyPlayers[o]&&enemyPlayers[o].unitName=="droid"&&enemyPlayers[o].isAuth==false){"""
+    private const val SAFE_SERVER_INFO_ORIGINAL =
+        """o={us_1:{alias:"US 1",location:"Dallas, Texas",url:"ws://localhost:8080/"}};"""
+    private const val SAFE_SERVER_INFO_PATCHED =
+        """o={us_1:{alias:"P2P",location:"WebRTC Direct",url:"ws://localhost:8080/"}};"""
+    private const val SAFE_TOTAL_PLAYERS_ORIGINAL =
+        """if(e>gi){gi=e}$("#total_players").text(gi+" players online")"""
+    private const val SAFE_TOTAL_PLAYERS_PATCHED =
+        """gi=e;$("#total_players").text(gi+" players online")"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -629,6 +637,7 @@ object LocalAssetInterceptor {
                 val safeStatsPatched = js.contains(SAFE_ECO_ON_ORIGINAL) && js.contains(SAFE_VB_ORIGINAL) && js.contains(SAFE_STATS_TICK_ORIGINAL) && js.contains(SAFE_END_TBL_HEAD_ORIGINAL) && js.contains(SAFE_END_TBL_ROW_ORIGINAL) && js.contains(SAFE_CHART_SELF_ORIGINAL) && js.contains(SAFE_CHART_ROW_ORIGINAL)
                 val safeZwPatched = js.contains(SAFE_ZW_ORIGINAL) && js.contains(SAFE_PX_ORDER_ORIGINAL)
                 val safeUnitNamePatched = js.contains(SAFE_MV_ORIGINAL) && js.contains(SAFE_E0_ORIGINAL) && js.contains(SAFE_D_ORIGINAL) && js.contains(SAFE_H0_ORIGINAL) && js.contains(SAFE_N1_ORIGINAL) && js.contains(SAFE_JM_ORIGINAL) && js.contains(SAFE_P_ORIGINAL) && js.contains(SAFE_DEATH_ON_ORIGINAL) && js.contains(SAFE_YW_UNITNAME_ORIGINAL)
+                val lobbyP2pPatched = js.contains(SAFE_SERVER_INFO_ORIGINAL) && js.contains(SAFE_TOTAL_PLAYERS_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -725,11 +734,13 @@ object LocalAssetInterceptor {
                 js = js.replace(SAFE_P_ORIGINAL, SAFE_P_PATCHED)
                 js = js.replace(SAFE_DEATH_ON_ORIGINAL, SAFE_DEATH_ON_PATCHED)
                 js = js.replace(SAFE_YW_UNITNAME_ORIGINAL, SAFE_YW_UNITNAME_PATCHED)
+                js = js.replace(SAFE_SERVER_INFO_ORIGINAL, SAFE_SERVER_INFO_PATCHED)
+                js = js.replace(SAFE_TOTAL_PLAYERS_ORIGINAL, SAFE_TOTAL_PLAYERS_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
