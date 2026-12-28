@@ -768,6 +768,14 @@
         return;
       }
       var myP2PName = (window.STP2P && window.STP2P.getPlayerName()) || playerName;
+      if (n === '001' || n === '002' || n === '003' || n === '005' ||
+          n === 'finished_building_client' || n === 'finished_tech') {
+        var myRoom = rooms[info.currentRoom] || rooms[currentLocalRoomIdx];
+        var myObj = myRoom && myRoom.players && (myRoom.players[myP2PName] || myRoom.players[playerName]);
+        if (myObj && (myObj.isObserver || Number(myObj.team) === 0)) {
+          return;
+        }
+      }
       window.STP2P.sendToHost({ st_c2s: true, n: n, params: params, playerName: myP2PName });
       return;
     }
@@ -1128,10 +1136,15 @@
           window.STP2P.setInMatch(true);
         }
         // Guarantee every non-observer player has a unique positive player slot (1..N)
+        // and explicitly stamp host authority on AI bots so peers never hijack them
         var usedSlots = {};
         Object.keys(rStart.players).sort().forEach(function (k) {
           var plObj = rStart.players[k];
-          if (!plObj || typeof plObj !== 'object' || plObj.isObserver || Number(plObj.team) === 0) return;
+          if (!plObj || typeof plObj !== 'object') return;
+          if (plObj.isAI && !plObj.auth) {
+            plObj.auth = playerName;
+          }
+          if (plObj.isObserver || Number(plObj.team) === 0) return;
           var sl = parseInt(plObj.player, 10);
           if (!sl || sl < 1 || usedSlots[sl]) {
             var nextSl = 1;
@@ -1220,7 +1233,14 @@
         var playerKey = params[4] || playerName;
         var isPlacement = params[5];
         var r005 = rooms[info.currentRoom];
+        if (overrideInfo && overrideInfo._peerId && r005 && r005.players) {
+          var sender005 = r005.players[overrideInfo.playerName];
+          if (sender005 && (sender005.isObserver || Number(sender005.team) === 0)) break;
+        }
         var pl005 = (r005 && r005.players && typeof r005.players[playerKey] === 'object') ? r005.players[playerKey] : null;
+        if (overrideInfo && overrideInfo._peerId && pl005 && pl005.isAI && pl005.auth !== overrideInfo.playerName) {
+          break;
+        }
         // Client sends F.players[key].team as params[1], NOT the unique player slot number!
         // Always resolve true team & unique playerNum from the authoritative room player record.
         var trueTeam = (pl005 && pl005.team != null) ? Number(pl005.team) : Number(teamParam);
@@ -1248,8 +1268,15 @@
         var uName = params[0];
         var pKey = params[1];
         var rSpawn = rooms[info.currentRoom];
+        if (overrideInfo && overrideInfo._peerId && rSpawn && rSpawn.players) {
+          var sender002 = rSpawn.players[overrideInfo.playerName];
+          if (sender002 && (sender002.isObserver || Number(sender002.team) === 0)) break;
+        }
         var pl = rSpawn && rSpawn.players[pKey];
         if (!pl) break;
+        if (overrideInfo && overrideInfo._peerId && pl.isAI && pl.auth !== overrideInfo.playerName) {
+          break;
+        }
         var spawnTeam = (pl.team != null) ? Number(pl.team) : Number(pl.player);
         var spawnPlayer = (pl.player != null) ? Number(pl.player) : 1;
         var spawned = {
@@ -1267,9 +1294,15 @@
         break;
       }
 
-      case '001':
+      case '001': {
+        if (overrideInfo && overrideInfo._peerId) {
+          var r001 = rooms[info.currentRoom];
+          var sender001 = r001 && r001.players && r001.players[overrideInfo.playerName];
+          if (sender001 && (sender001.isObserver || Number(sender001.team) === 0)) break;
+        }
         broadcast('death_from_server', [params[0], params[1]]);
         break;
+      }
 
       case '003':
         if (p2pActive() && p2pIsHost() && params[0]) {

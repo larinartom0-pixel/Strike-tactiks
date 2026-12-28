@@ -58,7 +58,14 @@
   });
 
   window.addEventListener('error', function (e) {
-    emitLog('ERR', (e.message || 'JS Error') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || 0));
+    var loc = (e.filename || '?') + ':' + (e.lineno || 0) + ':' + (e.colno || 0);
+    var stk = '';
+    try {
+      if (e.error && e.error.stack) {
+        stk = ' | ' + String(e.error.stack).split('\n').slice(1, 3).map(function (l) { return l.trim(); }).join(' <- ').slice(0, 140);
+      }
+    } catch (err) {}
+    emitLog('ERR', (e.message || 'JS Error') + ' @ ' + loc + stk);
   });
 
   window.addEventListener('unhandledrejection', function (e) {
