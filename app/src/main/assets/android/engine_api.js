@@ -749,6 +749,30 @@ window.STEngine = {
       return false;
     }
   },
+  editorTestMap: function() {
+    try {
+      if (window.__ST_ASSET_DOWNLOADER_MODE && typeof P !== "undefined" && P) {
+        var seen = {};
+        Object.keys(P).forEach(function(k) {
+          var th = P[k] && P[k].thumb;
+          if (th && !seen[th]) {
+            seen[th] = true;
+            var img = new Image();
+            img.src = th;
+          }
+        });
+      }
+      if (typeof jm === "function") {
+        jm();
+        if (window.__STLog) window.__STLog("INFO", "Launched map test from Map Editor");
+        return true;
+      }
+      return false;
+    } catch (e) {
+      if (window.__STLog) window.__STLog("ERR", "editorTestMap: " + e.message);
+      return false;
+    }
+  },
   setEnginePlayerName: function(name) {
     try {
       if (typeof playerName !== "undefined" && name) {

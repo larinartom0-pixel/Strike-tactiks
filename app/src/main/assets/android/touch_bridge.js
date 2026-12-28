@@ -388,8 +388,10 @@
       bar = document.createElement('div');
       bar.id = 'st-ed-bar';
       bar.className = 'st-ed-bar';
+      var dlMode = !!window.__ST_ASSET_DOWNLOADER_MODE;
       bar.innerHTML =
-        '<button type="button" id="st-ed-exit" class="st-ed-btn">Lobby</button>' +
+        '<button type="button" id="st-ed-exit" class="st-ed-btn">' + (dlMode ? 'Reset' : 'Lobby') + '</button>' +
+        (dlMode ? '<button type="button" id="st-ed-play" class="st-ed-btn st-ed-btn-primary">▶ Play</button>' : '') +
         '<button type="button" id="st-ed-tools" class="st-ed-btn st-ed-btn-primary">Tools</button>' +
         '<button type="button" id="st-ed-mode" class="st-ed-btn">Pan</button>' +
         '<button type="button" id="st-ed-brush-minus" class="st-ed-btn st-ed-brush-btn">-</button>' +
@@ -405,6 +407,15 @@
         var e2 = engine();
         if (e2 && typeof e2.editorExitToLobby === 'function') e2.editorExitToLobby();
       });
+      var playBtn = document.getElementById('st-ed-play');
+      if (playBtn) {
+        playBtn.addEventListener('click', function () {
+          var e2 = engine();
+          editorDrawerOpen = false;
+          document.body.classList.remove('st-editor-drawer-open');
+          if (e2 && typeof e2.editorTestMap === 'function') e2.editorTestMap();
+        });
+      }
       document.getElementById('st-ed-tools').addEventListener('click', function () {
         editorDrawerOpen = !editorDrawerOpen;
         document.body.classList.toggle('st-editor-drawer-open', editorDrawerOpen);
