@@ -48,6 +48,8 @@
     <string name="update_install">Встановити</string>
     <string name="update_up_to_date_title">Актуальна версія</string>
     <string name="update_up_to_date_message">У вас уже встановлена остання версія (v%1$s).</string>
+    <string name="update_delta_ready_status">Дельта-оновлення (HDiffPatch): активні</string>
+    <string name="update_delta_unavailable_status">Дельта-оновлення: недоступні в цій збірці (повний APK)</string>
     <string name="update_ok">ОК</string>
     <string name="update_error_title">Не вдалося оновити</string>
     <string name="update_close">Закрити</string>

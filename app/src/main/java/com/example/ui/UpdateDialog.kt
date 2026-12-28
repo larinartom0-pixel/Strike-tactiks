@@ -41,6 +41,7 @@ import com.example.R
 import com.example.game.UpdateInfo
 import com.example.game.UpdateState
 import com.example.game.UpdateTransferPhase
+import com.github.sisong.HPatch
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.HairlineBorder
@@ -129,8 +130,8 @@ fun UpdateDialog(
                             Text(
                                 text = stringResource(
                                     R.string.update_delta_size_label,
-                                    formatMb(delta.patchSizeBytes),
-                                    formatMb(info.apkSizeBytes)
+                                    formatSize(delta.patchSizeBytes),
+                                    formatSize(info.apkSizeBytes)
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = PanEmerald
@@ -140,7 +141,7 @@ fun UpdateDialog(
                             Text(
                                 text = stringResource(
                                     R.string.update_size_label,
-                                    formatMb(info.apkSizeBytes)
+                                    formatSize(info.apkSizeBytes)
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TacticalTextMuted
@@ -360,6 +361,16 @@ fun UpdateDialog(
                             style = MaterialTheme.typography.bodyMedium,
                             color = TacticalTextMuted
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val deltaReady = HPatch.isAvailable()
+                        Text(
+                            text = stringResource(
+                                if (deltaReady) R.string.update_delta_ready_status
+                                else R.string.update_delta_unavailable_status
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (deltaReady) PanEmerald else TacticalTextMuted
+                        )
                         Spacer(modifier = Modifier.height(14.dp))
                         Row(
                             horizontalArrangement = Arrangement.End,
@@ -451,6 +462,13 @@ private fun UpdateDialogHeader(
     }
 }
 
-private fun formatMb(bytes: Long): String {
-    return String.format(Locale.US, "%.1f", bytes / (1024f * 1024f))
+private fun formatSize(bytes: Long): String {
+    val mb = bytes / (1024f * 1024f)
+    return if (mb < 0.1f) {
+        String.format(Locale.US, "%.2f", mb)
+    } else {
+        String.format(Locale.US, "%.1f", mb)
+    }
 }
+
+private fun formatMb(bytes: Long): String = formatSize(bytes)
