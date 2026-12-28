@@ -20,6 +20,9 @@ android {
     val ciVersionName = (project.findProperty("appVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() }
     versionCode = ciVersionCode ?: 1
     versionName = ciVersionName ?: "1.0"
+    val assetDownloaderMode = (project.findProperty("assetDownloaderMode") as? String)
+      ?.equals("true", ignoreCase = true) == true
+    buildConfigField("boolean", "ASSET_DOWNLOADER_MODE", assetDownloaderMode.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

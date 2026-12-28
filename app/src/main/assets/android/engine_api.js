@@ -743,7 +743,7 @@ window.STEngine = {
   },
   editorExitToLobby: function() {
     try {
-      window.location.href = "/play";
+      window.location.href = window.__ST_ASSET_DOWNLOADER_MODE ? "/play?mode=editor" : "/play";
       return true;
     } catch (e) {
       return false;

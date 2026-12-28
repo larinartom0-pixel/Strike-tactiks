@@ -63,7 +63,9 @@ class MainActivity : ComponentActivity() {
                 val controller = remember { webController }
 
                 LaunchedEffect(Unit) {
-                    viewModel.checkForUpdate(manual = false)
+                    if (!BuildConfig.ASSET_DOWNLOADER_MODE) {
+                        viewModel.checkForUpdate(manual = false)
+                    }
                 }
 
                 BackHandler {

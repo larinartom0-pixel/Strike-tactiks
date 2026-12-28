@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import com.example.BuildConfig
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.Locale
@@ -11,6 +12,9 @@ import java.util.Locale
 object LocalAssetInterceptor {
     const val VIRTUAL_HOST = "striketactics.local"
     const val ENTRY_URL = "https://$VIRTUAL_HOST/play"
+    const val EDITOR_ENTRY_URL = "https://$VIRTUAL_HOST/play?mode=editor"
+    val entryUrl: String
+        get() = if (BuildConfig.ASSET_DOWNLOADER_MODE) EDITOR_ENTRY_URL else ENTRY_URL
 
     @Volatile
     private var cachedPatchedSt16: ByteArray? = null
@@ -274,11 +278,11 @@ object LocalAssetInterceptor {
     private const val WX_RELOAD_ORIGINAL =
         """function Wx(e){if(k){$("#tutorial_box_parent").remove();k=false}F={index:0};gs=true;c="default";Y.emit("join_game",0)}"""
     private const val WX_RELOAD_PATCHED =
-        """function Wx(e){if(k){$("#tutorial_box_parent").remove();k=false}F={index:0};gs=true;c="default";try{Y.emit("join_game",0)}catch(_e){}try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e2){}setTimeout(function(){window.location.replace("/play")},180)}"""
+        """function Wx(e){if(k){$("#tutorial_box_parent").remove();k=false}F={index:0};gs=true;c="default";try{Y.emit("join_game",0)}catch(_e){}try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e2){}setTimeout(function(){window.location.replace(window.__ST_ASSET_DOWNLOADER_MODE?"/play?mode=editor":"/play")},180)}"""
     private const val QW_RELOAD_ORIGINAL =
         """function qw(){window.location="/play"}"""
     private const val QW_RELOAD_PATCHED =
-        """function qw(){try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e){}setTimeout(function(){window.location.replace("/play")},150)}"""
+        """function qw(){try{if(window.STP2P&&window.STP2P.isActive())window.STP2P.leaveRoom()}catch(_e){}setTimeout(function(){window.location.replace(window.__ST_ASSET_DOWNLOADER_MODE?"/play?mode=editor":"/play")},150)}"""
     private const val SAFE_SPAWN_ORIGINAL =
         """Y.on("spawn_from_server",function(e){Oi=Date.now();e=JSON.parse(e);var t=e.team;var i=e.playerKey;var n=e.playerNum;var a=e.autoBuild;var r=e.owner;var s=U.iterate("uid",r,2);var o=I[e.unitName].unitType;"""
     private const val SAFE_SPAWN_PATCHED =
@@ -518,6 +522,40 @@ object LocalAssetInterceptor {
                 stream
             )
         } catch (_: IOException) {
+            if (BuildConfig.ASSET_DOWNLOADER_MODE) {
+                val cached = AssetDownloader.openCachedAsset(context, decodedPath)
+                if (cached != null) {
+                    val mime = guessMimeType(decodedPath)
+                    val encoding = if (isTextMime(mime)) "UTF-8" else null
+                    return WebResourceResponse(
+                        mime,
+                        encoding,
+                        200,
+                        "OK",
+                        mapOf(
+                            "Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST",
+                            "Cache-Control" to "no-store"
+                        ),
+                        cached
+                    )
+                }
+                val fetched = AssetDownloader.fetchAndSave(context, decodedPath, onLog)
+                if (fetched != null) {
+                    val mime = fetched.contentType.ifBlank { guessMimeType(decodedPath) }
+                    val encoding = if (isTextMime(mime)) "UTF-8" else null
+                    return WebResourceResponse(
+                        mime,
+                        encoding,
+                        200,
+                        "OK",
+                        mapOf(
+                            "Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST",
+                            "Cache-Control" to "no-store"
+                        ),
+                        AssetDownloader.bytesToStream(fetched.bytes)
+                    )
+                }
+            }
             val techSvg = techIconFallbacks[assetPath]
             if (techSvg != null) {
                 WebResourceResponse(
@@ -544,8 +582,14 @@ object LocalAssetInterceptor {
     ): WebResourceResponse {
         return try {
             var html = context.assets.open("play").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val downloaderHeadScript = if (BuildConfig.ASSET_DOWNLOADER_MODE) {
+                """<script>window.__ST_ASSET_DOWNLOADER_MODE=true;if(!/[?&]mode=editor/.test(location.search)){location.replace('/play?mode=editor');}</script>"""
+            } else {
+                ""
+            }
             val headInject = """
                 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+                $downloaderHeadScript
             """.trimIndent()
             val tailCssInject = """<link rel="stylesheet" href="/android/mobile_patch.css?v=2" />"""
 
@@ -778,15 +822,19 @@ object LocalAssetInterceptor {
                 }
             }
             missingAllShiftedRegex.matches(decodedPath) -> {
-                val n = missingAllShiftedRegex.matchEntire(decodedPath)?.groupValues?.get(1)?.toIntOrNull() ?: 1
-                if (n in 2..4) {
+                if (BuildConfig.ASSET_DOWNLOADER_MODE) {
                     decodedPath
                 } else {
-                    val ci = ((n.coerceAtLeast(1) - 1) % 4) + 1
-                    if (ci == 1) {
-                        "game_vx/assets/game_objects/all.png"
+                    val n = missingAllShiftedRegex.matchEntire(decodedPath)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+                    if (n in 2..4) {
+                        decodedPath
                     } else {
-                        "game_vx/assets/game_objects/all_shifted/all-$ci.png"
+                        val ci = ((n.coerceAtLeast(1) - 1) % 4) + 1
+                        if (ci == 1) {
+                            "game_vx/assets/game_objects/all.png"
+                        } else {
+                            "game_vx/assets/game_objects/all_shifted/all-$ci.png"
+                        }
                     }
                 }
             }

@@ -66,6 +66,9 @@ class GameViewModel : ViewModel() {
 
     init {
         addLog("INFO", "App started v${BuildConfig.VERSION_NAME} (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE})")
+        if (BuildConfig.ASSET_DOWNLOADER_MODE) {
+            addLog("INFO", "ASSET DOWNLOADER MODE: Editor + Test Map only -> Download/StrikeTacticsAssets/")
+        }
     }
 
     fun onPageFinished() {

@@ -303,6 +303,7 @@
   }
 
   function sendLobbyPresenceHeartbeat() {
+    if (window.__ST_ASSET_DOWNLOADER_MODE) return;
     if (!window.STP2P || typeof window.STP2P.heartbeatLobbyPresence !== 'function') return;
     if (inMatch || p2pActive() || (currentLocalRoomIdx && rooms[currentLocalRoomIdx])) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -311,6 +312,7 @@
   }
 
   function pollRemoteLobbyRooms() {
+    if (window.__ST_ASSET_DOWNLOADER_MODE) return;
     if (!window.STP2P || typeof window.STP2P.listRooms !== 'function') return;
     if (inMatch || p2pActive() || lobbyPollInFlight) return;
     if (currentLocalRoomIdx && rooms[currentLocalRoomIdx]) return;
@@ -1043,7 +1045,7 @@
         notifyAndroid('lobby', isTutorial ? 'tutorial_room_created' : 'room_created');
 
         // Automatically publish every non-tutorial room to the online server so it appears in others' #games_list!
-        if (!isTutorial && window.STP2P && typeof window.STP2P.createRoom === 'function') {
+        if (!window.__ST_ASSET_DOWNLOADER_MODE && !isTutorial && window.STP2P && typeof window.STP2P.createRoom === 'function') {
           var pubName = mapSettings.name || (pn + "'s Room");
           var pubMeta = {
             url: urlObj.url || '',

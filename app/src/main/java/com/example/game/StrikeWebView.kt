@@ -44,7 +44,7 @@ class StrikeWebController {
     }
 
     fun reload() {
-        webView?.loadUrl(LocalAssetInterceptor.ENTRY_URL)
+        webView?.loadUrl(LocalAssetInterceptor.entryUrl)
     }
 
     private fun eval(script: String) {
@@ -209,7 +209,7 @@ fun StrikeWebView(
                 }
 
                 controller.webView = this
-                loadUrl(LocalAssetInterceptor.ENTRY_URL)
+                loadUrl(LocalAssetInterceptor.entryUrl)
             }
         },
         onRelease = { webView ->
