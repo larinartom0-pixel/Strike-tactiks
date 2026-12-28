@@ -502,21 +502,6 @@ object LocalAssetInterceptor {
         if (assetPath == "game_vx/js/cc/st16.js") {
             return servePatchedSt16(context, onLog)
         }
-        val techSvg = techIconFallbacks[assetPath]
-        if (techSvg != null) {
-            return WebResourceResponse(
-                "image/svg+xml",
-                "UTF-8",
-                200,
-                "OK",
-                mapOf(
-                    "Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST",
-                    "Cache-Control" to "public, max-age=86400"
-                ),
-                ByteArrayInputStream(techSvg.toByteArray(Charsets.UTF_8))
-            )
-        }
-
         return try {
             val stream = context.assets.open(assetPath)
             val mime = guessMimeType(assetPath)
@@ -533,8 +518,23 @@ object LocalAssetInterceptor {
                 stream
             )
         } catch (_: IOException) {
-            onLog?.invoke("WARN", "404 asset: /$decodedPath")
-            emptyResponse(404, "Not Found")
+            val techSvg = techIconFallbacks[assetPath]
+            if (techSvg != null) {
+                WebResourceResponse(
+                    "image/svg+xml",
+                    "UTF-8",
+                    200,
+                    "OK",
+                    mapOf(
+                        "Access-Control-Allow-Origin" to "https://$VIRTUAL_HOST",
+                        "Cache-Control" to "public, max-age=86400"
+                    ),
+                    ByteArrayInputStream(techSvg.toByteArray(Charsets.UTF_8))
+                )
+            } else {
+                onLog?.invoke("WARN", "404 asset: /$decodedPath")
+                emptyResponse(404, "Not Found")
+            }
         }
     }
 
