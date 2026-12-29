@@ -12,6 +12,78 @@ window.__ST_getMinimapScale = function() {
   } catch (e) {}
   return finalScale;
 };
+window.__ST_nodeHasLiveObject = function(node) {
+  if (!node || !node.objects) return false;
+  for (var k in node.objects) {
+    var obj = node.objects[k];
+    if (obj && obj.alive !== false && obj.exists !== false) return true;
+  }
+  return false;
+};
+window.__ST_releaseNode = function(node) {
+  if (!node) return;
+  if (node.isWater || node.isMapStatic) return;
+  if (window.__ST_nodeHasLiveObject(node)) return;
+  node.walkable = true;
+};
+window.__ST_clearIfGhostNode = function(col, row, ignoreUnit) {
+  try {
+    if (typeof staticGrid === "undefined" || !staticGrid || !staticGrid.nodes) return false;
+    var r = staticGrid.nodes[row];
+    if (!r || !r[col]) return false;
+    var node = r[col];
+    if (node.walkable || node.isWater || node.isMapStatic) return false;
+    if (window.__ST_nodeHasLiveObject(node)) return false;
+    var reserved = false;
+    if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
+      U.forEachAlive(function(u) {
+        if (reserved || !u || u === ignoreUnit || u.unitType === "aircraft" || u.unitType === "building") return;
+        if (u.nextWalkToNode === node || u.finalNode === node || u.goToMatrixNode === node) {
+          if ((u.path && u.path.length > 0) || u.lookingForPathInWorldGrid) {
+            reserved = true;
+          }
+        }
+      });
+    }
+    if (!reserved) {
+      node.walkable = true;
+      return true;
+    }
+  } catch (e) {}
+  return false;
+};
+window.__ST_scrubGhostGrid = function() {
+  try {
+    if (typeof staticGrid === "undefined" || !staticGrid || !staticGrid.nodes) return 0;
+    var reserved = new Set();
+    if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
+      U.forEachAlive(function(u) {
+        if (!u || u.unitType === "aircraft" || u.unitType === "building") return;
+        var moving = (u.path && u.path.length > 0) || !!u.lookingForPathInWorldGrid;
+        if (!moving) return;
+        if (u.nextWalkToNode) reserved.add(u.nextWalkToNode);
+        if (u.finalNode) reserved.add(u.finalNode);
+        if (u.goToMatrixNode) reserved.add(u.goToMatrixNode);
+      });
+    }
+    var cleared = 0;
+    for (var y = 0; y < staticGrid.nodes.length; y++) {
+      var row = staticGrid.nodes[y];
+      if (!row) continue;
+      for (var x = 0; x < row.length; x++) {
+        var node = row[x];
+        if (!node || node.walkable || node.isWater || node.isMapStatic) continue;
+        if (window.__ST_nodeHasLiveObject(node)) continue;
+        if (reserved.has(node)) continue;
+        node.walkable = true;
+        cleared++;
+      }
+    }
+    return cleared;
+  } catch (e) {
+    return 0;
+  }
+};
 window.STEngine = {
   isReady: function() {
     return typeof z !== "undefined" && !!z && typeof z.camera !== "undefined";
@@ -272,7 +344,44 @@ window.STEngine = {
       }
 
       var maxScale = Math.max(pt.scaleX, pt.scaleY);
-      var pad = 16 * maxScale;
+      var selectedDroids = [];
+      if (typeof X !== "undefined" && X && X.length > 0) {
+        for (var xi = 0; xi < X.length; xi++) {
+          var sel = X[xi];
+          if (sel && sel.alive !== false && sel.unitName === "droid" && sel.player == nl) {
+            selectedDroids.push(sel);
+          }
+        }
+      }
+
+      // Check if tap lands on a resource node (trees / ore)
+      var hitResource = null;
+      if (typeof N !== "undefined" && N) {
+        var resPad = selectedDroids.length > 0 ? Math.min(6 * maxScale, 12) : 0;
+        var bestResDist = Infinity;
+        for (var rk in N) {
+          var resObj = N[rk];
+          var rb = resObj && resObj.bounds;
+          if (!rb) continue;
+          var resExact = wx >= rb.x && wx <= rb.x + rb.width && wy >= rb.y && wy <= rb.y + rb.height;
+          var resNear = resExact || (resPad > 0 && wx >= rb.x - resPad && wx <= rb.x + rb.width + resPad &&
+                                     wy >= rb.y - resPad && wy <= rb.y + rb.height + resPad);
+          if (!resNear) continue;
+          var rcx = rb.x + rb.width / 2;
+          var rcy = rb.y + rb.height / 2;
+          var rd = Math.hypot(wx - rcx, wy - rcy);
+          if (resExact || !hitResource || rd < bestResDist) {
+            hitResource = resObj;
+            bestResDist = rd;
+            if (resExact) break;
+          }
+        }
+      }
+
+      // Tight, accurate hitboxes:
+      // - Buildings: strict exact bounds (no invisible border around structures)
+      // - Mobile units: exact bounds, plus tiny forgiveness (max 5 world px / 3 screen px) ONLY when no worker is selected
+      var unitPad = (selectedDroids.length > 0 || hitResource) ? 0 : Math.min(3.5 * maxScale, 6);
       var hitUnits = [];
       var hitBuildings = [];
       U.forEachAlive(function(e) {
@@ -282,9 +391,10 @@ window.STEngine = {
         var isBldg = (e.objectType === "building" || e.unitType === "building");
         var exactHit = (wx >= rect.x && wx <= rect.x + rect.width &&
                         wy >= rect.y && wy <= rect.y + rect.height);
-        var paddedHit = exactHit || (wx >= rect.x - pad && wx <= rect.x + rect.width + pad &&
-                                     wy >= rect.y - pad && wy <= rect.y + rect.height + pad);
-        if (!paddedHit) return;
+        var uPad = isBldg ? 0 : unitPad;
+        var nearHit = exactHit || (uPad > 0 && wx >= rect.x - uPad && wx <= rect.x + rect.width + uPad &&
+                                   wy >= rect.y - uPad && wy <= rect.y + rect.height + uPad);
+        if (!nearHit) return;
         var cx = rect.x + rect.width / 2;
         var cy = rect.y + rect.height / 2;
         var entry = {
@@ -302,21 +412,11 @@ window.STEngine = {
 
       var sortHits = function(a, b) {
         if (a.exactHit !== b.exactHit) return a.exactHit ? -1 : 1;
-        if (Math.abs(a.dist - b.dist) > 8 * maxScale) return a.dist - b.dist;
+        if (Math.abs(a.dist - b.dist) > 4 * maxScale) return a.dist - b.dist;
         return a.area - b.area;
       };
       hitUnits.sort(sortHits);
       hitBuildings.sort(sortHits);
-
-      var selectedDroids = [];
-      if (typeof X !== "undefined" && X && X.length > 0) {
-        for (var xi = 0; xi < X.length; xi++) {
-          var sel = X[xi];
-          if (sel && sel.alive !== false && sel.unitName === "droid" && sel.player == nl) {
-            selectedDroids.push(sel);
-          }
-        }
-      }
 
       var unfinishedBldg = null;
       for (var bi = 0; bi < hitBuildings.length; bi++) {
@@ -332,6 +432,36 @@ window.STEngine = {
           unselectedExactUnit = hitUnits[ui].entity;
           break;
         }
+      }
+
+      // If worker droid(s) are selected and the user taps a resource node (trees / ore),
+      // immediately send the worker(s) to harvest instead of switching selection to a nearby unit!
+      if (selectedDroids.length > 0 && hitResource && !unselectedExactUnit &&
+          typeof hv === "function" && (typeof T === "undefined" || !T)) {
+        this._syncPointers(pt);
+        for (var rdi = 0; rdi < selectedDroids.length; rdi++) {
+          var wd = selectedDroids[rdi];
+          if (typeof Ym === "function") Ym(wd);
+          if (typeof Dv === "function") Dv(wd);
+          wd.qPaths = [];
+          wd.unitToBuild = undefined;
+          wd.goToTarget = undefined;
+          wd.clickTargetingUnit = undefined;
+          wd.clickedToGoTo = undefined;
+          wd.targetingSilo = undefined;
+          wd.requestingBuilding = false;
+          hv(wd, hitResource);
+        }
+        if (typeof jo !== "undefined" && jo) {
+          jo.x = wx;
+          jo.y = wy;
+          jo.visible = true;
+          try { jo.play("click"); } catch (je) {}
+        }
+        if (window.__STLog) {
+          window.__STLog("INPUT", "Harvest " + (hitResource.resourceType || "resource") + " with " + selectedDroids.length + " droid(s)");
+        }
+        return "order";
       }
 
       // If builder droid(s) are selected and the user taps an unfinished friendly building
@@ -366,13 +496,13 @@ window.STEngine = {
         return "order";
       }
 
-      // Prefer mobile units over buildings when they overlap (avoid selecting building beneath a unit).
+      // Prefer exact mobile units over buildings when they overlap; never select via distant padding.
       var hitFriendly = null;
       var bestUnit = hitUnits.length > 0 ? hitUnits[0] : null;
       var bestBldg = hitBuildings.length > 0 ? hitBuildings[0] : null;
       if (unselectedExactUnit) {
         hitFriendly = unselectedExactUnit;
-      } else if (bestUnit && (!bestBldg || bestUnit.exactHit || !bestBldg.exactHit || bestUnit.dist <= 42 * maxScale)) {
+      } else if (bestUnit && (!bestBldg || bestUnit.exactHit)) {
         hitFriendly = bestUnit.entity;
       } else if (bestBldg) {
         hitFriendly = bestBldg.entity;
@@ -1035,6 +1165,31 @@ window.STEngine = {
     } catch (e) {
       if (window.__STLog) window.__STLog("WARN", "applyBattleSnapshot: " + e.message);
       return false;
+    }
+  },
+  getBuildItemTooltipHtml: function(itemKey) {
+    try {
+      if (!itemKey || typeof eb !== "function") return "";
+      return String(eb(itemKey) || "");
+    } catch (e) {
+      return "";
+    }
+  },
+  getSelectedCommandUnitKey: function() {
+    try {
+      if (typeof X === "undefined" || !X || X.length === 0) return "";
+      var u = (typeof f !== "undefined" && f && f.selected && X.indexOf(f) !== -1) ? f : X[0];
+      if (!u || !u.unitName) return "";
+      return u.unitName + ":" + (u.uid != null ? u.uid : "");
+    } catch (e) {
+      return "";
+    }
+  },
+  scrubGhostGrid: function() {
+    try {
+      return typeof window.__ST_scrubGhostGrid === "function" ? window.__ST_scrubGhostGrid() : 0;
+    } catch (e) {
+      return 0;
     }
   }
 };

@@ -785,6 +785,193 @@
     }
   }
 
+  // =========================================================================
+  // 2-step mobile build/unit/upgrade menu:
+  // 1st tap: highlight cell & show full PC tooltip info card above the menu
+  // 2nd+ tap on the SAME highlighted cell: execute immediately (stays armed)
+  // Switching cell / closing menu / changing unit type: clears highlight
+  // =========================================================================
+  var armedMenuCellKey = '';
+  var armedMenuCellEl = null;
+  var armedMenuUnitName = '';
+  var buildTooltipEl = null;
+  var suppressMenuClickUntil = 0;
+  var lastGhostScrubMs = 0;
+
+  function getTooltipHintText() {
+    var lang = (window.STI18N && typeof window.STI18N.getLang === 'function')
+      ? window.STI18N.getLang()
+      : 'uk';
+    if (lang === 'ru') return 'Нажмите ещё раз, чтобы выбрать';
+    if (lang === 'en') return 'Tap again to build / research';
+    return 'Натисніть ще раз, щоб вибрати';
+  }
+
+  function ensureBuildTooltip() {
+    if (!buildTooltipEl) {
+      buildTooltipEl = document.createElement('div');
+      buildTooltipEl.id = 'st-build-tooltip';
+      buildTooltipEl.className = 'st-build-tooltip';
+      buildTooltipEl.style.display = 'none';
+      ['touchstart', 'touchmove', 'touchend', 'mousedown', 'click'].forEach(function (evName) {
+        buildTooltipEl.addEventListener(evName, function (ev) {
+          ev.stopPropagation();
+        }, false);
+      });
+      document.body.appendChild(buildTooltipEl);
+    }
+    return buildTooltipEl;
+  }
+
+  function positionBuildTooltip() {
+    if (!buildTooltipEl || buildTooltipEl.style.display === 'none') return;
+    var container = document.getElementById('command_window_container');
+    var vw = window.innerWidth || 800;
+    var vh = window.innerHeight || 400;
+    if (container) {
+      var rect = container.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        var right = Math.max(8, vw - rect.right);
+        var bottom = Math.max(12, vh - rect.top + 8);
+        buildTooltipEl.style.right = Math.round(right) + 'px';
+        buildTooltipEl.style.bottom = Math.round(bottom) + 'px';
+        buildTooltipEl.style.maxHeight = Math.max(110, Math.round(rect.top - 56)) + 'px';
+        return;
+      }
+    }
+    buildTooltipEl.style.right = '10px';
+    buildTooltipEl.style.bottom = '74px';
+    buildTooltipEl.style.maxHeight = Math.max(110, Math.round(vh - 130)) + 'px';
+  }
+
+  function clearMenuArm() {
+    if (armedMenuCellEl && armedMenuCellEl.classList) {
+      armedMenuCellEl.classList.remove('st-cell-armed');
+    }
+    var stray = document.querySelectorAll('#command_window_container .st-cell-armed');
+    for (var i = 0; i < stray.length; i++) {
+      stray[i].classList.remove('st-cell-armed');
+    }
+    armedMenuCellKey = '';
+    armedMenuCellEl = null;
+    armedMenuUnitName = '';
+    if (buildTooltipEl) {
+      buildTooltipEl.style.display = 'none';
+      buildTooltipEl.innerHTML = '';
+    }
+  }
+
+  window.__ST_clearMenuArm = clearMenuArm;
+
+  function armMenuCell(cell, eng) {
+    if (!cell || !eng) return;
+    clearMenuArm();
+    var menuEl = cell.closest ? cell.closest('.unit_menu') : null;
+    var menuId = menuEl ? (menuEl.id || '') : '';
+    var itemKey = cell.getAttribute('data-name') || cell.getAttribute('data-key') || '';
+    if (!itemKey) return;
+    var html = typeof eng.getBuildItemTooltipHtml === 'function'
+      ? eng.getBuildItemTooltipHtml(itemKey)
+      : '';
+    cell.classList.add('st-cell-armed');
+    armedMenuCellEl = cell;
+    armedMenuCellKey = menuId + ':' + (cell.id || itemKey);
+    var uk = typeof eng.getSelectedCommandUnitKey === 'function' ? eng.getSelectedCommandUnitKey() : '';
+    armedMenuUnitName = uk ? uk.split(':')[0] : '';
+
+    var tip = ensureBuildTooltip();
+    if (html) {
+      tip.innerHTML = html + '<div class="st-build-tooltip-hint">' + escapeHtml(getTooltipHintText()) + '</div>';
+      tip.style.display = 'block';
+      positionBuildTooltip();
+    }
+  }
+
+  function bindBuildMenuTwoStep() {
+    if (window.__stBuildTwoStepBound) return;
+    window.__stBuildTwoStepBound = true;
+
+    document.addEventListener('mousedown', function (e) {
+      if (e.button === 2) return; // Keep right-click cancel intact if ever sent
+      var eng = engine();
+      if (!eng || !eng.isInGame()) return;
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      var cell = target.closest('#command_window_container .unit_menu .cell');
+      if (!cell) return;
+      var menuEl = cell.closest('.unit_menu');
+      var menuId = menuEl ? (menuEl.id || '') : '';
+      var itemKey = cell.getAttribute('data-name') || cell.getAttribute('data-key') || '';
+      var key = menuId + ':' + (cell.id || itemKey);
+
+      if (armedMenuCellKey === key && armedMenuCellEl === cell) {
+        // Already highlighted & inspected -> execute normal game action immediately!
+        // Keep armed so repeated taps build/train directly without re-prompting.
+        emitLog('INPUT', 'Build menu execute: ' + itemKey);
+        return;
+      }
+
+      // First tap on this item -> highlight & show PC info tooltip, do NOT execute yet
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      suppressMenuClickUntil = Date.now() + 380;
+      armMenuCell(cell, eng);
+      emitLog('INPUT', 'Build menu preview: ' + itemKey);
+    }, true);
+
+    document.addEventListener('click', function (e) {
+      if (Date.now() < suppressMenuClickUntil) {
+        var target = e.target;
+        if (target && typeof target.closest === 'function' && target.closest('#command_window_container .unit_menu .cell')) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        }
+      }
+    }, true);
+  }
+
+  function syncBuildMenuSafety(eng, inGame) {
+    if (!inGame || !eng) {
+      clearMenuArm();
+      return;
+    }
+    var container = document.getElementById('command_window_container');
+    var hasSel = eng.hasSelection();
+    var placing = eng.isPlacing();
+    // Safety net against ghost build menu appearing when no unit/building is selected
+    if (!hasSel && !placing) {
+      if (container && window.getComputedStyle(container).visibility !== 'hidden') {
+        container.style.visibility = 'hidden';
+      }
+      var menus = document.querySelectorAll('#command_window_container .unit_menu');
+      for (var mi = 0; mi < menus.length; mi++) {
+        if (window.getComputedStyle(menus[mi]).display !== 'none') {
+          menus[mi].style.display = 'none';
+        }
+      }
+      if (armedMenuCellKey) clearMenuArm();
+      return;
+    }
+    if (armedMenuCellKey) {
+      var menuHidden = !container || window.getComputedStyle(container).visibility === 'hidden' ||
+        window.getComputedStyle(container).display === 'none';
+      var cellGone = !armedMenuCellEl || !armedMenuCellEl.isConnected;
+      var parentMenu = armedMenuCellEl && armedMenuCellEl.closest ? armedMenuCellEl.closest('.unit_menu') : null;
+      var parentHidden = !parentMenu || window.getComputedStyle(parentMenu).display === 'none' ||
+        window.getComputedStyle(parentMenu).visibility === 'hidden';
+      var curKey = typeof eng.getSelectedCommandUnitKey === 'function' ? eng.getSelectedCommandUnitKey() : '';
+      var curName = curKey ? curKey.split(':')[0] : '';
+      var unitChanged = armedMenuUnitName && curName && curName !== armedMenuUnitName;
+      if (menuHidden || cellGone || parentHidden || unitChanged || placing) {
+        clearMenuArm();
+      } else {
+        positionBuildTooltip();
+      }
+    }
+  }
+
   function observeState() {
     var lastState = '';
     var lastSel = false;
@@ -793,6 +980,7 @@
 
     setInterval(function () {
       bindGameTouch();
+      bindBuildMenuTwoStep();
       injectUiScaleOption();
       syncMatchSetupLayout();
       if ((mode === 'box_select' || systemGestureActive) && lastTouchActivity > 0 && Date.now() - lastTouchActivity > 1200) {
@@ -813,6 +1001,16 @@
       var inGame = (eng && eng.isInGame()) || (res && window.getComputedStyle(res).display !== 'none');
       var inEd = !!(eng && typeof eng.isEditorMode === 'function' && eng.isEditorMode());
       var state = inGame ? 'playing' : (loadVisible ? 'loading' : (inEd ? 'editor' : 'lobby'));
+
+      syncBuildMenuSafety(eng, inGame);
+
+      if (inGame && eng && typeof eng.scrubGhostGrid === 'function' && Date.now() - lastGhostScrubMs > 2500) {
+        lastGhostScrubMs = Date.now();
+        var clearedNodes = eng.scrubGhostGrid();
+        if (clearedNodes > 0) {
+          emitLog('INFO', 'Cleared ' + clearedNodes + ' stale invisible pathfinding tile(s)');
+        }
+      }
 
       if (state !== lastState) {
         lastState = state;
@@ -838,6 +1036,7 @@
         // When entering building placement mode from the build menu, show ghost immediately at screen center
         if (plc && !lastPlace) {
           lastPlaceTapTime = 0;
+          clearMenuArm();
           eng.previewPlaceCenter();
           emitLog('INFO', 'Entered build placement mode (ghost shown at center)');
         }
