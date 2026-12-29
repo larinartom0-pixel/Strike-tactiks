@@ -122,7 +122,6 @@ fun StrikeWebView(
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
                 setBackgroundColor(Color.parseColor("#070B12"))
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 isHorizontalScrollBarEnabled = false
                 isVerticalScrollBarEnabled = false
                 overScrollMode = View.OVER_SCROLL_NEVER

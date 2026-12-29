@@ -67,7 +67,20 @@ data class GamePerfSnapshot(
     val enemyMapKeys: Int = 0,
     val gridW: Int = 0,
     val gridH: Int = 0,
-    val zoom: Float = 1f
+    val zoom: Float = 1f,
+    val canvasW: Int = 0,
+    val canvasH: Int = 0,
+    val viewW: Int = 0,
+    val viewH: Int = 0,
+    val rendererRes: Float = 1f,
+    val rendererType: String = "",
+    val dpr: Float = 1f,
+    val shadowsOn: Boolean = true,
+    val tweensTree: Int = 0,
+    val tweensBop: Int = 0,
+    val tweensOther: Int = 0,
+    val particles: Int = 0,
+    val corpsesOn: Int = 0
 )
 
 data class TelemetrySnapshot(
@@ -270,7 +283,20 @@ class GameViewModel : ViewModel() {
                 enemyMapKeys = obj.optInt("enemyMapKeys", 0),
                 gridW = obj.optInt("gridW", 0),
                 gridH = obj.optInt("gridH", 0),
-                zoom = obj.optDouble("zoom", 1.0).toFloat()
+                zoom = obj.optDouble("zoom", 1.0).toFloat(),
+                canvasW = obj.optInt("canvasW", 0),
+                canvasH = obj.optInt("canvasH", 0),
+                viewW = obj.optInt("viewW", 0),
+                viewH = obj.optInt("viewH", 0),
+                rendererRes = obj.optDouble("rendererRes", 1.0).toFloat(),
+                rendererType = obj.optString("rendererType", ""),
+                dpr = obj.optDouble("dpr", 1.0).toFloat(),
+                shadowsOn = obj.optBoolean("shadowsOn", true),
+                tweensTree = obj.optInt("tweensTree", 0),
+                tweensBop = obj.optInt("tweensBop", 0),
+                tweensOther = obj.optInt("tweensOther", 0),
+                particles = obj.optInt("particles", 0),
+                corpsesOn = obj.optInt("corpsesOn", 0)
             )
             val isSpike = obj.optBoolean("spike", false)
             val spikeMs = obj.optInt("spikeMs", 0)
@@ -297,8 +323,10 @@ class GameViewModel : ViewModel() {
                         "Units=${game.unitsTotal}(P${game.unitsPlayer}/E${game.unitsEnemy}) " +
                         "D=${game.droids}(m${game.droidsMining}/r${game.droidsReturning}/b${game.droidsBuilding}) " +
                         "V=${game.vehicles} A=${game.aircraft} B=${game.buildings} | " +
-                        "Tw=${game.tweensActive}+${game.tweensPending} Tm=${game.timersActive} " +
-                        "Path=${game.pathBusy} Lock=${game.lockedTiles}"
+                        "Tw=${game.tweensActive}(t${game.tweensTree}/b${game.tweensBop}/o${game.tweensOther}) " +
+                        "Ptc=${game.particles} Tm=${game.timersActive} " +
+                        "Path=${game.pathBusy} Lock=${game.lockedTiles} " +
+                        "Cvs=${game.canvasW}x${game.canvasH}@${"%.2f".format(Locale.US, game.rendererRes)}"
                 )
             } else if (game.inGame && (nowMs - lastPeriodicPerfLogMs) >= 10_000L) {
                 lastPeriodicPerfLogMs = nowMs
@@ -310,7 +338,9 @@ class GameViewModel : ViewModel() {
                         "JS=${formatJsMb(game.jsUsedMb)} | CPU=${"%.0f".format(Locale.US, dev.cpuLoadPct)}% " +
                         "Bat=${dev.batteryPct}% ${formatTemp(dev.batteryTempC)} ${dev.thermalStatus} | " +
                         "U=${game.unitsTotal}(D${game.droids}/V${game.vehicles}/A${game.aircraft}/B${game.buildings}) " +
-                        "Tw=${game.tweensActive} Tm=${game.timersActive} Path=${game.pathBusy} Lock=${game.lockedTiles} Res=${game.resourcesLeft}"
+                        "Tw=${game.tweensActive}(t${game.tweensTree}/b${game.tweensBop}) Ptc=${game.particles} " +
+                        "Cvs=${game.canvasW}x${game.canvasH}@${"%.2f".format(Locale.US, game.rendererRes)}/${game.rendererType} " +
+                        "Sh=${if (game.shadowsOn) "1" else "0"} Res=${game.resourcesLeft}"
                 )
             }
         } catch (_: Exception) {
@@ -377,7 +407,8 @@ class GameViewModel : ViewModel() {
                 append("Match: ${formatMatchTime(g.matchSec)} | FPS: ${g.fps} (rAF ${g.rafFps}) | Avg: ${g.avgFrameMs}ms | Max: ${g.maxFrameMs}ms | Spikes>80ms: ${g.spikes80}\n")
                 append("Units: ${g.unitsTotal} (Player ${g.unitsPlayer}, Enemy/AI ${g.unitsEnemy}) | Veh=${g.vehicles}, Air=${g.aircraft}, Bldg=${g.buildings}\n")
                 append("Workers: ${g.droids} (mine=${g.droidsMining}, return=${g.droidsReturning}, build=${g.droidsBuilding}, idle=${g.droidsIdle})\n")
-                append("Engine: Tweens=${g.tweensActive}(+${g.tweensPending}), Timers=${g.timersActive}, PathBusy=${g.pathBusy}, LockedTiles=${g.lockedTiles}, Res=${g.resourcesLeft}, Grid=${g.gridW}x${g.gridH}, Zoom=${"%.2f".format(Locale.US, g.zoom)}\n")
+                append("Engine: Tweens=${g.tweensActive}(+${g.tweensPending}; tree=${g.tweensTree}, bop=${g.tweensBop}, oth=${g.tweensOther}), Particles=${g.particles}, Corpses=${g.corpsesOn}, Timers=${g.timersActive}, PathBusy=${g.pathBusy}, LockedTiles=${g.lockedTiles}, Res=${g.resourcesLeft}, Grid=${g.gridW}x${g.gridH}, Zoom=${"%.2f".format(Locale.US, g.zoom)}\n")
+                append("Render: ${g.rendererType} canvas=${g.canvasW}x${g.canvasH} view=${g.viewW}x${g.viewH} res=${"%.2f".format(Locale.US, g.rendererRes)} dpr=${"%.2f".format(Locale.US, g.dpr)} shadows=${g.shadowsOn}\n")
             }
             append("\n")
         }

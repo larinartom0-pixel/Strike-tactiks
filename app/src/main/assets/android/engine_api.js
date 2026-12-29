@@ -1,5 +1,6 @@
 window.__ST_MOBILE_MODE = true;
 window.__ST_MOBILE_PLACE_CONFIRM = false;
+window.__ST_mobileNoShadows = true;
 window.__ST_getMinimapScale = function() {
   var baseH = Math.max(240, window.innerHeight || 380);
   var baseScale = Math.max(0.42, Math.min(0.60, (baseH * 0.255) / 180));
@@ -247,6 +248,11 @@ window.STEngine = {
       n = clamped;
       var w = Math.max(320, Math.round(baseW * n));
       var h = Math.max(200, Math.round(baseH * n));
+      if (z.renderer) {
+        // Keep GPU backing framebuffer near 1x screen CSS pixels even when zoomed out to 2.5x!
+        var targetRes = Math.max(0.42, Math.min(1.0, 1.05 / Math.max(1.0, n)));
+        z.renderer.resolution = targetRes;
+      }
       cg(w, h);
       z.renderer.resize(w, h);
       if (z.scale) {
@@ -1251,7 +1257,20 @@ window.STEngine = {
         enemyMapKeys: 0,
         gridW: 0,
         gridH: 0,
-        zoom: this.getZoom()
+        zoom: this.getZoom(),
+        canvasW: 0,
+        canvasH: 0,
+        viewW: 0,
+        viewH: 0,
+        rendererRes: 1,
+        rendererType: "",
+        dpr: (typeof window !== "undefined" && window.devicePixelRatio) ? Math.round(window.devicePixelRatio * 100) / 100 : 1,
+        shadowsOn: !window.__ST_mobileNoShadows,
+        tweensTree: 0,
+        tweensBop: 0,
+        tweensOther: 0,
+        particles: 0,
+        corpsesOn: 0
       };
       if (typeof z !== "undefined" && z && z.time) {
         snap.fps = Number(z.time.fps) || 0;
@@ -1280,9 +1299,46 @@ window.STEngine = {
         snap.jsTotalMb = Math.round((performance.memory.totalJSHeapSize / 1048576) * 10) / 10;
         snap.jsLimitMb = Math.round((performance.memory.jsHeapSizeLimit / 1048576) * 10) / 10;
       }
+      if (typeof z !== "undefined" && z) {
+        if (z.canvas) {
+          snap.canvasW = z.canvas.width || 0;
+          snap.canvasH = z.canvas.height || 0;
+        }
+        if (z.camera && z.camera.view) {
+          snap.viewW = Math.round(z.camera.view.width || 0);
+          snap.viewH = Math.round(z.camera.view.height || 0);
+        }
+        if (z.renderer) {
+          snap.rendererRes = Math.round((z.renderer.resolution || 1) * 100) / 100;
+        }
+        snap.rendererType = z.renderType === 2 ? "GL" : (z.renderType === 1 ? "CANVAS" : String(z.renderType || "?"));
+      }
       if (typeof z !== "undefined" && z && z.tweens) {
-        if (Array.isArray(z.tweens._tweens)) snap.tweensActive = z.tweens._tweens.length;
+        if (Array.isArray(z.tweens._tweens)) {
+          snap.tweensActive = z.tweens._tweens.length;
+          for (var twi = 0; twi < z.tweens._tweens.length; twi++) {
+            var tw = z.tweens._tweens[twi];
+            var tgt = tw && tw.target;
+            if (tgt && tgt.objectType === "plant") snap.tweensTree++;
+            else if (tgt && (typeof tgt.distanceX === "number" || (tgt.parent && tgt.parent.bopTween === tw))) snap.tweensBop++;
+            else snap.tweensOther++;
+          }
+        }
         if (Array.isArray(z.tweens._add)) snap.tweensPending = z.tweens._add.length;
+      }
+      if (typeof manager !== "undefined" && manager && Array.isArray(manager.emitters)) {
+        var pc = 0;
+        for (var ei = 0; ei < manager.emitters.length; ei++) {
+          var em = manager.emitters[ei];
+          if (em && em.list && typeof em.list.length === "number") pc += em.list.length;
+          else if (em && Array.isArray(em.children)) pc += em.children.length;
+        }
+        snap.particles = pc;
+      }
+      if (typeof on !== "undefined" && on && typeof on === "object") {
+        var ck = 0;
+        for (var ok in on) ck++;
+        snap.corpsesOn = ck;
       }
       if (window.__ST_lockedNodes && typeof window.__ST_lockedNodes.size === "number") {
         snap.lockedTiles = window.__ST_lockedNodes.size;

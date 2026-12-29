@@ -531,6 +531,74 @@ object LocalAssetInterceptor {
         """else if(e.timeTurningLeft<500){e.body.angularVelocity-=P;e.timeTurningLeft++;"""
     private const val WV_CLAMP_L_PATCHED =
         """else if(e.timeTurningLeft<500){e.body.angularVelocity=Math.max(-220,e.body.angularVelocity-P);e.timeTurningLeft++;"""
+    private const val WEBGL_AA_OFF_ORIGINAL =
+        """var Jn=true;var Zn=false;"""
+    private const val WEBGL_AA_OFF_PATCHED =
+        """var Jn=false;var Zn=false;"""
+    private const val WEBGL_OPAQUE_ORIGINAL =
+        """renderer:Phaser.AUTO,parent:"game",antialias:Jn,resolution:1,transparent:true,clearBeforeRender:false,multiTexture:true"""
+    private const val WEBGL_OPAQUE_PATCHED =
+        """renderer:Phaser.AUTO,parent:"game",antialias:Jn,resolution:1,transparent:false,clearBeforeRender:false,multiTexture:true"""
+    private const val SHADOW_RT_INIT_ORIGINAL =
+        """if(Kn){shadowRenderTextureScale=1;Ca=z.add.renderTexture(z.camera.width*shadowRenderTextureScale,z.camera.height*shadowRenderTextureScale);shadowsRenderTextureSprite=z.add.sprite(0,0,Ca);shadowsRenderTextureSprite.fixedToCamera=true;shadowsRenderTextureSprite.tint=0;shadowsRenderTextureSprite.alpha=Ps}"""
+    private const val SHADOW_RT_INIT_PATCHED =
+        """if(Kn){shadowRenderTextureScale=1;var _sw=window.__ST_mobileNoShadows?16:z.camera.width*shadowRenderTextureScale;var _sh=window.__ST_mobileNoShadows?16:z.camera.height*shadowRenderTextureScale;Ca=z.add.renderTexture(_sw,_sh);shadowsRenderTextureSprite=z.add.sprite(0,0,Ca);shadowsRenderTextureSprite.fixedToCamera=true;shadowsRenderTextureSprite.tint=0;shadowsRenderTextureSprite.alpha=Ps;if(window.__ST_mobileNoShadows){shadowsRenderTextureSprite.visible=false}}"""
+    private const val SHADOW_CG_NO_RESIZE_ORIGINAL =
+        """if(Kn&&Ca!=undefined){Ca.resize(e,t,true)}"""
+    private const val SHADOW_CG_NO_RESIZE_PATCHED =
+        """if(Kn&&Ca!=undefined&&!window.__ST_mobileNoShadows){Ca.resize(e,t,true)}"""
+    private const val SHADOW_CLEAR_SKIP_ORIGINAL =
+        """if(Kn&&e){Ca.clear()}"""
+    private const val SHADOW_CLEAR_SKIP_PATCHED =
+        """if(Kn&&e&&!window.__ST_mobileNoShadows){Ca.clear()}"""
+    private const val SHADOW_CORPSE_SKIP_ORIGINAL =
+        """if(e){for(var d in on){if(on[d].visible){fv(on[d])}}}"""
+    private const val SHADOW_CORPSE_SKIP_PATCHED =
+        """if(e&&!window.__ST_mobileNoShadows){for(var d in on){if(on[d].visible){fv(on[d])}}}"""
+    private const val SHADOW_FV_SKIP_ORIGINAL =
+        """if(Kn){Ca.renderXY(e,e.x-shadowsRenderTextureSprite.x+e.shadow.distanceX,e.y-shadowsRenderTextureSprite.y+e.shadow.distanceY)}"""
+    private const val SHADOW_FV_SKIP_PATCHED =
+        """if(Kn){if(window.__ST_mobileNoShadows){return}Ca.renderXY(e,e.x-shadowsRenderTextureSprite.x+e.shadow.distanceX,e.y-shadowsRenderTextureSprite.y+e.shadow.distanceY)}"""
+    private const val TREE_TWEEN_SKIP_ORIGINAL =
+        """function Wg(e,t){var i=zl.between(0,3e3);var n=3500;var a=1.3;e.smoothed=true;e.angle=a*-1;var r=z.add.tween(e).to({rotation:a*(Math.PI/180)},n,Phaser.Easing.Quadratic.InOut,t,i,-1,true);e.treeTween=r}function Xg(){setTimeout(function(){U.forEach(function(e){if(e.objectType=="plant"){e.treeTween.start()}})},3e3)}"""
+    private const val TREE_TWEEN_SKIP_PATCHED =
+        """function Wg(e,t){if(window.__ST_MOBILE_MODE){e.smoothed=false;return}var i=zl.between(0,3e3);var n=3500;var a=1.3;e.smoothed=true;e.angle=a*-1;var r=z.add.tween(e).to({rotation:a*(Math.PI/180)},n,Phaser.Easing.Quadratic.InOut,t,i,-1,true);e.treeTween=r}function Xg(){if(window.__ST_MOBILE_MODE){return}setTimeout(function(){U.forEach(function(e){if(e.objectType=="plant"&&e.treeTween){e.treeTween.start()}})},3e3)}"""
+    private const val BOP_TWEEN_SKIP_ORIGINAL =
+        """function Gv(e){if(I[e.unitName].bopOptions==undefined){return}"""
+    private const val BOP_TWEEN_SKIP_PATCHED =
+        """function Gv(e){if(window.__ST_MOBILE_MODE){return}if(I[e.unitName].bopOptions==undefined){return}"""
+    private const val UNIT_DOTS_THROTTLE_ORIGINAL =
+        """if(tr==1){if(or){unitDots.clear();Pg()}"""
+    private const val UNIT_DOTS_THROTTLE_PATCHED =
+        """if(tr==1){if(or){var _dn=z.time.now;window.__ST_drawDots=!window.__ST_lastDotMs||(_dn-window.__ST_lastDotMs>=350);if(window.__ST_drawDots){window.__ST_lastDotMs=_dn;unitDots.clear();Pg()}}"""
+    private const val UNIT_DOTS_SG_ORIGINAL =
+        """if(tr==1){if(or){Sg(v,n)}}"""
+    private const val UNIT_DOTS_SG_PATCHED =
+        """if(tr==1){if(or&&window.__ST_drawDots){Sg(v,n)}}"""
+    private const val RV_SMOKE_THROTTLE_ORIGINAL =
+        """if(e.inCamera&&e.visible){Bb(undefined,"whiteSmokeEmitter",0,"smoke.png","ADD",true,e.plantPoint.x,e.plantPoint.y,{scale:.1})}"""
+    private const val RV_SMOKE_THROTTLE_PATCHED =
+        """if(e.inCamera&&e.visible&&window.STEngine&&window.STEngine.getZoom()<=1.45&&((e.__stSmk=((e.__stSmk||0)+1))%8===0)){Bb(undefined,"whiteSmokeEmitter",0,"smoke.png","ADD",true,e.plantPoint.x,e.plantPoint.y,{scale:.1})}"""
+    private const val SV_SMOKE_THROTTLE_ORIGINAL =
+        """e.laserImage.widthTweenLine.fromAngle(e.x,e.y,e.rotation,e.laserImage.width);Bb(undefined,"whiteSmokeEmitter",0,"smoke.png","ADD",true,e.laserImage.widthTweenLine.end.x,e.laserImage.widthTweenLine.end.y,{scale:.1})"""
+    private const val SV_SMOKE_THROTTLE_PATCHED =
+        """if(window.STEngine&&window.STEngine.getZoom()<=1.45&&((e.__stSmk=((e.__stSmk||0)+1))%10===0)){e.laserImage.widthTweenLine.fromAngle(e.x,e.y,e.rotation,e.laserImage.width);Bb(undefined,"whiteSmokeEmitter",0,"smoke.png","ADD",true,e.laserImage.widthTweenLine.end.x,e.laserImage.widthTweenLine.end.y,{scale:.1})}"""
+    private const val C0_PARTICLE_CAP_ORIGINAL =
+        """var h=e*7e-4;var t=5;if(s==undefined){var s=3}var u=0;var d=setInterval(function(){u++;if(u>h){clearInterval(d)}"""
+    private const val C0_PARTICLE_CAP_PATCHED =
+        """var h=Math.min(10,Math.ceil(e*3e-4));var t=45;if(s==undefined){var s=2}else{s=Math.min(2,s)}var u=0;var d=setInterval(function(){u++;if(u>h){clearInterval(d);return}"""
+    private const val L0_THROTTLE_ORIGINAL =
+        """function l0(i){var n=setInterval(function(){if(!i.alive){clearInterval(n);return}var e={lifespan:{min:500,max:1e3},scale:{min:.1,max:.7}};var t;Bb(undefined,"blackSmokeEmitter2",0,"smoke2.png",t,true,i.x,i.y,e)},50)}"""
+    private const val L0_THROTTLE_PATCHED =
+        """function l0(i){var n=setInterval(function(){if(!i||!i.alive){clearInterval(n);return}if(!i.inCamera||(window.STEngine&&window.STEngine.getZoom()>1.65)){return}var e={lifespan:{min:500,max:900},scale:{min:.1,max:.6}};var t;Bb(undefined,"blackSmokeEmitter2",0,"smoke2.png",t,true,i.x,i.y,e)},180)}"""
+    private const val TV_SOUND_THROTTLE_ORIGINAL =
+        """function tv(e){var t=e.laserImage!=undefined&&e.laserImage.visible;var i=.3;if(e.elecSound!=undefined){if(e.elecSound.isPlaying&&!t){e.elecSound.stop()}else if(!e.elecSound.isPlaying&&t){var n=D("elec2",3e3,i,false,e);if(n!=undefined){e.elecSound=n}}if(t){e.elecSound.volume=Ze(e)*i*bu}}else{if(t){var n=D("elec2",3e3,i,false,e);if(n!=undefined){e.elecSound=n}}}}"""
+    private const val TV_SOUND_THROTTLE_PATCHED =
+        """function tv(e){var t=e.laserImage!=undefined&&e.laserImage.visible;if(!t){if(e.elecSound&&e.elecSound.isPlaying){e.elecSound.stop()}return}if(window.__ST_MOBILE_MODE&&!e.selected&&window.STEngine&&window.STEngine.getZoom()>1.45){if(e.elecSound&&e.elecSound.isPlaying){e.elecSound.stop()}return}var _nowT=z.time.now;if(e.__stTvMs&&_nowT-e.__stTvMs<350){return}e.__stTvMs=_nowT;var i=.3;if(e.elecSound!=undefined){if(!e.elecSound.isPlaying){var _sn=D("elec2",3e3,i,false,e);if(_sn!=undefined){e.elecSound=_sn}}e.elecSound.volume=Ze(e)*i*bu}else{var _sn2=D("elec2",3e3,i,false,e);if(_sn2!=undefined){e.elecSound=_sn2}}}"""
+    private const val UB_ROCKET_CLAMP_ORIGINAL =
+        """function Ub(e,t,i){e.rocketInt=setInterval(function(){if(e.alive==false||e==null||e==undefined||e.crashing){window.clearInterval(e.rocketInt);return}if(z.paused){return}if(e.inCamera&&e.visible){rocketTrailEmitter.emit(t,e.x,e.y)}},i);La.push(e.rocketInt)}"""
+    private const val UB_ROCKET_CLAMP_PATCHED =
+        """function Ub(e,t,i){e.rocketInt=setInterval(function(){if(!e||e.alive==false||e.crashing){window.clearInterval(e.rocketInt);return}if(z.paused){return}if(e.inCamera&&e.visible&&(!window.STEngine||window.STEngine.getZoom()<=1.85)){rocketTrailEmitter.emit(t,e.x,e.y)}},Math.max(40,i||40));La.push(e.rocketInt)}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -769,6 +837,7 @@ object LocalAssetInterceptor {
                 val pathFixPatched = js.contains(MAP_STATIC_TAG_ORIGINAL) && js.contains(HF_SAFE_ORIGINAL) && js.contains(LP_SAFE_ORIGINAL) && js.contains(HP_SAFE_ORIGINAL) && js.contains(YF_CLEAN_ORIGINAL) && js.contains(YF_GHOST_ORIGINAL) && js.contains(VF_RETRY_ORIGINAL) && js.contains(VF_FINAL_NODE_ORIGINAL) && js.contains(TP_RELEASE_ORIGINAL)
                 val ghostMenuPatched = js.contains(ND_FIX_ORIGINAL) && js.contains(DOLLAR0_FIX_ORIGINAL)
                 val perfWorkerPatched = js.contains(HP_LOCK_ORIGINAL) && js.contains(HP_WAIT_LOCK_ORIGINAL) && js.contains(SPAWN_LOCK_ORIGINAL) && js.contains(HM_NO_LEAK_ORIGINAL) && js.contains(PY_NO_TWEEN_ORIGINAL) && js.contains(SP_SAFE_ORIGINAL) && js.contains(EV_DROID_ORIGINAL) && js.contains(RV_DROID_ORIGINAL) && js.contains(WV_CLAMP_ORIGINAL) && js.contains(WV_CLAMP_L_ORIGINAL)
+                val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -888,11 +957,28 @@ object LocalAssetInterceptor {
                 js = js.replace(RV_DROID_ORIGINAL, RV_DROID_PATCHED)
                 js = js.replace(WV_CLAMP_ORIGINAL, WV_CLAMP_PATCHED)
                 js = js.replace(WV_CLAMP_L_ORIGINAL, WV_CLAMP_L_PATCHED)
+                js = js.replace(WEBGL_AA_OFF_ORIGINAL, WEBGL_AA_OFF_PATCHED)
+                js = js.replace(WEBGL_OPAQUE_ORIGINAL, WEBGL_OPAQUE_PATCHED)
+                js = js.replace(SHADOW_RT_INIT_ORIGINAL, SHADOW_RT_INIT_PATCHED)
+                js = js.replace(SHADOW_CG_NO_RESIZE_ORIGINAL, SHADOW_CG_NO_RESIZE_PATCHED)
+                js = js.replace(SHADOW_CLEAR_SKIP_ORIGINAL, SHADOW_CLEAR_SKIP_PATCHED)
+                js = js.replace(SHADOW_CORPSE_SKIP_ORIGINAL, SHADOW_CORPSE_SKIP_PATCHED)
+                js = js.replace(SHADOW_FV_SKIP_ORIGINAL, SHADOW_FV_SKIP_PATCHED)
+                js = js.replace(TREE_TWEEN_SKIP_ORIGINAL, TREE_TWEEN_SKIP_PATCHED)
+                js = js.replace(BOP_TWEEN_SKIP_ORIGINAL, BOP_TWEEN_SKIP_PATCHED)
+                js = js.replace(UNIT_DOTS_THROTTLE_ORIGINAL, UNIT_DOTS_THROTTLE_PATCHED)
+                js = js.replace(UNIT_DOTS_SG_ORIGINAL, UNIT_DOTS_SG_PATCHED)
+                js = js.replace(RV_SMOKE_THROTTLE_ORIGINAL, RV_SMOKE_THROTTLE_PATCHED)
+                js = js.replace(SV_SMOKE_THROTTLE_ORIGINAL, SV_SMOKE_THROTTLE_PATCHED)
+                js = js.replace(C0_PARTICLE_CAP_ORIGINAL, C0_PARTICLE_CAP_PATCHED)
+                js = js.replace(L0_THROTTLE_ORIGINAL, L0_THROTTLE_PATCHED)
+                js = js.replace(TV_SOUND_THROTTLE_ORIGINAL, TV_SOUND_THROTTLE_PATCHED)
+                js = js.replace(UB_ROCKET_CLAMP_ORIGINAL, UB_ROCKET_CLAMP_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched, rp=$renderPerfPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

@@ -413,7 +413,7 @@ private fun TelemetryDashboard(
                 )
                 MetricLine(
                     label = stringResource(R.string.perf_engine_label),
-                    value = "Tw:${g.tweensActive}(+${g.tweensPending}) Tm:${g.timersActive} Path:${g.pathBusy} Lock:${g.lockedTiles} • ${g.gridW}x${g.gridH} z=${"%.2f".format(Locale.US, g.zoom)}",
+                    value = "Tw:${g.tweensActive}(t${g.tweensTree}/b${g.tweensBop}) Ptc:${g.particles} Tm:${g.timersActive} Path:${g.pathBusy} • ${g.rendererType} ${g.canvasW}x${g.canvasH}@${"%.2f".format(Locale.US, g.rendererRes)} Sh:${if (g.shadowsOn) "ON" else "OFF"} z=${"%.2f".format(Locale.US, g.zoom)}",
                     valueColor = if (g.tweensActive > 150) DangerRed else TacticalText
                 )
             }
