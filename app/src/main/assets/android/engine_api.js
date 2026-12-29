@@ -1216,6 +1216,166 @@ window.STEngine = {
     } catch (e) {
       return 0;
     }
+  },
+  getPerfSnapshot: function() {
+    try {
+      var snap = {
+        ts: Date.now(),
+        inGame: this.isInGame(),
+        fps: 0,
+        rafFps: 0,
+        maxFrameMs: 0,
+        avgFrameMs: 0,
+        spikes80: 0,
+        matchSec: 0,
+        jsUsedMb: -1,
+        jsTotalMb: -1,
+        jsLimitMb: -1,
+        unitsTotal: 0,
+        unitsPlayer: 0,
+        unitsEnemy: 0,
+        droids: 0,
+        droidsMining: 0,
+        droidsReturning: 0,
+        droidsBuilding: 0,
+        droidsIdle: 0,
+        vehicles: 0,
+        aircraft: 0,
+        buildings: 0,
+        pathBusy: 0,
+        tweensActive: 0,
+        tweensPending: 0,
+        timersActive: 0,
+        lockedTiles: 0,
+        resourcesLeft: 0,
+        enemyMapKeys: 0,
+        gridW: 0,
+        gridH: 0,
+        zoom: this.getZoom()
+      };
+      if (typeof z !== "undefined" && z && z.time) {
+        snap.fps = Number(z.time.fps) || 0;
+        if (typeof z.time.totalElapsedSeconds === "function") {
+          snap.matchSec = Math.max(0, Math.round(z.time.totalElapsedSeconds()));
+        }
+        if (z.time.events && Array.isArray(z.time.events.events)) {
+          snap.timersActive = z.time.events.events.length;
+        }
+      }
+      var tr = window.__ST_perfTracker;
+      if (tr) {
+        if (tr.frames > 0) {
+          snap.avgFrameMs = Math.round((tr.sumMs / tr.frames) * 10) / 10;
+          snap.rafFps = snap.avgFrameMs > 0 ? Math.round(1000 / snap.avgFrameMs) : 0;
+        }
+        snap.maxFrameMs = Math.round(tr.maxMs * 10) / 10;
+        snap.spikes80 = tr.spikes80;
+        tr.frames = 0;
+        tr.sumMs = 0;
+        tr.maxMs = 0;
+        tr.spikes80 = 0;
+      }
+      if (typeof performance !== "undefined" && performance.memory) {
+        snap.jsUsedMb = Math.round((performance.memory.usedJSHeapSize / 1048576) * 10) / 10;
+        snap.jsTotalMb = Math.round((performance.memory.totalJSHeapSize / 1048576) * 10) / 10;
+        snap.jsLimitMb = Math.round((performance.memory.jsHeapSizeLimit / 1048576) * 10) / 10;
+      }
+      if (typeof z !== "undefined" && z && z.tweens) {
+        if (Array.isArray(z.tweens._tweens)) snap.tweensActive = z.tweens._tweens.length;
+        if (Array.isArray(z.tweens._add)) snap.tweensPending = z.tweens._add.length;
+      }
+      if (window.__ST_lockedNodes && typeof window.__ST_lockedNodes.size === "number") {
+        snap.lockedTiles = window.__ST_lockedNodes.size;
+      }
+      if (typeof staticGrid !== "undefined" && staticGrid && staticGrid.nodes) {
+        snap.gridH = staticGrid.nodes.length;
+        snap.gridW = (snap.gridH > 0 && staticGrid.nodes[0]) ? staticGrid.nodes[0].length : 0;
+      }
+      if (typeof N !== "undefined" && N) {
+        var rk = 0;
+        for (var nk in N) rk++;
+        snap.resourcesLeft = rk;
+      }
+      if (typeof enemyPlayers !== "undefined" && enemyPlayers) {
+        var ek = 0;
+        for (var epk in enemyPlayers) ek++;
+        snap.enemyMapKeys = ek;
+      }
+      var myPlayer = (typeof nl !== "undefined") ? nl : -1;
+      if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
+        U.forEachAlive(function(u) {
+          if (!u) return;
+          snap.unitsTotal++;
+          if (u.player == myPlayer) snap.unitsPlayer++;
+          else snap.unitsEnemy++;
+          if (u.lookingForPathInWorldGrid || (u.timesWaited && u.timesWaited > 0)) {
+            snap.pathBusy++;
+          }
+          if (u.unitName === "droid") {
+            snap.droids++;
+            if (u.targetingSilo) snap.droidsReturning++;
+            else if (u.unitToBuild) snap.droidsBuilding++;
+            else if (u.plantPoint) snap.droidsMining++;
+            else snap.droidsIdle++;
+          } else if (u.unitType === "building" || u.objectType === "building") {
+            snap.buildings++;
+          } else if (u.unitType === "aircraft") {
+            snap.aircraft++;
+          } else {
+            snap.vehicles++;
+          }
+        });
+      }
+      return snap;
+    } catch (e) {
+      return null;
+    }
   }
 };
+
+(function() {
+  if (window.__ST_perfTrackerInstalled) return;
+  window.__ST_perfTrackerInstalled = true;
+  var tracker = {
+    lastTs: 0,
+    frames: 0,
+    sumMs: 0,
+    maxMs: 0,
+    spikes80: 0,
+    lastSpikeLogMs: 0
+  };
+  window.__ST_perfTracker = tracker;
+  function tick(ts) {
+    if (tracker.lastTs > 0) {
+      var dt = ts - tracker.lastTs;
+      if (dt > 0 && dt < 5000) {
+        tracker.frames++;
+        tracker.sumMs += dt;
+        if (dt > tracker.maxMs) tracker.maxMs = dt;
+        if (dt >= 80) tracker.spikes80++;
+        if (dt >= 120 && window.STEngine && window.STEngine.isInGame()) {
+          var now = Date.now();
+          if (now - tracker.lastSpikeLogMs >= 2000) {
+            tracker.lastSpikeLogMs = now;
+            try {
+              var snap = window.STEngine.getPerfSnapshot();
+              if (snap && window.AndroidBridge && typeof window.AndroidBridge.onTelemetry === "function") {
+                snap.spike = true;
+                snap.spikeMs = Math.round(dt);
+                window.AndroidBridge.onTelemetry(JSON.stringify(snap));
+              }
+            } catch (se) {}
+          }
+        }
+      }
+    }
+    tracker.lastTs = ts;
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(tick);
+    }
+  }
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(tick);
+  }
+})();
 

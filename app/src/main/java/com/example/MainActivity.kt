@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onLog = { level, message -> viewModel.addLog(level, message) },
                         onUiScaleChanged = { scale -> viewModel.onUiScaleChanged(scale) },
+                        onTelemetry = { json -> viewModel.onGameTelemetryJson(json) },
                         modifier = Modifier.fillMaxSize()
                     )
 
@@ -113,8 +114,8 @@ class MainActivity : ComponentActivity() {
                         onOpenLogger = { viewModel.setShowLogger(true) },
                         onCloseLogger = { viewModel.setShowLogger(false) },
                         onSelectLogFilter = { viewModel.setLogFilter(it) },
-                        onClearLogs = { viewModel.clearLogs() },
-                        formatLogsForClipboard = { viewModel.formatLogsForClipboard() },
+                        onClearLogs = { filter -> viewModel.clearLogs(filter) },
+                        formatLogsForClipboard = { filter -> viewModel.formatLogsForClipboard(filter) },
                         onZoomChange = { pos ->
                             viewModel.setZoomPosition(pos)
                             controller.setZoomNormalized(pos)
@@ -185,9 +186,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         webController.webView?.onResume()
+        viewModel.startTelemetryPolling(this)
     }
 
     override fun onPause() {
+        viewModel.stopTelemetryPolling()
         webController.releaseAll()
         webController.webView?.onPause()
         super.onPause()

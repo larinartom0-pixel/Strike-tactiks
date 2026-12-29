@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +24,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -51,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.game.LogEntry
 import com.example.game.LogFilter
+import com.example.game.TelemetrySnapshot
 import com.example.ui.theme.CyanMuted
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.ElectricCyan
@@ -61,15 +67,18 @@ import com.example.ui.theme.PanelNavySolid
 import com.example.ui.theme.TacticalText
 import com.example.ui.theme.TacticalTextMuted
 import com.example.ui.theme.VoidNavy
+import java.util.Locale
 
 @Composable
 fun LoggerDialog(
     logs: List<LogEntry>,
+    perfLogs: List<LogEntry>,
+    telemetry: TelemetrySnapshot,
     filter: LogFilter,
     onSelectFilter: (LogFilter) -> Unit,
-    onClear: () -> Unit,
+    onClear: (LogFilter) -> Unit,
     onDismiss: () -> Unit,
-    formatForClipboard: () -> String
+    formatForClipboard: (LogFilter) -> Pair<String, Int>
 ) {
     val context = LocalContext.current
     val filtered = when (filter) {
@@ -77,10 +86,14 @@ fun LoggerDialog(
         LogFilter.ERR -> logs.filter { it.level == "ERR" || it.level == "WARN" }
         LogFilter.NET -> logs.filter { it.level == "NET" }
         LogFilter.INPUT -> logs.filter { it.level == "INPUT" }
+        LogFilter.PERF -> perfLogs
     }
+    val errWarnCount = logs.count { it.level == "ERR" || it.level == "WARN" }
+    val netCount = logs.count { it.level == "NET" }
+    val inputCount = logs.count { it.level == "INPUT" }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(filtered.size) {
+    LaunchedEffect(filter, filtered.size) {
         if (filtered.isNotEmpty()) {
             listState.scrollToItem(filtered.lastIndex)
         }
@@ -92,8 +105,8 @@ fun LoggerDialog(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.86f),
+                .fillMaxWidth(0.94f)
+                .fillMaxHeight(0.88f),
             shape = RoundedCornerShape(4.dp),
             color = PanelNavySolid,
             border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.55f))
@@ -115,18 +128,19 @@ fun LoggerDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.logger_title),
+                        text = "${stringResource(R.string.logger_title)}  •  ${filter.name}",
                         style = MaterialTheme.typography.titleMedium,
                         color = TacticalText,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
                         onClick = {
+                            val (payload, count) = formatForClipboard(filter)
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cb.setPrimaryClip(ClipData.newPlainText("StrikeTacticsLog", formatForClipboard()))
+                            cb.setPrimaryClip(ClipData.newPlainText("StrikeTacticsLog_${filter.name}", payload))
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.logger_copied),
+                                context.getString(R.string.logger_copied_tab, filter.name, count),
                                 Toast.LENGTH_SHORT
                             ).show()
                         },
@@ -140,7 +154,14 @@ fun LoggerDialog(
                         )
                     }
                     IconButton(
-                        onClick = onClear,
+                        onClick = {
+                            onClear(filter)
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.logger_cleared_tab, filter.name),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
                         modifier = Modifier.testTag("logger_clear_button")
                     ) {
                         Icon(
@@ -170,30 +191,51 @@ fun LoggerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF0C1320))
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     FilterChipBox(
                         label = "${stringResource(R.string.filter_all)} (${logs.size})",
                         active = filter == LogFilter.ALL,
+                        testTag = "logger_tab_all",
                         onClick = { onSelectFilter(LogFilter.ALL) }
                     )
                     FilterChipBox(
-                        label = "${stringResource(R.string.filter_err)} (${logs.count { it.level == "ERR" || it.level == "WARN" }})",
+                        label = "${stringResource(R.string.filter_err)} ($errWarnCount)",
                         active = filter == LogFilter.ERR,
                         accent = DangerRed,
+                        testTag = "logger_tab_err",
                         onClick = { onSelectFilter(LogFilter.ERR) }
                     )
                     FilterChipBox(
-                        label = stringResource(R.string.filter_net),
+                        label = "${stringResource(R.string.filter_net)} ($netCount)",
                         active = filter == LogFilter.NET,
                         accent = PanEmerald,
+                        testTag = "logger_tab_net",
                         onClick = { onSelectFilter(LogFilter.NET) }
                     )
                     FilterChipBox(
-                        label = stringResource(R.string.filter_input),
+                        label = "${stringResource(R.string.filter_input)} ($inputCount)",
                         active = filter == LogFilter.INPUT,
                         accent = OrderAmber,
+                        testTag = "logger_tab_input",
                         onClick = { onSelectFilter(LogFilter.INPUT) }
+                    )
+                    FilterChipBox(
+                        label = "${stringResource(R.string.filter_perf)} (${perfLogs.size})",
+                        active = filter == LogFilter.PERF,
+                        accent = Color(0xFF6EC4FF),
+                        testTag = "logger_tab_perf",
+                        onClick = { onSelectFilter(LogFilter.PERF) }
+                    )
+                }
+
+                if (filter == LogFilter.PERF) {
+                    TelemetryDashboard(
+                        telemetry = telemetry,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
 
@@ -204,9 +246,13 @@ fun LoggerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
+                            .padding(horizontal = 16.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.logger_empty),
+                            text = stringResource(
+                                if (filter == LogFilter.PERF) R.string.perf_empty_timeline
+                                else R.string.logger_empty
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TacticalTextMuted
                         )
@@ -222,10 +268,10 @@ fun LoggerDialog(
                     ) {
                         items(filtered, key = { it.id }) { entry ->
                             val color = when (entry.level) {
-                                "ERR" -> DangerRed
+                                "ERR", "SPIKE" -> DangerRed
                                 "WARN" -> OrderAmber
                                 "NET" -> PanEmerald
-                                "INPUT" -> ElectricCyan
+                                "INPUT", "PERF" -> ElectricCyan
                                 else -> TacticalTextMuted
                             }
                             Text(
@@ -245,10 +291,159 @@ fun LoggerDialog(
 }
 
 @Composable
+private fun TelemetryDashboard(
+    telemetry: TelemetrySnapshot,
+    modifier: Modifier = Modifier
+) {
+    val d = telemetry.device
+    val g = telemetry.game
+    val ramPct = if (d.totalRamMb > 0) (d.usedRamMb * 100f / d.totalRamMb) else 0f
+    val ramColor = when {
+        d.lowMemory || ramPct >= 88f -> DangerRed
+        ramPct >= 75f -> OrderAmber
+        else -> PanEmerald
+    }
+    val fpsColor = when {
+        g.maxFrameMs >= 120f || (g.inGame && g.fps in 1..22) -> DangerRed
+        g.maxFrameMs >= 60f || (g.inGame && g.fps in 23..40) -> OrderAmber
+        else -> PanEmerald
+    }
+    val thermalColor = when (d.thermalStatus) {
+        "SEVERE", "CRIT", "EMERG", "SHUTDOWN" -> DangerRed
+        "MOD", "LIGHT" -> OrderAmber
+        else -> PanEmerald
+    }
+    val jsText = if (g.jsUsedMb >= 0f) {
+        "JS ${"%.0f".format(Locale.US, g.jsUsedMb)}/${"%.0f".format(Locale.US, g.jsTotalMb)}MB"
+    } else {
+        "JS N/A"
+    }
+    val tempText = if (d.batteryTempC >= 0f) "${"%.1f".format(Locale.US, d.batteryTempC)}°C" else "N/A"
+    val matchTime = "%02d:%02d".format(Locale.US, g.matchSec / 60, g.matchSec % 60)
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(3.dp))
+            .background(Color(0xFF0A111D))
+            .border(1.dp, HairlineBorder, RoundedCornerShape(3.dp))
+            .padding(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Phone section
+            Column(
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Memory,
+                        contentDescription = null,
+                        tint = ElectricCyan,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.perf_phone_title),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = ElectricCyan
+                    )
+                }
+                MetricLine(
+                    label = stringResource(R.string.perf_ram_label),
+                    value = "${d.usedRamMb}/${d.totalRamMb} MB (${"%.0f".format(Locale.US, ramPct)}%)  вільно ${d.availRamMb} MB",
+                    valueColor = ramColor
+                )
+                MetricLine(
+                    label = stringResource(R.string.perf_heap_label),
+                    value = "PSS ${"%.0f".format(Locale.US, d.processPssMb)}MB • Nat ${"%.0f".format(Locale.US, d.nativeHeapMb)}MB • $jsText",
+                    valueColor = TacticalText
+                )
+                MetricLine(
+                    label = stringResource(R.string.perf_cpu_label),
+                    value = "CPU ${"%.1f".format(Locale.US, d.cpuLoadPct)}% • ${d.batteryPct}% • $tempText • ${d.thermalStatus}",
+                    valueColor = thermalColor
+                )
+            }
+
+            // Game section
+            Column(
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Speed,
+                        contentDescription = null,
+                        tint = OrderAmber,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${stringResource(R.string.perf_game_title)}  ($matchTime)",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = OrderAmber
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (telemetry.updatedAt.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.perf_updated_label, telemetry.updatedAt),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = TacticalTextMuted
+                        )
+                    }
+                }
+                MetricLine(
+                    label = stringResource(R.string.perf_fps_label),
+                    value = "FPS ${g.fps} (rAF ${g.rafFps}) • avg ${"%.1f".format(Locale.US, g.avgFrameMs)}ms • max ${"%.0f".format(Locale.US, g.maxFrameMs)}ms • >80ms:${g.spikes80}",
+                    valueColor = fpsColor
+                )
+                MetricLine(
+                    label = stringResource(R.string.perf_units_label),
+                    value = "${g.unitsTotal} (мої ${g.unitsPlayer} / AI ${g.unitsEnemy}) • V:${g.vehicles} A:${g.aircraft} B:${g.buildings} • Res:${g.resourcesLeft}",
+                    valueColor = TacticalText
+                )
+                MetricLine(
+                    label = stringResource(R.string.perf_workers_label),
+                    value = "${g.droids} (доб:${g.droidsMining} везе:${g.droidsReturning} буд:${g.droidsBuilding} віл:${g.droidsIdle})",
+                    valueColor = TacticalText
+                )
+                MetricLine(
+                    label = stringResource(R.string.perf_engine_label),
+                    value = "Tw:${g.tweensActive}(+${g.tweensPending}) Tm:${g.timersActive} Path:${g.pathBusy} Lock:${g.lockedTiles} • ${g.gridW}x${g.gridH} z=${"%.2f".format(Locale.US, g.zoom)}",
+                    valueColor = if (g.tweensActive > 150) DangerRed else TacticalText
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricLine(
+    label: String,
+    value: String,
+    valueColor: Color
+) {
+    Text(
+        text = "$label: $value",
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 10.5.sp,
+            lineHeight = 13.sp
+        ),
+        color = valueColor,
+        maxLines = 2
+    )
+}
+
+@Composable
 private fun FilterChipBox(
     label: String,
     active: Boolean,
     accent: Color = ElectricCyan,
+    testTag: String,
     onClick: () -> Unit
 ) {
     Box(
@@ -261,6 +456,7 @@ private fun FilterChipBox(
             .border(1.dp, if (active) accent else HairlineBorder, RoundedCornerShape(2.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp)
+            .testTag(testTag)
     ) {
         Text(
             text = label,

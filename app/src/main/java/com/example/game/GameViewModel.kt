@@ -6,12 +6,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -28,8 +32,49 @@ enum class LogFilter {
     ALL,
     ERR,
     NET,
-    INPUT
+    INPUT,
+    PERF
 }
+
+data class GamePerfSnapshot(
+    val inGame: Boolean = false,
+    val fps: Int = 0,
+    val rafFps: Int = 0,
+    val maxFrameMs: Float = 0f,
+    val avgFrameMs: Float = 0f,
+    val spikes80: Int = 0,
+    val matchSec: Int = 0,
+    val jsUsedMb: Float = -1f,
+    val jsTotalMb: Float = -1f,
+    val jsLimitMb: Float = -1f,
+    val unitsTotal: Int = 0,
+    val unitsPlayer: Int = 0,
+    val unitsEnemy: Int = 0,
+    val droids: Int = 0,
+    val droidsMining: Int = 0,
+    val droidsReturning: Int = 0,
+    val droidsBuilding: Int = 0,
+    val droidsIdle: Int = 0,
+    val vehicles: Int = 0,
+    val aircraft: Int = 0,
+    val buildings: Int = 0,
+    val pathBusy: Int = 0,
+    val tweensActive: Int = 0,
+    val tweensPending: Int = 0,
+    val timersActive: Int = 0,
+    val lockedTiles: Int = 0,
+    val resourcesLeft: Int = 0,
+    val enemyMapKeys: Int = 0,
+    val gridW: Int = 0,
+    val gridH: Int = 0,
+    val zoom: Float = 1f
+)
+
+data class TelemetrySnapshot(
+    val device: DeviceTelemetry = DeviceTelemetry(),
+    val game: GamePerfSnapshot = GamePerfSnapshot(),
+    val updatedAt: String = ""
+)
 
 data class LogEntry(
     val id: Long,
@@ -49,6 +94,8 @@ data class GameUiState(
     val showLogger: Boolean = false,
     val logFilter: LogFilter = LogFilter.ALL,
     val logs: List<LogEntry> = emptyList(),
+    val perfLogs: List<LogEntry> = emptyList(),
+    val telemetry: TelemetrySnapshot = TelemetrySnapshot(),
     val errorCount: Int = 0,
     val showExitDialog: Boolean = false,
     val uiScale: Float = 0.64f,
@@ -63,6 +110,9 @@ class GameViewModel : ViewModel() {
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
     private var nextLogId = 1L
     private var updateJob: Job? = null
+    private var telemetryJob: Job? = null
+    private val telemetryCollector = TelemetryCollector()
+    private var lastPeriodicPerfLogMs = 0L
 
     init {
         addLog("INFO", "App started v${BuildConfig.VERSION_NAME} (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE})")
@@ -161,19 +211,193 @@ class GameViewModel : ViewModel() {
         }
     }
 
-    fun clearLogs() {
-        _uiState.update { it.copy(logs = emptyList(), errorCount = 0) }
+    fun startTelemetryPolling(context: Context) {
+        if (telemetryJob?.isActive == true) return
+        val appContext = context.applicationContext
+        telemetryJob = viewModelScope.launch(Dispatchers.Default) {
+            while (isActive) {
+                val dev = telemetryCollector.sample(appContext)
+                val ts = synchronized(timeFormat) { timeFormat.format(Date()) }
+                _uiState.update { state ->
+                    state.copy(
+                        telemetry = state.telemetry.copy(
+                            device = dev,
+                            updatedAt = ts
+                        )
+                    )
+                }
+                delay(2500L)
+            }
+        }
     }
 
-    fun formatLogsForClipboard(): String {
-        val header = "=== Strike Tactics Android Log ===\n" +
-            "Device: ${Build.MANUFACTURER} ${Build.MODEL} (SDK ${Build.VERSION.SDK_INT})\n" +
-            "Phase: ${_uiState.value.phase} | Entries: ${_uiState.value.logs.size}\n\n"
-        val body = _uiState.value.logs.joinToString("\n") {
+    fun stopTelemetryPolling() {
+        telemetryJob?.cancel()
+        telemetryJob = null
+    }
+
+    fun onGameTelemetryJson(rawJson: String) {
+        try {
+            val obj = JSONObject(rawJson)
+            val game = GamePerfSnapshot(
+                inGame = obj.optBoolean("inGame", false),
+                fps = obj.optInt("fps", 0),
+                rafFps = obj.optInt("rafFps", 0),
+                maxFrameMs = obj.optDouble("maxFrameMs", 0.0).toFloat(),
+                avgFrameMs = obj.optDouble("avgFrameMs", 0.0).toFloat(),
+                spikes80 = obj.optInt("spikes80", 0),
+                matchSec = obj.optInt("matchSec", 0),
+                jsUsedMb = obj.optDouble("jsUsedMb", -1.0).toFloat(),
+                jsTotalMb = obj.optDouble("jsTotalMb", -1.0).toFloat(),
+                jsLimitMb = obj.optDouble("jsLimitMb", -1.0).toFloat(),
+                unitsTotal = obj.optInt("unitsTotal", 0),
+                unitsPlayer = obj.optInt("unitsPlayer", 0),
+                unitsEnemy = obj.optInt("unitsEnemy", 0),
+                droids = obj.optInt("droids", 0),
+                droidsMining = obj.optInt("droidsMining", 0),
+                droidsReturning = obj.optInt("droidsReturning", 0),
+                droidsBuilding = obj.optInt("droidsBuilding", 0),
+                droidsIdle = obj.optInt("droidsIdle", 0),
+                vehicles = obj.optInt("vehicles", 0),
+                aircraft = obj.optInt("aircraft", 0),
+                buildings = obj.optInt("buildings", 0),
+                pathBusy = obj.optInt("pathBusy", 0),
+                tweensActive = obj.optInt("tweensActive", 0),
+                tweensPending = obj.optInt("tweensPending", 0),
+                timersActive = obj.optInt("timersActive", 0),
+                lockedTiles = obj.optInt("lockedTiles", 0),
+                resourcesLeft = obj.optInt("resourcesLeft", 0),
+                enemyMapKeys = obj.optInt("enemyMapKeys", 0),
+                gridW = obj.optInt("gridW", 0),
+                gridH = obj.optInt("gridH", 0),
+                zoom = obj.optDouble("zoom", 1.0).toFloat()
+            )
+            val isSpike = obj.optBoolean("spike", false)
+            val spikeMs = obj.optInt("spikeMs", 0)
+            val nowMs = System.currentTimeMillis()
+            val ts = synchronized(timeFormat) { timeFormat.format(Date()) }
+            val dev = _uiState.value.telemetry.device
+
+            _uiState.update { state ->
+                state.copy(
+                    telemetry = state.telemetry.copy(
+                        game = game,
+                        updatedAt = ts
+                    )
+                )
+            }
+
+            if (isSpike) {
+                addPerfLog(
+                    "SPIKE",
+                    "${formatMatchTime(game.matchSec)} FREEZE ${spikeMs}ms | FPS=${game.fps} | " +
+                        "RAM=${dev.usedRamMb}/${dev.totalRamMb}MB PSS=${"%.0f".format(Locale.US, dev.processPssMb)}MB " +
+                        "JS=${formatJsMb(game.jsUsedMb)} | CPU=${"%.0f".format(Locale.US, dev.cpuLoadPct)}% " +
+                        "T=${formatTemp(dev.batteryTempC)}/${dev.thermalStatus} | " +
+                        "Units=${game.unitsTotal}(P${game.unitsPlayer}/E${game.unitsEnemy}) " +
+                        "D=${game.droids}(m${game.droidsMining}/r${game.droidsReturning}/b${game.droidsBuilding}) " +
+                        "V=${game.vehicles} A=${game.aircraft} B=${game.buildings} | " +
+                        "Tw=${game.tweensActive}+${game.tweensPending} Tm=${game.timersActive} " +
+                        "Path=${game.pathBusy} Lock=${game.lockedTiles}"
+                )
+            } else if (game.inGame && (nowMs - lastPeriodicPerfLogMs) >= 10_000L) {
+                lastPeriodicPerfLogMs = nowMs
+                addPerfLog(
+                    "PERF",
+                    "${formatMatchTime(game.matchSec)} FPS=${game.fps}/${game.rafFps} max=${"%.0f".format(Locale.US, game.maxFrameMs)}ms " +
+                        "sp80=${game.spikes80} | RAM=${dev.usedRamMb}/${dev.totalRamMb}MB " +
+                        "PSS=${"%.0f".format(Locale.US, dev.processPssMb)}MB Nat=${"%.0f".format(Locale.US, dev.nativeHeapMb)}MB " +
+                        "JS=${formatJsMb(game.jsUsedMb)} | CPU=${"%.0f".format(Locale.US, dev.cpuLoadPct)}% " +
+                        "Bat=${dev.batteryPct}% ${formatTemp(dev.batteryTempC)} ${dev.thermalStatus} | " +
+                        "U=${game.unitsTotal}(D${game.droids}/V${game.vehicles}/A${game.aircraft}/B${game.buildings}) " +
+                        "Tw=${game.tweensActive} Tm=${game.timersActive} Path=${game.pathBusy} Lock=${game.lockedTiles} Res=${game.resourcesLeft}"
+                )
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun addPerfLog(level: String, message: String) {
+        val timestamp = synchronized(timeFormat) { timeFormat.format(Date()) }
+        val entry = LogEntry(
+            id = nextLogId++,
+            timestamp = timestamp,
+            level = level,
+            message = message.take(500)
+        )
+        _uiState.update { state ->
+            val updated = (state.perfLogs + entry).let { list ->
+                if (list.size > MAX_PERF_LOGS) list.drop(list.size - MAX_PERF_LOGS) else list
+            }
+            state.copy(perfLogs = updated)
+        }
+    }
+
+    fun clearLogs(filter: LogFilter = _uiState.value.logFilter) {
+        _uiState.update { state ->
+            when (filter) {
+                LogFilter.ALL -> state.copy(logs = emptyList(), perfLogs = emptyList(), errorCount = 0)
+                LogFilter.PERF -> state.copy(perfLogs = emptyList())
+                LogFilter.ERR -> {
+                    val kept = state.logs.filterNot { it.level == "ERR" || it.level == "WARN" }
+                    state.copy(logs = kept, errorCount = kept.count { it.level == "ERR" })
+                }
+                LogFilter.NET -> state.copy(logs = state.logs.filterNot { it.level == "NET" })
+                LogFilter.INPUT -> state.copy(logs = state.logs.filterNot { it.level == "INPUT" })
+            }
+        }
+    }
+
+    fun logsForFilter(filter: LogFilter): List<LogEntry> {
+        val state = _uiState.value
+        return when (filter) {
+            LogFilter.ALL -> state.logs
+            LogFilter.ERR -> state.logs.filter { it.level == "ERR" || it.level == "WARN" }
+            LogFilter.NET -> state.logs.filter { it.level == "NET" }
+            LogFilter.INPUT -> state.logs.filter { it.level == "INPUT" }
+            LogFilter.PERF -> state.perfLogs
+        }
+    }
+
+    fun formatLogsForClipboard(filter: LogFilter = _uiState.value.logFilter): Pair<String, Int> {
+        val state = _uiState.value
+        val entries = logsForFilter(filter)
+        val header = buildString {
+            append("=== Strike Tactics Android Log [${filter.name}] ===\n")
+            append("Device: ${Build.MANUFACTURER} ${Build.MODEL} (SDK ${Build.VERSION.SDK_INT})\n")
+            append("Phase: ${state.phase} | Entries: ${entries.size}\n")
+            if (filter == LogFilter.PERF) {
+                val d = state.telemetry.device
+                val g = state.telemetry.game
+                append("\n--- Live Telemetry (${state.telemetry.updatedAt.ifEmpty { "n/a" }}) ---\n")
+                append("RAM: ${d.usedRamMb}/${d.totalRamMb} MB (avail ${d.availRamMb} MB, low=${d.lowMemory})\n")
+                append("Process PSS: ${"%.1f".format(Locale.US, d.processPssMb)} MB | JavaHeap: ${"%.1f".format(Locale.US, d.javaHeapUsedMb)}/${"%.0f".format(Locale.US, d.javaHeapMaxMb)} MB | NativeHeap: ${"%.1f".format(Locale.US, d.nativeHeapMb)} MB\n")
+                append("JS Heap: ${formatJsMb(g.jsUsedMb)} / ${formatJsMb(g.jsTotalMb)} (limit ${formatJsMb(g.jsLimitMb)})\n")
+                append("CPU: ${"%.1f".format(Locale.US, d.cpuLoadPct)}% | Battery: ${d.batteryPct}% (${formatTemp(d.batteryTempC)}) | Thermal: ${d.thermalStatus}\n")
+                append("Match: ${formatMatchTime(g.matchSec)} | FPS: ${g.fps} (rAF ${g.rafFps}) | Avg: ${g.avgFrameMs}ms | Max: ${g.maxFrameMs}ms | Spikes>80ms: ${g.spikes80}\n")
+                append("Units: ${g.unitsTotal} (Player ${g.unitsPlayer}, Enemy/AI ${g.unitsEnemy}) | Veh=${g.vehicles}, Air=${g.aircraft}, Bldg=${g.buildings}\n")
+                append("Workers: ${g.droids} (mine=${g.droidsMining}, return=${g.droidsReturning}, build=${g.droidsBuilding}, idle=${g.droidsIdle})\n")
+                append("Engine: Tweens=${g.tweensActive}(+${g.tweensPending}), Timers=${g.timersActive}, PathBusy=${g.pathBusy}, LockedTiles=${g.lockedTiles}, Res=${g.resourcesLeft}, Grid=${g.gridW}x${g.gridH}, Zoom=${"%.2f".format(Locale.US, g.zoom)}\n")
+            }
+            append("\n")
+        }
+        val body = entries.joinToString("\n") {
             "[${it.timestamp}] [${it.level}] ${it.message}"
         }
-        return header + body
+        return (header + body) to entries.size
     }
+
+    private fun formatMatchTime(sec: Int): String {
+        val m = sec / 60
+        val s = sec % 60
+        return "%02d:%02d".format(Locale.US, m, s)
+    }
+
+    private fun formatJsMb(mb: Float): String =
+        if (mb >= 0f) "${"%.1f".format(Locale.US, mb)}MB" else "N/A"
+
+    private fun formatTemp(c: Float): String =
+        if (c >= 0f) "${"%.1f".format(Locale.US, c)}°C" else "N/A"
 
     fun setShowExitDialog(show: Boolean) {
         _uiState.update { it.copy(showExitDialog = show) }
@@ -341,5 +565,6 @@ class GameViewModel : ViewModel() {
 
     companion object {
         private const val MAX_LOGS = 450
+        private const val MAX_PERF_LOGS = 250
     }
 }

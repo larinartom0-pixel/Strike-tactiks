@@ -110,8 +110,8 @@ fun RtsControlsOverlay(
     onOpenLogger: () -> Unit,
     onCloseLogger: () -> Unit,
     onSelectLogFilter: (LogFilter) -> Unit,
-    onClearLogs: () -> Unit,
-    formatLogsForClipboard: () -> String,
+    onClearLogs: (LogFilter) -> Unit,
+    formatLogsForClipboard: (LogFilter) -> Pair<String, Int>,
     onZoomChange: (Float) -> Unit,
     onZoomReset: () -> Unit,
     onCancelSelection: () -> Unit,
@@ -282,6 +282,8 @@ fun RtsControlsOverlay(
     if (state.showLogger) {
         LoggerDialog(
             logs = state.logs,
+            perfLogs = state.perfLogs,
+            telemetry = state.telemetry,
             filter = state.logFilter,
             onSelectFilter = onSelectLogFilter,
             onClear = onClearLogs,

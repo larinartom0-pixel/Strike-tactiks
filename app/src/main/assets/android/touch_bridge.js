@@ -934,6 +934,7 @@
 
   var lastMenuStyleCheckMs = 0;
   var lastInGameDomSyncMs = 0;
+  var lastTelemetrySendMs = 0;
 
   function syncBuildMenuSafety(eng, inGame) {
     if (!inGame || !eng) {
@@ -1027,6 +1028,19 @@
         if (clearedNodes > 0) {
           emitLog('INFO', 'Cleared ' + clearedNodes + ' stale invisible pathfinding tile(s)');
         }
+      }
+
+      var telInterval = inGame ? 2500 : 5000;
+      if (eng && typeof eng.getPerfSnapshot === 'function' &&
+          window.AndroidBridge && typeof window.AndroidBridge.onTelemetry === 'function' &&
+          (now - lastTelemetrySendMs) >= telInterval) {
+        lastTelemetrySendMs = now;
+        try {
+          var pSnap = eng.getPerfSnapshot();
+          if (pSnap) {
+            window.AndroidBridge.onTelemetry(JSON.stringify(pSnap));
+          }
+        } catch (te) {}
       }
 
       if (state !== lastState) {
