@@ -1186,6 +1186,15 @@ window.STEngine = {
             if (su.anim && typeof gv === "function") {
               try { gv(unitObj, su.anim); } catch (ae) {}
             }
+            if (unitObj.unitName === "droid" && su.buildUid != null && typeof enemyPlayers !== "undefined") {
+              var buildTarget = enemyPlayers[su.buildUid];
+              if (buildTarget && buildTarget.alive !== false && !buildTarget.finishedBuilding) {
+                try {
+                  if (typeof Jm === "function") Jm(unitObj, buildTarget);
+                  if (typeof sv === "function") sv(unitObj);
+                } catch (be) {}
+              }
+            }
           }
           appliedCount++;
         }

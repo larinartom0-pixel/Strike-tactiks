@@ -870,6 +870,96 @@
     return true;
   }
 
+  var syncStats = { dcSent: 0, relaySent: 0, relayMerged: 0, relayDropFail: 0, lastLogAt: 0 };
+
+  function logSyncStatsMaybe(peer) {
+    var now = Date.now();
+    if (!inMatchFlag || now - syncStats.lastLogAt < 10000) return;
+    syncStats.lastLogAt = now;
+    if (syncStats.dcSent + syncStats.relaySent + syncStats.relayDropFail === 0) return;
+    var mode = (peer && peer.dc && peer.dc.readyState === 'open') ? 'DC' : 'RELAY';
+    emitLog('NET', 'Sync(' + mode + '): dc=' + syncStats.dcSent + ' relay=' + syncStats.relaySent + ' merged=' + syncStats.relayMerged + ' fail=' + syncStats.relayDropFail);
+    syncStats.dcSent = 0;
+    syncStats.relaySent = 0;
+    syncStats.relayMerged = 0;
+    syncStats.relayDropFail = 0;
+  }
+
+  function mergeMovePackets(olderObj, newerObj) {
+    try {
+      if (!olderObj || !newerObj || !olderObj.params || !newerObj.params) return newerObj;
+      var oldStr = olderObj.params[0];
+      var newStr = newerObj.params[0];
+      if (!oldStr || !newStr || typeof oldStr !== 'string' || typeof newStr !== 'string') return newerObj;
+      var oldP = JSON.parse(oldStr);
+      var newP = JSON.parse(newStr);
+      if (!oldP || !newP || typeof oldP !== 'object' || typeof newP !== 'object') return newerObj;
+
+      var byUid = {};
+      var order = [];
+      if (Array.isArray(oldP.units)) {
+        for (var i = 0; i < oldP.units.length; i++) {
+          var ou = oldP.units[i];
+          if (!ou || typeof ou !== 'object') continue;
+          var ouid = ou[0];
+          if (ouid === undefined || ouid === null) continue;
+          var copy = {};
+          for (var ok in ou) {
+            if (Object.prototype.hasOwnProperty.call(ou, ok)) copy[ok] = ou[ok];
+          }
+          byUid[ouid] = copy;
+          order.push(ouid);
+        }
+      }
+      if (Array.isArray(newP.units)) {
+        for (var j = 0; j < newP.units.length; j++) {
+          var nu = newP.units[j];
+          if (!nu || typeof nu !== 'object') continue;
+          var nuid = nu[0];
+          if (nuid === undefined || nuid === null) continue;
+          if (!byUid[nuid]) {
+            byUid[nuid] = nu;
+            order.push(nuid);
+          } else {
+            var target = byUid[nuid];
+            for (var nk in nu) {
+              if (Object.prototype.hasOwnProperty.call(nu, nk) && nu[nk] !== undefined) {
+                if (nk === '1' && Array.isArray(target[nk]) && Array.isArray(nu[nk])) {
+                  target[nk] = target[nk].concat(nu[nk]);
+                } else {
+                  target[nk] = nu[nk];
+                }
+              }
+            }
+          }
+        }
+      }
+      var mergedUnits = [];
+      for (var k = 0; k < order.length; k++) {
+        mergedUnits.push(byUid[order[k]]);
+      }
+      var mergedDamage = [];
+      if (Array.isArray(oldP.damageDone) && oldP.damageDone.length) mergedDamage = mergedDamage.concat(oldP.damageDone);
+      if (Array.isArray(newP.damageDone) && newP.damageDone.length) mergedDamage = mergedDamage.concat(newP.damageDone);
+      var merged = {
+        units: mergedUnits,
+        damageDone: mergedDamage,
+        meta: newP.meta !== undefined ? newP.meta : oldP.meta
+      };
+      var nextParams = newerObj.params.slice();
+      nextParams[0] = JSON.stringify(merged);
+      var out = {};
+      for (var pk in newerObj) {
+        if (Object.prototype.hasOwnProperty.call(newerObj, pk)) out[pk] = newerObj[pk];
+      }
+      out.params = nextParams;
+      syncStats.relayMerged++;
+      return out;
+    } catch (e) {
+      return newerObj;
+    }
+  }
+
   function enqueueRelayMsg(peer, obj) {
     if (!Array.isArray(peer.relayQueue)) peer.relayQueue = [];
     if (obj && obj.__st_p2p_ping) {
@@ -884,14 +974,13 @@
         if (em && em.n === obj.n) peer.relayQueue.splice(j, 1);
       }
     } else if (obj && (obj.n === '003' || obj.n === 'move_from_server')) {
-      // Keep at most 2 pending move sync packets per peer on server relay so PythonAnywhere never chokes
-      var moveIdx = [];
-      for (var m = 0; m < peer.relayQueue.length; m++) {
+      // Merge delta-compressed move packets by unit UID so no path/build/pos delta is ever lost on relay
+      for (var m = peer.relayQueue.length - 1; m >= 0; m--) {
         var mm = peer.relayQueue[m];
-        if (mm && mm.n === obj.n) moveIdx.push(m);
-      }
-      if (moveIdx.length >= 2) {
-        peer.relayQueue.splice(moveIdx[0], 1);
+        if (mm && mm.n === obj.n) {
+          peer.relayQueue[m] = mergeMovePackets(mm, obj);
+          return;
+        }
       }
     }
     peer.relayQueue.push(obj);
@@ -904,26 +993,36 @@
     if (p.dc && p.dc.readyState === 'open') {
       var directItems = p.relayQueue.splice(0, p.relayQueue.length);
       for (var di = 0; di < directItems.length; di++) {
-        try { p.dc.send(JSON.stringify(directItems[di])); } catch (e) {}
+        try {
+          p.dc.send(JSON.stringify(directItems[di]));
+          if (directItems[di] && (directItems[di].n === 'move_from_server' || directItems[di].n === '003')) {
+            syncStats.dcSent++;
+          }
+        } catch (e) {}
       }
+      logSyncStatsMaybe(p);
       return;
     }
     if (p.relayInFlight) return;
     var hasCritical = p.relayQueue.some(isCriticalRelayMsg);
     if (!forceImmediate && !hasCritical) {
       var elapsed = Date.now() - (p.lastRelaySentAt || 0);
-      if (elapsed < 320) {
+      if (elapsed < 220) {
         if (!p.relayFlushTimer) {
           p.relayFlushTimer = setTimeout(function () {
             p.relayFlushTimer = null;
             flushPeerRelay(peerId, true);
-          }, Math.max(40, 320 - elapsed));
+          }, Math.max(40, 220 - elapsed));
         }
         return;
       }
     }
     if (p.relayFlushTimer) { clearTimeout(p.relayFlushTimer); p.relayFlushTimer = null; }
     var batch = p.relayQueue.splice(0, Math.min(24, p.relayQueue.length));
+    var hadMove = false;
+    for (var bi = 0; bi < batch.length; bi++) {
+      if (batch[bi] && (batch[bi].n === 'move_from_server' || batch[bi].n === '003')) hadMove = true;
+    }
     p.relayInFlight = true;
     p.lastRelaySentAt = Date.now();
     var req = (batch.length === 1)
@@ -932,6 +1031,12 @@
 
     req.then(function (ok) {
       if (!ok) {
+        if (hadMove) {
+          syncStats.relayDropFail++;
+          if (typeof window.__ST_triggerKeyframe === 'function') {
+            window.__ST_triggerKeyframe(3500);
+          }
+        }
         // Retry critical packets up to 2 times if server returned an error/timeout
         var keep = batch.filter(isCriticalRelayMsg);
         var retries = (p.relayRetries || 0);
@@ -948,7 +1053,9 @@
         }
       } else {
         p.relayRetries = 0;
+        if (hadMove) syncStats.relaySent++;
       }
+      logSyncStatsMaybe(p);
     }).finally(function () {
       p.relayInFlight = false;
       if (peers[peerId] === p && !p.relayFlushTimer && Array.isArray(p.relayQueue) && p.relayQueue.length > 0) {

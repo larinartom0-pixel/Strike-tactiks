@@ -266,7 +266,7 @@ object LocalAssetInterceptor {
     private const val GAME_ROOMS_LIVE_SYNC_ORIGINAL =
         """Y.on("game_rooms",function(e){if(!O){"""
     private const val GAME_ROOMS_LIVE_SYNC_PATCHED =
-        """Y.on("game_rooms",function(e){if(O){try{var _er=JSON.parse(e);if(F&&F.index&&_er[F.index]&&_er[F.index].players){var _rp=_er[F.index].players;var _chg=false;for(var _pk in _rp){var _np=_rp[_pk];if(!_np||typeof _np!=="object")continue;if(!F.players[_pk]){F.players[_pk]=_np;if(!F.players[_pk].resources){F.players[_pk].resources={ore:0,carbon:0,energy:0}}if(F.players[_pk].dm==undefined)F.players[_pk].dm=1;if(F.players[_pk].dr==undefined)F.players[_pk].dr=1;_chg=true}else{if(_np.isObserver!==undefined&&F.players[_pk].isObserver!==_np.isObserver){F.players[_pk].isObserver=_np.isObserver;_chg=true}if(_np.disconnected!==undefined){F.players[_pk].disconnected=_np.disconnected}}}if(_chg&&typeof Dw==="function"&&$("#players_in_room").length>0&&$("#players_in_room").hasClass("ui-dialog-content")&&$("#players_in_room").dialog("isOpen")){Dw(false)}}}catch(_ge){}return}if(!O){"""
+        """Y.on("game_rooms",function(e){if(O){try{var _er=JSON.parse(e);if(F&&F.index&&_er[F.index]&&_er[F.index].players){var _rp=_er[F.index].players;var _chg=false;for(var _pk in _rp){var _np=_rp[_pk];if(!_np||typeof _np!=="object")continue;if(!F.players[_pk]){F.players[_pk]=_np;if(!F.players[_pk].resources){F.players[_pk].resources={ore:0,carbon:0,energy:0}}if(F.players[_pk].dm==undefined)F.players[_pk].dm=1;if(F.players[_pk].dr==undefined)F.players[_pk].dr=1;_chg=true}else{if(_np.isObserver!==undefined&&F.players[_pk].isObserver!==_np.isObserver){F.players[_pk].isObserver=_np.isObserver;_chg=true}if(_np.disconnected!==undefined){F.players[_pk].disconnected=_np.disconnected}}if(!_np.isAI&&_pk!==playerName){if(!Ia||!C){Ia=true;C=true;window.__ST_keyframeUntil=Date.now()+3500;if(window.__STLog){window.__STLog("NET","Enabled live sync (Ia/C=true) for "+_pk)}}}}if(_chg&&typeof Dw==="function"&&$("#players_in_room").length>0&&$("#players_in_room").hasClass("ui-dialog-content")&&$("#players_in_room").dialog("isOpen")){Dw(false)}}}catch(_ge){}return}if(!O){"""
     private const val IW_PING_GUARD_ORIGINAL =
         """function Iw(e){if(F==undefined||F.index==0){return}F.players[e.playerKey].ping=e.ping;"""
     private const val IW_PING_GUARD_PATCHED =
@@ -342,7 +342,7 @@ object LocalAssetInterceptor {
     private const val SAFE_YW_POS_ORIGINAL =
         """if(enemyPlayers[o].inCamera==false){enemyPlayers[o].x=f;enemyPlayers[o].y=p}if(m!=undefined){var R=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||R>500){enemyPlayers[o].appliedFirstPosition=true;enemyPlayers[o].x=f;enemyPlayers[o].y=p}Vw(enemyPlayers[o],m,f,p)}"""
     private const val SAFE_YW_POS_PATCHED =
-        """if(enemyPlayers[o].inCamera==false&&isFinite(f)&&isFinite(p)){enemyPlayers[o].x=f;enemyPlayers[o].y=p}if(m!=undefined){if(isFinite(f)&&isFinite(p)){var R=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||R>500){enemyPlayers[o].appliedFirstPosition=true;if(enemyPlayers[o].networkMoveTween){enemyPlayers[o].networkMoveTween.stop()}enemyPlayers[o].x=f;enemyPlayers[o].y=p}}Vw(enemyPlayers[o],m,f,p)}else if(T==null&&isFinite(f)&&isFinite(p)){var _r2=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||_r2>420){enemyPlayers[o].appliedFirstPosition=true;if(enemyPlayers[o].networkMoveTween){enemyPlayers[o].networkMoveTween.stop()}enemyPlayers[o].x=f;enemyPlayers[o].y=p}else if(_r2>18&&(!enemyPlayers[o].networkMoveTween||!enemyPlayers[o].networkMoveTween.isRunning)){enemyPlayers[o].lastNetworkGoTo=[NaN,NaN];Vw(enemyPlayers[o],[f,p],f,p)}}"""
+        """if(enemyPlayers[o].inCamera==false&&isFinite(f)&&isFinite(p)){enemyPlayers[o].x=f;enemyPlayers[o].y=p}if(m!=undefined){if(isFinite(f)&&isFinite(p)){var R=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||R>500){enemyPlayers[o].appliedFirstPosition=true;if(enemyPlayers[o].networkMoveTween){enemyPlayers[o].networkMoveTween.stop()}enemyPlayers[o].x=f;enemyPlayers[o].y=p}}Vw(enemyPlayers[o],m,f,p)}else if(T==null&&isFinite(f)&&isFinite(p)){var _r2=Phaser.Math.distance(enemyPlayers[o].x,enemyPlayers[o].y,f,p);if(enemyPlayers[o].appliedFirstPosition==false||_r2>420){enemyPlayers[o].appliedFirstPosition=true;if(enemyPlayers[o].networkMoveTween){enemyPlayers[o].networkMoveTween.stop()}enemyPlayers[o].x=f;enemyPlayers[o].y=p}else if(_r2>65||(_r2>18&&(!enemyPlayers[o].networkMoveTween||!enemyPlayers[o].networkMoveTween.isRunning))){enemyPlayers[o].lastNetworkGoTo=[NaN,NaN];Vw(enemyPlayers[o],[f,p],f,p)}}"""
     private const val SAFE_VW_ORIGINAL =
         """function Vw(e,t,i,n,a){if(t[0]!=undefined&&t[1]!=undefined){var r=t[0]!=e.lastNetworkGoTo[0]||t[1]!=e.lastNetworkGoTo[1];"""
     private const val SAFE_VW_PATCHED =
@@ -354,7 +354,15 @@ object LocalAssetInterceptor {
     private const val SAFE_LW_DELTA_ORIGINAL =
         """if(e.lastSentNetworkMessage!=undefined){for(var S in T){if(S!=0&&S!=1){if(Array.isArray(T[S])&&Array.isArray(e.lastSentNetworkMessage[S])){if(ye(T[S],e.lastSentNetworkMessage[S])){delete T[S]}}else{if(T[S]===e.lastSentNetworkMessage[S]){delete T[S]}}}}}e.lastSentNetworkMessage=P;"""
     private const val SAFE_LW_DELTA_PATCHED =
-        """var _stKf=(window.__ST_keyframeUntil&&Date.now()<window.__ST_keyframeUntil);if(!_stKf&&e.lastSentNetworkMessage!=undefined){for(var S in T){if(S!=0&&S!=1){if(Array.isArray(T[S])&&Array.isArray(e.lastSentNetworkMessage[S])){if(ye(T[S],e.lastSentNetworkMessage[S])){delete T[S]}}else{if(T[S]===e.lastSentNetworkMessage[S]){delete T[S]}}}}}e.lastSentNetworkMessage=P;"""
+        """var _stNow=Date.now();var _stKf=(window.__ST_keyframeUntil&&_stNow<window.__ST_keyframeUntil)||((((parseInt(e.uid,10)||0)%10)+10)%10===(Math.floor(_stNow/250)%10));if(!_stKf&&e.lastSentNetworkMessage!=undefined){for(var S in T){if(S!=0&&S!=1){if(Array.isArray(T[S])&&Array.isArray(e.lastSentNetworkMessage[S])){if(ye(T[S],e.lastSentNetworkMessage[S])){delete T[S]}}else{if(T[S]===e.lastSentNetworkMessage[S]){delete T[S]}}}}}e.lastSentNetworkMessage=P;"""
+    private const val SAFE_YW_TRY_ORIGINAL =
+        """function Yw(e){for(var t=0;t<e.length;t++){var i=e[t];"""
+    private const val SAFE_YW_TRY_PATCHED =
+        """window.__ST_ensureNetworkSync=function(){try{if(typeof O!=="undefined"&&O&&typeof F!=="undefined"&&F&&F.players){for(var _nk in F.players){var _np=F.players[_nk];if(_np&&typeof _np==="object"&&!_np.isAI&&_nk!==playerName){if(!Ia||!C){Ia=true;C=true;window.__ST_keyframeUntil=Date.now()+3500;if(window.__STLog){window.__STLog("NET","Enabled live sync (Ia/C=true) for "+_nk)}}return true}}}}catch(_ne){}return false};window.__ST_triggerKeyframe=function(_ms){window.__ST_keyframeUntil=Date.now()+(_ms||3000)};function Yw(e){if(!Array.isArray(e)){return}for(var t=0;t<e.length;t++){try{var i=e[t];"""
+    private const val SAFE_YW_END_ORIGINAL =
+        """if(!enemyPlayers[o].isAuth){var L=i.bulletsShot;Uw(L)}}}function Vw("""
+    private const val SAFE_YW_END_PATCHED =
+        """if(!enemyPlayers[o].isAuth){var L=i.bulletsShot;Uw(L)}}catch(_ywe){}}}function Vw("""
     private const val SAFE_CW_PAUSE_ORIGINAL =
         """if(c=="default"&&Li&&Ma){if(Date.now()-Oi>5e3){"""
     private const val SAFE_CW_PAUSE_PATCHED =
@@ -829,7 +837,7 @@ object LocalAssetInterceptor {
                 val specSyncPatched = js.contains(GAME_ROOMS_LIVE_SYNC_ORIGINAL) && js.contains(IW_PING_GUARD_ORIGINAL) && js.contains(PING_SELF_GUARD_ORIGINAL)
                 val reloadPatched = js.contains(WX_RELOAD_ORIGINAL) && js.contains(QW_RELOAD_ORIGINAL)
                 val netSafePatched = js.contains(SAFE_SPAWN_ORIGINAL) && js.contains(SAFE_MOVE_ORIGINAL) && js.contains(SAFE_GAME_STATE_ORIGINAL) && js.contains(SAFE_FIN_BLDG_ORIGINAL) && js.contains(SAFE_LVL_UP_ORIGINAL) && js.contains(SAFE_HW_ORIGINAL) && js.contains(SAFE_PW_ORIGINAL) && js.contains(SAFE_UW_ORIGINAL) && js.contains(SAFE_JW_ORIGINAL) && js.contains(SAFE_ITERATE_BLDG_ORIGINAL) && js.contains(SAFE_XW_LASER_ORIGINAL) && js.contains(SAFE_YW_GUN_ORIGINAL)
-                val syncArchPatched = js.contains(SAFE_YW_MISSING_ORIGINAL) && js.contains(SAFE_YW_ALIVE_ORIGINAL) && js.contains(SAFE_YW_POS_ORIGINAL) && js.contains(SAFE_VW_ORIGINAL) && js.contains(SAFE_GW_POS_ORIGINAL) && js.contains(SAFE_LW_DELTA_ORIGINAL) && js.contains(SAFE_CW_PAUSE_ORIGINAL) && js.contains(SAFE_WW_OBS_ORIGINAL) && js.contains(SAFE_LOOP_PK_ORIGINAL)
+                val syncArchPatched = js.contains(SAFE_YW_MISSING_ORIGINAL) && js.contains(SAFE_YW_ALIVE_ORIGINAL) && js.contains(SAFE_YW_POS_ORIGINAL) && js.contains(SAFE_VW_ORIGINAL) && js.contains(SAFE_GW_POS_ORIGINAL) && js.contains(SAFE_LW_DELTA_ORIGINAL) && js.contains(SAFE_YW_TRY_ORIGINAL) && js.contains(SAFE_YW_END_ORIGINAL) && js.contains(SAFE_CW_PAUSE_ORIGINAL) && js.contains(SAFE_WW_OBS_ORIGINAL) && js.contains(SAFE_LOOP_PK_ORIGINAL)
                 val safeStatsPatched = js.contains(SAFE_ECO_ON_ORIGINAL) && js.contains(SAFE_VB_ORIGINAL) && js.contains(SAFE_STATS_TICK_ORIGINAL) && js.contains(SAFE_END_TBL_HEAD_ORIGINAL) && js.contains(SAFE_END_TBL_ROW_ORIGINAL) && js.contains(SAFE_CHART_SELF_ORIGINAL) && js.contains(SAFE_CHART_ROW_ORIGINAL)
                 val safeZwPatched = js.contains(SAFE_ZW_ORIGINAL) && js.contains(SAFE_PX_ORDER_ORIGINAL)
                 val safeUnitNamePatched = js.contains(SAFE_MV_ORIGINAL) && js.contains(SAFE_E0_ORIGINAL) && js.contains(SAFE_D_ORIGINAL) && js.contains(SAFE_H0_ORIGINAL) && js.contains(SAFE_N1_ORIGINAL) && js.contains(SAFE_JM_ORIGINAL) && js.contains(SAFE_P_ORIGINAL) && js.contains(SAFE_DEATH_ON_ORIGINAL) && js.contains(SAFE_YW_UNITNAME_ORIGINAL)
@@ -913,6 +921,8 @@ object LocalAssetInterceptor {
                 js = js.replace(SAFE_VW_ORIGINAL, SAFE_VW_PATCHED)
                 js = js.replace(SAFE_GW_POS_ORIGINAL, SAFE_GW_POS_PATCHED)
                 js = js.replace(SAFE_LW_DELTA_ORIGINAL, SAFE_LW_DELTA_PATCHED)
+                js = js.replace(SAFE_YW_TRY_ORIGINAL, SAFE_YW_TRY_PATCHED)
+                js = js.replace(SAFE_YW_END_ORIGINAL, SAFE_YW_END_PATCHED)
                 js = js.replace(SAFE_CW_PAUSE_ORIGINAL, SAFE_CW_PAUSE_PATCHED)
                 js = js.replace(SAFE_WW_OBS_ORIGINAL, SAFE_WW_OBS_PATCHED)
                 js = js.replace(SAFE_LOOP_PK_ORIGINAL, SAFE_LOOP_PK_PATCHED)

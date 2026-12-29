@@ -70,7 +70,17 @@
   var peerSnapSentAt = {};
 
   function triggerKeyframeWindow(ms) {
-    window.__ST_keyframeUntil = Date.now() + (ms || 2500);
+    if (typeof window.__ST_triggerKeyframe === 'function') {
+      window.__ST_triggerKeyframe(ms || 3000);
+    } else {
+      window.__ST_keyframeUntil = Date.now() + (ms || 3000);
+    }
+  }
+
+  function ensureHostNetworkSync() {
+    if (typeof window.__ST_ensureNetworkSync === 'function') {
+      try { window.__ST_ensureNetworkSync(); } catch (e) {}
+    }
   }
 
   window.__ST_onMissingUnit = function (uid) {
@@ -91,7 +101,8 @@
   function sendSpectateSnapshotToPeer(peerId) {
     if (!peerId || !window.STP2P || !window.STEngine || typeof window.STEngine.exportBattleSnapshot !== 'function') return;
     try {
-      triggerKeyframeWindow(2500);
+      ensureHostNetworkSync();
+      triggerKeyframeWindow(3500);
       var snap = window.STEngine.exportBattleSnapshot();
       var unitCount = (snap && Array.isArray(snap.units)) ? snap.units.length : 0;
       if (window.__STLog) window.__STLog('NET', 'Sending spectate snapshot to ' + peerId + ' (' + unitCount + ' units)');
@@ -231,14 +242,14 @@
     return remoteRoomIndexMap[remoteId];
   }
 
-  function broadcast(n, params, excludeSock, fromRemote) {
+  function broadcast(n, params, excludeSock, fromRemote, excludePeerId) {
     clients.forEach(function (_info, sock) {
       if (sock !== excludeSock && sock.readyState === 1) {
         deliver(sock, n, params);
       }
     });
     if (!fromRemote && p2pActive() && p2pIsHost()) {
-      window.STP2P.broadcast({ st_s2c: true, n: n, params: params });
+      window.STP2P.broadcast({ st_s2c: true, n: n, params: params }, excludePeerId);
     }
   }
 
@@ -589,6 +600,8 @@
       // Drop late-joining peer directly into the live match as a spectator (team 0) without duplicate game_rooms/all_players_ready
       r.running = true;
       r.waiting = false;
+      ensureHostNetworkSync();
+      triggerKeyframeWindow(3500);
       broadcast('game_rooms', [JSON.stringify(rooms)]);
       broadcast('chat message', [pKey + ' joined as spectator.', true]);
       if (!lateJoinStateSent[peerId]) {
@@ -1329,7 +1342,8 @@
               });
             } catch (e) {}
           }
-          triggerKeyframeWindow(3000);
+          ensureHostNetworkSync();
+          triggerKeyframeWindow(3500);
           setTimeout(function () { sendSpectateSnapshotToPeer(obsPid); }, 350);
           setTimeout(function () { sendSpectateSnapshotToPeer(obsPid); }, 2000);
           break;
@@ -1439,25 +1453,29 @@
           if (p003 && (p003.isObserver || Number(p003.team) === 0)) {
             break;
           }
-          broadcast('move_from_server', [params[0]], sock);
+          var senderPid003 = (overrideInfo && overrideInfo._peerId) ? overrideInfo._peerId : undefined;
+          broadcast('move_from_server', [params[0]], sock, false, senderPid003);
         }
         break;
 
       case 'finished_building_client':
         if (p2pActive() && p2pIsHost()) {
-          broadcast('finished_building_server', [params[0]], sock);
+          var senderPidFb = (overrideInfo && overrideInfo._peerId) ? overrideInfo._peerId : undefined;
+          broadcast('finished_building_server', [params[0]], sock, false, senderPidFb);
         }
         break;
 
       case 'finished_tech':
         if (p2pActive() && p2pIsHost()) {
-          broadcast('finished_tech_from_server', [params[0], params[1], playerName], sock);
+          var senderPidFt = (overrideInfo && overrideInfo._peerId) ? overrideInfo._peerId : undefined;
+          broadcast('finished_tech_from_server', [params[0], params[1], playerName], sock, false, senderPidFt);
         }
         break;
 
       case 'eco_stats':
         if (p2pActive() && p2pIsHost() && params[0]) {
-          broadcast('eco_stats_from_server', [params[0]], sock);
+          var senderPidEs = (overrideInfo && overrideInfo._peerId) ? overrideInfo._peerId : undefined;
+          broadcast('eco_stats_from_server', [params[0]], sock, false, senderPidEs);
         }
         break;
 
@@ -1469,6 +1487,8 @@
         if (inMatch && p2pActive() && p2pIsHost() && overrideInfo && overrideInfo._peerId) {
           var reqPid = overrideInfo._peerId;
           var nowSnap = Date.now();
+          ensureHostNetworkSync();
+          triggerKeyframeWindow(3500);
           if (!peerSnapSentAt[reqPid] || nowSnap - peerSnapSentAt[reqPid] >= 1500) {
             peerSnapSentAt[reqPid] = nowSnap;
             sendSpectateSnapshotToPeer(reqPid);
