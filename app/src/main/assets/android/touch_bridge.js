@@ -932,6 +932,9 @@
     }, true);
   }
 
+  var lastMenuStyleCheckMs = 0;
+  var lastInGameDomSyncMs = 0;
+
   function syncBuildMenuSafety(eng, inGame) {
     if (!inGame || !eng) {
       clearMenuArm();
@@ -940,26 +943,35 @@
     var container = document.getElementById('command_window_container');
     var hasSel = eng.hasSelection();
     var placing = eng.isPlacing();
+    var nowMs = Date.now();
     // Safety net against ghost build menu appearing when no unit/building is selected
     if (!hasSel && !placing) {
-      if (container && window.getComputedStyle(container).visibility !== 'hidden') {
-        container.style.visibility = 'hidden';
+      var needDeepCheck = (nowMs - lastMenuStyleCheckMs) > 900;
+      if (container) {
+        if (container.style.visibility !== 'hidden' || (needDeepCheck && window.getComputedStyle(container).visibility !== 'hidden')) {
+          container.style.visibility = 'hidden';
+        }
       }
-      var menus = document.querySelectorAll('#command_window_container .unit_menu');
-      for (var mi = 0; mi < menus.length; mi++) {
-        if (window.getComputedStyle(menus[mi]).display !== 'none') {
-          menus[mi].style.display = 'none';
+      if (needDeepCheck) {
+        lastMenuStyleCheckMs = nowMs;
+        var menus = document.querySelectorAll('#command_window_container .unit_menu');
+        for (var mi = 0; mi < menus.length; mi++) {
+          if (menus[mi].style.display !== 'none' || window.getComputedStyle(menus[mi]).display !== 'none') {
+            menus[mi].style.display = 'none';
+          }
         }
       }
       if (armedMenuCellKey) clearMenuArm();
       return;
     }
     if (armedMenuCellKey) {
-      var menuHidden = !container || window.getComputedStyle(container).visibility === 'hidden' ||
+      var menuHidden = !container || container.style.visibility === 'hidden' ||
+        container.style.display === 'none' || window.getComputedStyle(container).visibility === 'hidden' ||
         window.getComputedStyle(container).display === 'none';
       var cellGone = !armedMenuCellEl || !armedMenuCellEl.isConnected;
       var parentMenu = armedMenuCellEl && armedMenuCellEl.closest ? armedMenuCellEl.closest('.unit_menu') : null;
-      var parentHidden = !parentMenu || window.getComputedStyle(parentMenu).display === 'none' ||
+      var parentHidden = !parentMenu || parentMenu.style.display === 'none' ||
+        window.getComputedStyle(parentMenu).display === 'none' ||
         window.getComputedStyle(parentMenu).visibility === 'hidden';
       var curKey = typeof eng.getSelectedCommandUnitKey === 'function' ? eng.getSelectedCommandUnitKey() : '';
       var curName = curKey ? curKey.split(':')[0] : '';
@@ -981,31 +993,36 @@
     setInterval(function () {
       bindGameTouch();
       bindBuildMenuTwoStep();
-      injectUiScaleOption();
-      syncMatchSetupLayout();
       if ((mode === 'box_select' || systemGestureActive) && lastTouchActivity > 0 && Date.now() - lastTouchActivity > 1200) {
         abortGesture(true);
       }
       var eng = engine();
-      syncEditorUi(eng);
-      syncP2PUi();
-      syncInGameTabButton(eng);
-      syncCancelBuildingButton(eng);
-      if (window.STI18N) {
-        if (typeof window.STI18N.injectLanguageSwitcher === 'function') window.STI18N.injectLanguageSwitcher();
-        if (typeof window.STI18N.applyDom === 'function') window.STI18N.applyDom();
-      }
       var res = document.getElementById('resources');
       var load = document.getElementById('load_screen');
-      var loadVisible = load && window.getComputedStyle(load).display !== 'none';
-      var inGame = (eng && eng.isInGame()) || (res && window.getComputedStyle(res).display !== 'none');
+      var loadVisible = load && load.style.display !== 'none' && window.getComputedStyle(load).display !== 'none';
+      var inGame = (eng && eng.isInGame()) || (res && res.style.display !== 'none' && window.getComputedStyle(res).display !== 'none');
       var inEd = !!(eng && typeof eng.isEditorMode === 'function' && eng.isEditorMode());
       var state = inGame ? 'playing' : (loadVisible ? 'loading' : (inEd ? 'editor' : 'lobby'));
 
+      var now = Date.now();
+      if (!inGame || (now - lastInGameDomSyncMs) > 2500) {
+        lastInGameDomSyncMs = now;
+        injectUiScaleOption();
+        if (!inGame) syncMatchSetupLayout();
+        if (window.STI18N) {
+          if (typeof window.STI18N.injectLanguageSwitcher === 'function') window.STI18N.injectLanguageSwitcher();
+          if (!inGame && typeof window.STI18N.applyDom === 'function') window.STI18N.applyDom();
+        }
+      }
+      if (!inGame || document.body.classList.contains('st-editor-mode')) syncEditorUi(eng);
+      syncP2PUi();
+      syncInGameTabButton(eng);
+      syncCancelBuildingButton(eng);
+
       syncBuildMenuSafety(eng, inGame);
 
-      if (inGame && eng && typeof eng.scrubGhostGrid === 'function' && Date.now() - lastGhostScrubMs > 2500) {
-        lastGhostScrubMs = Date.now();
+      if (inGame && eng && typeof eng.scrubGhostGrid === 'function' && now - lastGhostScrubMs > 10000) {
+        lastGhostScrubMs = now;
         var clearedNodes = eng.scrubGhostGrid();
         if (clearedNodes > 0) {
           emitLog('INFO', 'Cleared ' + clearedNodes + ' stale invisible pathfinding tile(s)');

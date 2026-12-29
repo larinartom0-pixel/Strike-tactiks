@@ -470,15 +470,15 @@ object LocalAssetInterceptor {
     private const val YF_GHOST_ORIGINAL =
         """if(n.nodes[g][p].walkable==false){var m=zp(p,g,n,undefined,undefined,true,e);if(m==undefined){console.log("there are none");return}g=m[1];p=m[0]}if(e.nextWalkToNode!=undefined){e.nextWalkToNode.walkable=true}if(n.nodes[g]!=undefined&&n.nodes[g][p]!=undefined){n.nodes[g][p].walkable=false;e.goToMatrixNode=n.nodes[g][p]}"""
     private const val YF_GHOST_PATCHED =
-        """if(l===G&&window.__ST_clearIfGhostNode){window.__ST_clearIfGhostNode(p,g,e);window.__ST_clearIfGhostNode(c,f,e)}if(n.nodes[g][p].walkable==false){var m=zp(p,g,n,undefined,undefined,true,e);if(m==undefined){console.log("there are none");return}g=m[1];p=m[0]}if(e.nextWalkToNode!=undefined){if(window.__ST_releaseNode){window.__ST_releaseNode(e.nextWalkToNode)}else{e.nextWalkToNode.walkable=true}e.nextWalkToNode=undefined}if(l===G&&n.nodes[g]!=undefined&&n.nodes[g][p]!=undefined&&!n.nodes[g][p].isWater&&!n.nodes[g][p].isMapStatic){n.nodes[g][p].walkable=false;e.goToMatrixNode=n.nodes[g][p]}"""
+        """if(l===G&&window.__ST_clearIfGhostNode){window.__ST_clearIfGhostNode(p,g,e);window.__ST_clearIfGhostNode(c,f,e)}if(n.nodes[g][p].walkable==false){var m=zp(p,g,n,undefined,undefined,true,e);if(m==undefined){console.log("there are none");return}g=m[1];p=m[0]}if(e.nextWalkToNode!=undefined){if(window.__ST_releaseNode){window.__ST_releaseNode(e.nextWalkToNode)}else{e.nextWalkToNode.walkable=true}e.nextWalkToNode=undefined}if(l===G&&n.nodes[g]!=undefined&&n.nodes[g][p]!=undefined&&!n.nodes[g][p].isWater&&!n.nodes[g][p].isMapStatic){n.nodes[g][p].walkable=false;e.goToMatrixNode=n.nodes[g][p];if(window.__ST_lockNode){window.__ST_lockNode(n.nodes[g][p])}}"""
     private const val VF_RETRY_ORIGINAL =
         """var u=dh.findPath(a,r,o,s,h);if(u[0]==undefined){tp(n);np(n);n.animations.currentAnim.stop();return;"""
     private const val VF_RETRY_PATCHED =
-        """var u=dh.findPath(a,r,o,s,h);if(u[0]==undefined){if(t===G&&window.__ST_scrubGhostGrid){window.__ST_scrubGhostGrid();h=staticGrid.clone();h=Xf(h)}if(h.nodes[r]&&h.nodes[r][a]){h.nodes[r][a].walkable=true}if(h.nodes[s]&&h.nodes[s][o]){h.nodes[s][o].walkable=true}u=dh.findPath(a,r,o,s,h)}if(u[0]==undefined){tp(n);np(n);if(n.animations&&n.animations.currentAnim){n.animations.currentAnim.stop()}return;"""
+        """var u=dh.findPath(a,r,o,s,h);if(u[0]==undefined){var _stC=0;if(t===G&&window.__ST_scrubGhostGrid){_stC=window.__ST_scrubGhostGrid(true)}var _stFix=(h.nodes[r]&&h.nodes[r][a]&&!h.nodes[r][a].walkable)||(h.nodes[s]&&h.nodes[s][o]&&!h.nodes[s][o].walkable);if(_stC>0||_stFix){if(_stC>0&&t===G){h=staticGrid.clone();h=Xf(h)}if(h.nodes[r]&&h.nodes[r][a]){h.nodes[r][a].walkable=true}if(h.nodes[s]&&h.nodes[s][o]){h.nodes[s][o].walkable=true}u=dh.findPath(a,r,o,s,h)}}if(u[0]==undefined){tp(n);np(n);if(n.animations&&n.animations.currentAnim){n.animations.currentAnim.stop()}return;"""
     private const val VF_FINAL_NODE_ORIGINAL =
         """var y=q(Phaser.Math.snapToFloor(n.endOfPath[1],t)/t);var b=q(Phaser.Math.snapToFloor(n.endOfPath[0],t)/t);if(staticGrid.nodes[y]!=undefined&&staticGrid.nodes[y][b]!=undefined){staticGrid.nodes[y][b].walkable=false;n.finalNode=staticGrid.nodes[y][b]}"""
     private const val VF_FINAL_NODE_PATCHED =
-        """var _fs=(typeof G==="number"&&G>0)?G:t;var y=q(Phaser.Math.snapToFloor(n.endOfPath[1],_fs)/_fs);var b=q(Phaser.Math.snapToFloor(n.endOfPath[0],_fs)/_fs);if(staticGrid.nodes[y]!=undefined&&staticGrid.nodes[y][b]!=undefined&&staticGrid.nodes[y][b].walkable&&!staticGrid.nodes[y][b].isWater&&!staticGrid.nodes[y][b].isMapStatic){staticGrid.nodes[y][b].walkable=false;n.finalNode=staticGrid.nodes[y][b]}"""
+        """var _fs=(typeof G==="number"&&G>0)?G:t;var y=q(Phaser.Math.snapToFloor(n.endOfPath[1],_fs)/_fs);var b=q(Phaser.Math.snapToFloor(n.endOfPath[0],_fs)/_fs);if(staticGrid.nodes[y]!=undefined&&staticGrid.nodes[y][b]!=undefined&&staticGrid.nodes[y][b].walkable&&!staticGrid.nodes[y][b].isWater&&!staticGrid.nodes[y][b].isMapStatic){staticGrid.nodes[y][b].walkable=false;n.finalNode=staticGrid.nodes[y][b];if(window.__ST_lockNode){window.__ST_lockNode(staticGrid.nodes[y][b])}}"""
     private const val TP_RELEASE_ORIGINAL =
         """e.timesWaited=0;clearInterval(e.waitInt);"""
     private const val TP_RELEASE_PATCHED =
@@ -491,6 +491,46 @@ object LocalAssetInterceptor {
         """var i=true;if(f!=undefined){if(f.unitName==e.unitName){i=false}}if(i){$("#"+t).css({width:0,visibility:"hidden"})}$("#"+t).show();"""
     private const val DOLLAR0_FIX_PATCHED =
         """var i=true;if(typeof f!=="undefined"&&f&&f.alive!==false&&f.selected&&typeof X!=="undefined"&&X&&X.length>0&&X.indexOf(f)!==-1&&f.unitName==e.unitName){i=false}if(i){$("#"+t).css({display:"none",width:0,visibility:"hidden"})}else{$("#"+t).css({display:"block",visibility:"visible",width:"auto"})}"""
+    private const val HP_LOCK_ORIGINAL =
+        """staticGrid.nodes[o][s].walkable=false;t.nextWalkToNode=staticGrid.nodes[o][s]}else{i.nodes[a][n].walkable=false;t.nextWalkToNode=i.nodes[a][n]}"""
+    private const val HP_LOCK_PATCHED =
+        """if(staticGrid.nodes[o]&&staticGrid.nodes[o][s]){staticGrid.nodes[o][s].walkable=false;t.nextWalkToNode=staticGrid.nodes[o][s];if(window.__ST_lockNode){window.__ST_lockNode(staticGrid.nodes[o][s])}}}else{i.nodes[a][n].walkable=false;t.nextWalkToNode=i.nodes[a][n];if(window.__ST_lockNode){window.__ST_lockNode(i.nodes[a][n])}}"""
+    private const val HP_WAIT_LOCK_ORIGINAL =
+        """if(i.nodes[a][n].walkable){if(t.nextWalkToNode!=undefined){t.nextWalkToNode.walkable=true}t.timesWaited=0;i.nodes[a][n].walkable=false;t.nextWalkToNode=i.nodes[a][n];clearInterval(t.waitInt);up(t);${'$'}f(t)}"""
+    private const val HP_WAIT_LOCK_PATCHED =
+        """if(i.nodes[a][n].walkable){if(t.nextWalkToNode!=undefined){if(window.__ST_releaseNode){window.__ST_releaseNode(t.nextWalkToNode)}else{t.nextWalkToNode.walkable=true}}t.timesWaited=0;i.nodes[a][n].walkable=false;t.nextWalkToNode=i.nodes[a][n];if(window.__ST_lockNode){window.__ST_lockNode(i.nodes[a][n])}clearInterval(t.waitInt);up(t);${'$'}f(t)}"""
+    private const val SPAWN_LOCK_ORIGINAL =
+        """g.nextWalkToNode=staticGrid.nodes[y][v];g.nextWalkToNode.walkable=false"""
+    private const val SPAWN_LOCK_PATCHED =
+        """g.nextWalkToNode=staticGrid.nodes[y][v];g.nextWalkToNode.walkable=false;if(window.__ST_lockNode){window.__ST_lockNode(g.nextWalkToNode)}"""
+    private const val HM_NO_LEAK_ORIGINAL =
+        """function Hm(e,t){if(t.parent==null){return}if(t.parent.isAuth==false||${'$'}n==false){if(e){t.visible=true}else{t.visible=false}return}if(e){var i=z.add.tween(t).to({alpha:1},300,Phaser.Easing.Linear.None,false);i.onComplete.add(function(){t.visible=true})}else{var i=z.add.tween(t).to({alpha:0},300,Phaser.Easing.Linear.None,false);i.onComplete.add(function(){t.visible=false})}i.start()}"""
+    private const val HM_NO_LEAK_PATCHED =
+        """function Hm(e,t){if(!t||t.parent==null){return}var _v=!!e;if(t.__stVisTarget===_v&&t.visible===_v&&t.alpha===(_v?1:0)){return}t.__stVisTarget=_v;t.visible=_v;t.alpha=_v?1:0}"""
+    private const val PY_NO_TWEEN_ORIGINAL =
+        """var l=z.rnd.between(6,10)/50*(r+o)*-1;z.add.tween(e.burners[s].scale).to({x:l},100,Phaser.Easing.Linear.None,true)"""
+    private const val PY_NO_TWEEN_PATCHED =
+        """if(!e.inCamera||!e.visible){continue}var l=z.rnd.between(6,10)/50*(r+o)*-1;if(e.burners[s]&&e.burners[s].scale){e.burners[s].scale.x=l}"""
+    private const val SP_SAFE_ORIGINAL =
+        """var n=setInterval(function(){var e=Phaser.Math.distance(t.x,t.y,i.x,i.y);if(e>80){clearInterval(n);t.isWaiting=false;t.moveTween.resume();up(t)}},500)"""
+    private const val SP_SAFE_PATCHED =
+        """var n=setInterval(function(){if(!t||t.alive===false||!t.moveTween||!i||i.alive===false){clearInterval(n);if(t){t.isWaiting=false}return}var e=Phaser.Math.distance(t.x,t.y,i.x,i.y);if(e>80){clearInterval(n);t.isWaiting=false;t.moveTween.resume();up(t)}},500)"""
+    private const val EV_DROID_ORIGINAL =
+        """if(e.targetingSilo!=undefined){e.distanceToStop=10}var o=e.unitToBuild==undefined&&e.plantPoint==undefined;e.isIdle=o;if(o&&e.goToTarget==undefined){e.goToTarget={x:e.x,y:e.y}}var l=e.distanceToStop;if(e.goToTarget!=undefined){var a=Phaser.Math.distance(e.x,e.y,e.goToTarget.x,e.goToTarget.y)}if(a>l&&e.goToTarget!=undefined){e.hovering=false;e.body.maxVelocity.setTo(e.attributes.maxVelocity);e.isIdle=false;wv(e,e.goToTarget);z.physics.arcade.velocityFromRotation(e.rotation,e.attributes.maxVelocity,e.body.velocity)}else{zv(e)}"""
+    private const val EV_DROID_PATCHED =
+        """if(e.targetingSilo!=undefined&&e.targetingSilo.alive===false){e.targetingSilo=undefined;e.goToTarget=undefined}if(e.targetingSilo!=undefined){e.distanceToStop=42}var o=e.unitToBuild==undefined&&e.plantPoint==undefined;e.isIdle=o;if(o&&e.goToTarget==undefined){e.goToTarget={x:e.x,y:e.y}}var l=e.distanceToStop;if(e.goToTarget!=undefined){var a=Phaser.Math.distance(e.x,e.y,e.goToTarget.x,e.goToTarget.y)}if(a>l&&e.goToTarget!=undefined){e.hovering=false;var _mv=e.attributes.maxVelocity;e.body.maxVelocity.setTo(_mv);e.isIdle=false;if((e.targetingSilo!=undefined||e.plantPoint!=undefined)&&a<150){e.body.angularVelocity=0;e.timeTurningLeft=0;e.timeTurningRight=0;e.rotation=Phaser.Math.angleBetween(e.x,e.y,e.goToTarget.x,e.goToTarget.y);if(e.targetingSilo!=undefined&&a<95){_mv=Math.min(_mv,Math.max(48,a*1.15))}}else{wv(e,e.goToTarget)}z.physics.arcade.velocityFromRotation(e.rotation,_mv,e.body.velocity)}else{zv(e)}"""
+    private const val RV_DROID_ORIGINAL =
+        """if(e.plantPoint!=undefined&&e.isAuth){var i=e.plantPoint.plant.resourceType;if(e[i]>=Re[i].capacity){nv(e,i,true);if(e.targetingSilo!=undefined){var t=Phaser.Math.distance(e.x,e.y,e.targetingSilo.x,e.targetingSilo.y);if(t<50){if(F.players[e.playerKey]!=undefined){F.players[e.playerKey].resources[i]+=e[i]}ob(e.playerKey,m(i)+" Collected",e[i]);e[i]=0;lv(e,i);e.targetingSilo=undefined;nv(e,i,false);return}}Hm(false,e.laserImage);e.goToTarget=Xm(e);return}}"""
+    private const val RV_DROID_PATCHED =
+        """if(e.plantPoint!=undefined&&e.plantPoint.plant&&e.isAuth){var i=e.plantPoint.plant.resourceType;if(e[i]>=Re[i].capacity){nv(e,i,true);if(e.targetingSilo!=undefined&&e.targetingSilo.alive===false){e.targetingSilo=undefined}if(e.targetingSilo!=undefined){var t=Phaser.Math.distance(e.x,e.y,e.targetingSilo.x,e.targetingSilo.y);if(t<72){if(F.players[e.playerKey]!=undefined){F.players[e.playerKey].resources[i]+=e[i]}ob(e.playerKey,m(i)+" Collected",e[i]);e[i]=0;lv(e,i);e.targetingSilo=undefined;nv(e,i,false);return}Hm(false,e.laserImage);e.goToTarget=e.targetingSilo;return}Hm(false,e.laserImage);e.goToTarget=Xm(e);return}}"""
+    private const val WV_CLAMP_ORIGINAL =
+        """if(Cp(e.rotation,a)&&e.timeTurningRight<500){e.body.angularVelocity+=P;e.timeTurningRight++;"""
+    private const val WV_CLAMP_PATCHED =
+        """if(Cp(e.rotation,a)&&e.timeTurningRight<500){e.body.angularVelocity=Math.min(220,e.body.angularVelocity+P);e.timeTurningRight++;"""
+    private const val WV_CLAMP_L_ORIGINAL =
+        """else if(e.timeTurningLeft<500){e.body.angularVelocity-=P;e.timeTurningLeft++;"""
+    private const val WV_CLAMP_L_PATCHED =
+        """else if(e.timeTurningLeft<500){e.body.angularVelocity=Math.max(-220,e.body.angularVelocity-P);e.timeTurningLeft++;"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -728,6 +768,7 @@ object LocalAssetInterceptor {
                 val lobbyP2pPatched = js.contains(SAFE_SERVER_INFO_ORIGINAL) && js.contains(SAFE_TOTAL_PLAYERS_ORIGINAL)
                 val pathFixPatched = js.contains(MAP_STATIC_TAG_ORIGINAL) && js.contains(HF_SAFE_ORIGINAL) && js.contains(LP_SAFE_ORIGINAL) && js.contains(HP_SAFE_ORIGINAL) && js.contains(YF_CLEAN_ORIGINAL) && js.contains(YF_GHOST_ORIGINAL) && js.contains(VF_RETRY_ORIGINAL) && js.contains(VF_FINAL_NODE_ORIGINAL) && js.contains(TP_RELEASE_ORIGINAL)
                 val ghostMenuPatched = js.contains(ND_FIX_ORIGINAL) && js.contains(DOLLAR0_FIX_ORIGINAL)
+                val perfWorkerPatched = js.contains(HP_LOCK_ORIGINAL) && js.contains(HP_WAIT_LOCK_ORIGINAL) && js.contains(SPAWN_LOCK_ORIGINAL) && js.contains(HM_NO_LEAK_ORIGINAL) && js.contains(PY_NO_TWEEN_ORIGINAL) && js.contains(SP_SAFE_ORIGINAL) && js.contains(EV_DROID_ORIGINAL) && js.contains(RV_DROID_ORIGINAL) && js.contains(WV_CLAMP_ORIGINAL) && js.contains(WV_CLAMP_L_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -837,11 +878,21 @@ object LocalAssetInterceptor {
                 js = js.replace(TP_RELEASE_ORIGINAL, TP_RELEASE_PATCHED)
                 js = js.replace(ND_FIX_ORIGINAL, ND_FIX_PATCHED)
                 js = js.replace(DOLLAR0_FIX_ORIGINAL, DOLLAR0_FIX_PATCHED)
+                js = js.replace(HP_LOCK_ORIGINAL, HP_LOCK_PATCHED)
+                js = js.replace(HP_WAIT_LOCK_ORIGINAL, HP_WAIT_LOCK_PATCHED)
+                js = js.replace(SPAWN_LOCK_ORIGINAL, SPAWN_LOCK_PATCHED)
+                js = js.replace(HM_NO_LEAK_ORIGINAL, HM_NO_LEAK_PATCHED)
+                js = js.replace(PY_NO_TWEEN_ORIGINAL, PY_NO_TWEEN_PATCHED)
+                js = js.replace(SP_SAFE_ORIGINAL, SP_SAFE_PATCHED)
+                js = js.replace(EV_DROID_ORIGINAL, EV_DROID_PATCHED)
+                js = js.replace(RV_DROID_ORIGINAL, RV_DROID_PATCHED)
+                js = js.replace(WV_CLAMP_ORIGINAL, WV_CLAMP_PATCHED)
+                js = js.replace(WV_CLAMP_L_ORIGINAL, WV_CLAMP_L_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

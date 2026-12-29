@@ -20,8 +20,20 @@ window.__ST_nodeHasLiveObject = function(node) {
   }
   return false;
 };
+window.__ST_lockedNodes = new Set();
+window.__ST_lastScrubMs = 0;
+window.__ST_lastRetryScrubMs = 0;
+window.__ST_lockNode = function(node) {
+  if (!node || node.isWater || node.isMapStatic) return;
+  try {
+    if (window.__ST_lockedNodes) window.__ST_lockedNodes.add(node);
+  } catch (e) {}
+};
 window.__ST_releaseNode = function(node) {
   if (!node) return;
+  try {
+    if (window.__ST_lockedNodes) window.__ST_lockedNodes.delete(node);
+  } catch (e) {}
   if (node.isWater || node.isMapStatic) return;
   if (window.__ST_nodeHasLiveObject(node)) return;
   node.walkable = true;
@@ -47,14 +59,24 @@ window.__ST_clearIfGhostNode = function(col, row, ignoreUnit) {
     }
     if (!reserved) {
       node.walkable = true;
+      if (window.__ST_lockedNodes) window.__ST_lockedNodes.delete(node);
       return true;
     }
   } catch (e) {}
   return false;
 };
-window.__ST_scrubGhostGrid = function() {
+window.__ST_scrubGhostGrid = function(forRetry) {
   try {
     if (typeof staticGrid === "undefined" || !staticGrid || !staticGrid.nodes) return 0;
+    if (!window.__ST_lockedNodes || window.__ST_lockedNodes.size === 0) return 0;
+    var now = Date.now();
+    if (forRetry) {
+      if (now - (window.__ST_lastRetryScrubMs || 0) < 8000) return 0;
+      window.__ST_lastRetryScrubMs = now;
+    } else if (now - (window.__ST_lastScrubMs || 0) < 2000) {
+      return 0;
+    }
+    window.__ST_lastScrubMs = now;
     var reserved = new Set();
     if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
       U.forEachAlive(function(u) {
@@ -67,17 +89,20 @@ window.__ST_scrubGhostGrid = function() {
       });
     }
     var cleared = 0;
-    for (var y = 0; y < staticGrid.nodes.length; y++) {
-      var row = staticGrid.nodes[y];
-      if (!row) continue;
-      for (var x = 0; x < row.length; x++) {
-        var node = row[x];
-        if (!node || node.walkable || node.isWater || node.isMapStatic) continue;
-        if (window.__ST_nodeHasLiveObject(node)) continue;
-        if (reserved.has(node)) continue;
+    var toDelete = [];
+    window.__ST_lockedNodes.forEach(function(node) {
+      if (!node || node.walkable || node.isWater || node.isMapStatic || window.__ST_nodeHasLiveObject(node)) {
+        toDelete.push(node);
+        return;
+      }
+      if (!reserved.has(node)) {
         node.walkable = true;
+        toDelete.push(node);
         cleared++;
       }
+    });
+    for (var di = 0; di < toDelete.length; di++) {
+      window.__ST_lockedNodes.delete(toDelete[di]);
     }
     return cleared;
   } catch (e) {
