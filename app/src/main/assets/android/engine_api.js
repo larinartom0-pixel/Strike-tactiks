@@ -1,6 +1,7 @@
 window.__ST_MOBILE_MODE = true;
 window.__ST_MOBILE_PLACE_CONFIRM = false;
-window.__ST_mobileNoShadows = true;
+window.__ST_mobileNoShadows = false;
+window.__ST_shadowZoomingUntil = 0;
 window.__ST_getMinimapScale = function() {
   var baseH = Math.max(240, window.innerHeight || 380);
   var baseScale = Math.max(0.42, Math.min(0.60, (baseH * 0.255) / 180));
@@ -246,6 +247,7 @@ window.STEngine = {
       var centerX = z.camera.x + viewW / 2;
       var centerY = z.camera.y + viewH / 2;
       n = clamped;
+      window.__ST_shadowZoomingUntil = Date.now() + 260;
       var w = Math.max(320, Math.round(baseW * n));
       var h = Math.max(200, Math.round(baseH * n));
       if (z.renderer) {

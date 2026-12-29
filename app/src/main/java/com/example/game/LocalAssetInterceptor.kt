@@ -551,6 +551,14 @@ object LocalAssetInterceptor {
         """if(Kn){shadowRenderTextureScale=1;Ca=z.add.renderTexture(z.camera.width*shadowRenderTextureScale,z.camera.height*shadowRenderTextureScale);shadowsRenderTextureSprite=z.add.sprite(0,0,Ca);shadowsRenderTextureSprite.fixedToCamera=true;shadowsRenderTextureSprite.tint=0;shadowsRenderTextureSprite.alpha=Ps}"""
     private const val SHADOW_RT_INIT_PATCHED =
         """if(Kn){shadowRenderTextureScale=1;var _sw=window.__ST_mobileNoShadows?16:z.camera.width*shadowRenderTextureScale;var _sh=window.__ST_mobileNoShadows?16:z.camera.height*shadowRenderTextureScale;Ca=z.add.renderTexture(_sw,_sh);shadowsRenderTextureSprite=z.add.sprite(0,0,Ca);shadowsRenderTextureSprite.fixedToCamera=true;shadowsRenderTextureSprite.tint=0;shadowsRenderTextureSprite.alpha=Ps;if(window.__ST_mobileNoShadows){shadowsRenderTextureSprite.visible=false}}"""
+    private const val SHADOW_KN_MODE_ORIGINAL =
+        """var ${'$'}n=false;var Kn=true;"""
+    private const val SHADOW_KN_MODE_PATCHED =
+        """var ${'$'}n=false;var Kn=false;"""
+    private const val SHADOW_GROUP_ORIGINAL =
+        """shadows=z.add.spriteBatch();"""
+    private const val SHADOW_GROUP_PATCHED =
+        """shadows=z.add.group();"""
     private const val SHADOW_CG_NO_RESIZE_ORIGINAL =
         """if(Kn&&Ca!=undefined){Ca.resize(e,t,true)}"""
     private const val SHADOW_CG_NO_RESIZE_PATCHED =
@@ -562,11 +570,31 @@ object LocalAssetInterceptor {
     private const val SHADOW_CORPSE_SKIP_ORIGINAL =
         """if(e){for(var d in on){if(on[d].visible){fv(on[d])}}}"""
     private const val SHADOW_CORPSE_SKIP_PATCHED =
-        """if(e&&!window.__ST_mobileNoShadows){for(var d in on){if(on[d].visible){fv(on[d])}}}"""
+        """if(e&&!window.__ST_mobileNoShadows&&Kn){for(var d in on){if(on[d].visible){fv(on[d])}}}"""
     private const val SHADOW_FV_SKIP_ORIGINAL =
-        """if(Kn){Ca.renderXY(e,e.x-shadowsRenderTextureSprite.x+e.shadow.distanceX,e.y-shadowsRenderTextureSprite.y+e.shadow.distanceY)}"""
+        """function fv(e){if(!e.alive){if(!cv(z,e)){return}}else{if(!e.inCamera)return}if(Kn){Ca.renderXY(e,e.x-shadowsRenderTextureSprite.x+e.shadow.distanceX,e.y-shadowsRenderTextureSprite.y+e.shadow.distanceY)}else{var t=e.x;var i=e.y;if(Gr){t=0;i=0}if(e.shadow!=undefined){e.shadow.x=t+e.shadow.distanceX;e.shadow.y=i+e.shadow.distanceY;if(!Gr){e.shadow.rotation=e.rotation}}for(var n=0;n<e.children.length;n++){if(e.children[n].shadow!=undefined){e.children[n].shadow.x=t+e.children[n].shadow.distanceX;e.children[n].shadow.y=i+e.children[n].shadow.distanceY;if(!Gr){e.children[n].shadow.rotation=e.children[n].rotation}}}}}"""
     private const val SHADOW_FV_SKIP_PATCHED =
-        """if(Kn){if(window.__ST_mobileNoShadows){return}Ca.renderXY(e,e.x-shadowsRenderTextureSprite.x+e.shadow.distanceX,e.y-shadowsRenderTextureSprite.y+e.shadow.distanceY)}"""
+        """function fv(e){if(!e||window.__ST_mobileNoShadows){return}if(window.__ST_shadowZoomingUntil&&Date.now()<window.__ST_shadowZoomingUntil){return}if(!e.alive){if(!cv(z,e)){return}}else{if(!e.inCamera){if(!Kn&&e.shadow&&e.__stShVis){e.shadow.visible=false;e.__stShVis=false;e.__stShDirty=true}return}}if(Kn){Ca.renderXY(e,e.x-shadowsRenderTextureSprite.x+e.shadow.distanceX,e.y-shadowsRenderTextureSprite.y+e.shadow.distanceY);return}var _sh=e.shadow;var _isStatic=(e.unitType==="building"&&e.subType!=="turret")||e.objectType==="plant"||!e.alive;var _vis=!!e.visible;var _f=e.frame;var _rot=e.rotation;var _sx=e.scale?e.scale.x:1;var _sy=e.scale?e.scale.y:1;var _dx=_sh?_sh.distanceX:0;var _dy=_sh?_sh.distanceY:0;if(_sh&&!e.__stShDirty&&e.__stShVis===_vis&&e.__stShX===e.x&&e.__stShY===e.y&&e.__stShRot===_rot&&e.__stShFrame===_f&&e.__stShDx===_dx&&e.__stShDy===_dy&&e.__stShSx===_sx&&e.__stShSy===_sy){if(_isStatic){e.__stShBaked=true}return}var t=e.x;var i=e.y;if(Gr){t=0;i=0}if(_sh!=undefined){_sh.visible=_vis;_sh.x=t+_dx;_sh.y=i+_dy;if(!Gr){_sh.rotation=_rot}if(_f!==undefined&&_sh.frame!==_f){_sh.frame=_f}if(_sh.scale&&(_sh.scale.x!==_sx||_sh.scale.y!==_sy)){_sh.scale.setTo(_sx,_sy)}}for(var n=0;n<e.children.length;n++){var _ch=e.children[n];if(_ch&&_ch.shadow!=undefined){var _cs=_ch.shadow;_cs.visible=_vis;_cs.x=t+_cs.distanceX;_cs.y=i+_cs.distanceY;if(!Gr){_cs.rotation=_ch.rotation}}}e.__stShX=e.x;e.__stShY=e.y;e.__stShRot=_rot;e.__stShFrame=_f;e.__stShDx=_dx;e.__stShDy=_dy;e.__stShSx=_sx;e.__stShSy=_sy;e.__stShVis=_vis;e.__stShDirty=false;if(_isStatic){e.__stShBaked=true}}"""
+    private const val SHADOW_VV_DIRTY_ORIGINAL =
+        """if(r==undefined){if(e.shadow!=undefined&&!Kn){e.shadow.animations.play(t,i,n)}}"""
+    private const val SHADOW_VV_DIRTY_PATCHED =
+        """if(r==undefined){e.__stShDirty=true;e.__stShBaked=false;if(e.shadow!=undefined&&!Kn&&e.shadow.animations){e.shadow.animations.play(t,i,n)}}"""
+    private const val SHADOW_YV_DIRTY_ORIGINAL =
+        """if(n==undefined){if(e.shadow!=undefined&&!Kn){e.shadow.animations.stop(t)}}"""
+    private const val SHADOW_YV_DIRTY_PATCHED =
+        """if(n==undefined){e.__stShDirty=true;e.__stShBaked=false;if(e.shadow!=undefined&&!Kn&&e.shadow.animations){e.shadow.animations.stop(t)}}"""
+    private const val SHADOW_LOOP_BAKE_ORIGINAL =
+        """if(v.visible&&v.inCamera&&e){fv(v)}"""
+    private const val SHADOW_LOOP_BAKE_PATCHED =
+        """if(v.visible&&v.inCamera&&e){if(!v.__stShBaked||v.__stShDirty||v.__stShX!==v.x||v.__stShY!==v.y||v.__stShRot!==v.rotation||v.__stShFrame!==v.frame||v.__stShVis!==v.visible){fv(v)}}else if(!v.visible&&!Kn&&v.shadow&&v.__stShVis){v.shadow.visible=false;v.__stShVis=false;v.__stShDirty=true;v.__stShBaked=false}"""
+    private const val SHADOW_REVIVE_ORIGINAL =
+        """if(!Kn){g.shadow.revive();g.shadow.alpha=Ps}g.shadow.distanceX=g.attributes.shadowXY[0];g.shadow.distanceY=g.attributes.shadowXY[1];"""
+    private const val SHADOW_REVIVE_PATCHED =
+        """if(!Kn&&g.shadow){g.shadow.revive();g.shadow.alpha=Ps;g.shadow.visible=true}if(g.shadow){g.shadow.distanceX=g.attributes.shadowXY[0];g.shadow.distanceY=g.attributes.shadowXY[1]}g.__stShBaked=false;g.__stShDirty=true;"""
+    private const val SHADOW_KILL_ORIGINAL =
+        """if(!Kn){e.shadow.kill();if(Xt){e.shadow.visible=true;e.shadow.renderable=true}}"""
+    private const val SHADOW_KILL_PATCHED =
+        """if(!Kn&&e.shadow){e.shadow.kill();if(Xt){e.shadow.visible=true;e.shadow.renderable=true}}e.__stShBaked=false;e.__stShDirty=true;"""
     private const val TREE_TWEEN_SKIP_ORIGINAL =
         """function Wg(e,t){var i=zl.between(0,3e3);var n=3500;var a=1.3;e.smoothed=true;e.angle=a*-1;var r=z.add.tween(e).to({rotation:a*(Math.PI/180)},n,Phaser.Easing.Quadratic.InOut,t,i,-1,true);e.treeTween=r}function Xg(){setTimeout(function(){U.forEach(function(e){if(e.objectType=="plant"){e.treeTween.start()}})},3e3)}"""
     private const val TREE_TWEEN_SKIP_PATCHED =
@@ -845,7 +873,7 @@ object LocalAssetInterceptor {
                 val pathFixPatched = js.contains(MAP_STATIC_TAG_ORIGINAL) && js.contains(HF_SAFE_ORIGINAL) && js.contains(LP_SAFE_ORIGINAL) && js.contains(HP_SAFE_ORIGINAL) && js.contains(YF_CLEAN_ORIGINAL) && js.contains(YF_GHOST_ORIGINAL) && js.contains(VF_RETRY_ORIGINAL) && js.contains(VF_FINAL_NODE_ORIGINAL) && js.contains(TP_RELEASE_ORIGINAL)
                 val ghostMenuPatched = js.contains(ND_FIX_ORIGINAL) && js.contains(DOLLAR0_FIX_ORIGINAL)
                 val perfWorkerPatched = js.contains(HP_LOCK_ORIGINAL) && js.contains(HP_WAIT_LOCK_ORIGINAL) && js.contains(SPAWN_LOCK_ORIGINAL) && js.contains(HM_NO_LEAK_ORIGINAL) && js.contains(PY_NO_TWEEN_ORIGINAL) && js.contains(SP_SAFE_ORIGINAL) && js.contains(EV_DROID_ORIGINAL) && js.contains(RV_DROID_ORIGINAL) && js.contains(WV_CLAMP_ORIGINAL) && js.contains(WV_CLAMP_L_ORIGINAL)
-                val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
+                val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_KN_MODE_ORIGINAL) && js.contains(SHADOW_GROUP_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(SHADOW_VV_DIRTY_ORIGINAL) && js.contains(SHADOW_YV_DIRTY_ORIGINAL) && js.contains(SHADOW_LOOP_BAKE_ORIGINAL) && js.contains(SHADOW_REVIVE_ORIGINAL) && js.contains(SHADOW_KILL_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -970,10 +998,17 @@ object LocalAssetInterceptor {
                 js = js.replace(WEBGL_AA_OFF_ORIGINAL, WEBGL_AA_OFF_PATCHED)
                 js = js.replace(WEBGL_OPAQUE_ORIGINAL, WEBGL_OPAQUE_PATCHED)
                 js = js.replace(SHADOW_RT_INIT_ORIGINAL, SHADOW_RT_INIT_PATCHED)
+                js = js.replace(SHADOW_KN_MODE_ORIGINAL, SHADOW_KN_MODE_PATCHED)
+                js = js.replace(SHADOW_GROUP_ORIGINAL, SHADOW_GROUP_PATCHED)
                 js = js.replace(SHADOW_CG_NO_RESIZE_ORIGINAL, SHADOW_CG_NO_RESIZE_PATCHED)
                 js = js.replace(SHADOW_CLEAR_SKIP_ORIGINAL, SHADOW_CLEAR_SKIP_PATCHED)
                 js = js.replace(SHADOW_CORPSE_SKIP_ORIGINAL, SHADOW_CORPSE_SKIP_PATCHED)
                 js = js.replace(SHADOW_FV_SKIP_ORIGINAL, SHADOW_FV_SKIP_PATCHED)
+                js = js.replace(SHADOW_VV_DIRTY_ORIGINAL, SHADOW_VV_DIRTY_PATCHED)
+                js = js.replace(SHADOW_YV_DIRTY_ORIGINAL, SHADOW_YV_DIRTY_PATCHED)
+                js = js.replace(SHADOW_LOOP_BAKE_ORIGINAL, SHADOW_LOOP_BAKE_PATCHED)
+                js = js.replace(SHADOW_REVIVE_ORIGINAL, SHADOW_REVIVE_PATCHED)
+                js = js.replace(SHADOW_KILL_ORIGINAL, SHADOW_KILL_PATCHED)
                 js = js.replace(TREE_TWEEN_SKIP_ORIGINAL, TREE_TWEEN_SKIP_PATCHED)
                 js = js.replace(BOP_TWEEN_SKIP_ORIGINAL, BOP_TWEEN_SKIP_PATCHED)
                 js = js.replace(UNIT_DOTS_THROTTLE_ORIGINAL, UNIT_DOTS_THROTTLE_PATCHED)
