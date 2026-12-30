@@ -1021,6 +1021,8 @@
       syncCancelBuildingButton(eng);
 
       syncBuildMenuSafety(eng, inGame);
+      syncPauseAndMinimapGuard(eng, inGame);
+      syncObserverHud(eng, inGame, now);
 
       if (inGame && eng && typeof eng.scrubGhostGrid === 'function' && now - lastGhostScrubMs > 10000) {
         lastGhostScrubMs = now;
@@ -1598,6 +1600,269 @@
     var lblEl = btn.querySelector('.st-cancel-build-label');
     if (lblEl && lblEl.textContent !== label) lblEl.textContent = label;
     btn.setAttribute('aria-label', label);
+  }
+
+  var lastObsHudUpdateMs = 0;
+  var obsHudCollapsed = false;
+
+  function getObsLabels() {
+    var lang = 'uk';
+    try {
+      if (window.STI18N && typeof window.STI18N.getLang === 'function') {
+        lang = window.STI18N.getLang() || 'uk';
+      }
+    } catch (e) {}
+    if (lang === 'en') {
+      return {
+        power: 'POWER',
+        territory: 'TERRITORY',
+        zones: 'Zones',
+        zonesTitle: 'Toggle territory overlay',
+        upg: 'Upg',
+        ore: 'Ore',
+        carb: 'Carb',
+        strongest: 'Strongest',
+        largest: 'Largest map control'
+      };
+    }
+    if (lang === 'ru') {
+      return {
+        power: 'СИЛА',
+        territory: 'ТЕРРИТОРИЯ',
+        zones: 'Зоны',
+        zonesTitle: 'Показать границы территорий',
+        upg: 'Апг',
+        ore: 'Руда',
+        carb: 'Карб',
+        strongest: 'Сильнейший',
+        largest: 'Больше всего территории'
+      };
+    }
+    return {
+      power: 'СИЛА',
+      territory: 'ТЕРИТОРІЯ',
+      zones: 'Території',
+      zonesTitle: 'Показати межі територій на карті',
+      upg: 'Апг',
+      ore: 'Руда',
+      carb: 'Карб',
+      strongest: 'Найсильніший',
+      largest: 'Найбільший контроль карти'
+    };
+  }
+
+  function isPauseMenuOpen() {
+    var dlg = document.getElementById('main_menu_dialog');
+    if (!dlg) return false;
+    var parent = dlg.closest ? dlg.closest('.ui-dialog') : dlg.parentNode;
+    var target = parent || dlg;
+    var cs = window.getComputedStyle(target);
+    return cs && cs.display !== 'none' && cs.visibility !== 'hidden';
+  }
+
+  function syncPauseAndMinimapGuard(eng, inGame) {
+    if (!inGame) {
+      document.body.classList.remove('st-menu-open');
+      return;
+    }
+    var menuOpen = isPauseMenuOpen();
+    if (menuOpen) {
+      document.body.classList.add('st-menu-open');
+      window.__ST_menuOpen = true;
+    } else if (document.body.classList.contains('st-menu-open')) {
+      document.body.classList.remove('st-menu-open');
+      window.__ST_menuOpen = false;
+      var mmEl = document.getElementById('mini_map_container');
+      if (mmEl) mmEl.style.display = '';
+    }
+    if (eng && typeof eng.syncMinimapGuard === 'function') {
+      eng.syncMinimapGuard(menuOpen);
+    }
+  }
+
+  function syncTerritoryMinimapCanvas(eng, show) {
+    var mmCanvas = document.getElementById('st-territory-mm-canvas');
+    if (!show || !eng || typeof eng.getTerritoryCanvas !== 'function' || typeof eng.getMiniMapScreenRect !== 'function') {
+      if (mmCanvas && mmCanvas.parentNode) mmCanvas.parentNode.removeChild(mmCanvas);
+      return;
+    }
+    var src = eng.getTerritoryCanvas();
+    var rect = eng.getMiniMapScreenRect();
+    if (!src || !rect || rect.width < 20 || rect.height < 20) {
+      if (mmCanvas) mmCanvas.style.display = 'none';
+      return;
+    }
+    if (!mmCanvas) {
+      mmCanvas = document.createElement('canvas');
+      mmCanvas.id = 'st-territory-mm-canvas';
+      mmCanvas.width = src.width || 32;
+      mmCanvas.height = src.height || 32;
+      document.body.appendChild(mmCanvas);
+    }
+    mmCanvas.style.display = 'block';
+    mmCanvas.style.left = rect.left.toFixed(1) + 'px';
+    mmCanvas.style.top = rect.top.toFixed(1) + 'px';
+    mmCanvas.style.width = rect.width.toFixed(1) + 'px';
+    mmCanvas.style.height = rect.height.toFixed(1) + 'px';
+    var ctx = mmCanvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, mmCanvas.width, mmCanvas.height);
+      ctx.drawImage(src, 0, 0, mmCanvas.width, mmCanvas.height);
+    }
+  }
+
+  function removeObserverHud() {
+    document.body.classList.remove('st-observer-mode');
+    var hud = document.getElementById('st-obs-hud');
+    if (hud && hud.parentNode) hud.parentNode.removeChild(hud);
+    var mmCanvas = document.getElementById('st-territory-mm-canvas');
+    if (mmCanvas && mmCanvas.parentNode) mmCanvas.parentNode.removeChild(mmCanvas);
+  }
+
+  function fmtRate(v) {
+    var n = Number(v) || 0;
+    if (n < 0.1) return '+0';
+    return '+' + (n >= 10 ? Math.round(n) : n.toFixed(1));
+  }
+
+  function syncObserverHud(eng, inGame, now) {
+    var isObs = !!(inGame && eng && typeof eng.isObserver === 'function' && eng.isObserver());
+    if (!isObs) {
+      removeObserverHud();
+      if (eng && typeof eng.clearTerritoryOverlay === 'function' && !inGame) {
+        eng.clearTerritoryOverlay();
+      }
+      return;
+    }
+    document.body.classList.add('st-observer-mode');
+
+    var hud = document.getElementById('st-obs-hud');
+    var labels = getObsLabels();
+    if (!hud) {
+      hud = document.createElement('div');
+      hud.id = 'st-obs-hud';
+      hud.innerHTML =
+        '<div class="st-obs-top">' +
+          '<span class="st-obs-timer" id="st-obs-timer">0:00</span>' +
+          '<div class="st-obs-bars">' +
+            '<div class="st-obs-bar-wrap">' +
+              '<div class="st-obs-bar-label"><span id="st-obs-pwr-lbl"></span><span id="st-obs-pwr-lead"></span></div>' +
+              '<div class="st-obs-bar" id="st-obs-pwr-bar"></div>' +
+            '</div>' +
+            '<div class="st-obs-bar-wrap">' +
+              '<div class="st-obs-bar-label"><span id="st-obs-ter-lbl"></span><span id="st-obs-ter-val"></span></div>' +
+              '<div class="st-obs-bar" id="st-obs-ter-bar"></div>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="st-obs-btn" id="st-obs-ter-toggle"></button>' +
+          '<button type="button" class="st-obs-btn" id="st-obs-fold-btn">&#9652;</button>' +
+        '</div>' +
+        '<div class="st-obs-players" id="st-obs-players"></div>';
+
+      ['touchstart', 'touchmove', 'touchend', 'click'].forEach(function (evName) {
+        hud.addEventListener(evName, function (ev) { ev.stopPropagation(); }, { passive: evName !== 'click' });
+      });
+      document.body.appendChild(hud);
+
+      var terBtn = document.getElementById('st-obs-ter-toggle');
+      if (terBtn) {
+        terBtn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var e2 = engine();
+          if (e2 && typeof e2.toggleTerritoryOverlay === 'function') {
+            var on = e2.toggleTerritoryOverlay();
+            terBtn.classList.toggle('active', !!on);
+            lastObsHudUpdateMs = 0;
+            syncObserverHud(e2, true, Date.now());
+          }
+        });
+      }
+      var foldBtn = document.getElementById('st-obs-fold-btn');
+      if (foldBtn) {
+        foldBtn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          obsHudCollapsed = !obsHudCollapsed;
+          hud.classList.toggle('collapsed', obsHudCollapsed);
+          foldBtn.innerHTML = obsHudCollapsed ? '&#9662;' : '&#9652;';
+        });
+      }
+    }
+
+    var menuOpen = document.body.classList.contains('st-menu-open');
+    var overlayOn = !!(eng && typeof eng.isTerritoryOverlayEnabled === 'function' && eng.isTerritoryOverlayEnabled());
+    if (now - lastObsHudUpdateMs < 950 && lastObsHudUpdateMs > 0) {
+      syncTerritoryMinimapCanvas(eng, overlayOn && !menuOpen);
+      return;
+    }
+    lastObsHudUpdateMs = now;
+
+    var data = (eng && typeof eng.getObserverStats === 'function') ? eng.getObserverStats() : null;
+    if (!data || !Array.isArray(data.players) || data.players.length === 0) return;
+
+    var timerEl = document.getElementById('st-obs-timer');
+    if (timerEl) timerEl.textContent = data.timer || '0:00';
+    var pwrLbl = document.getElementById('st-obs-pwr-lbl');
+    if (pwrLbl) pwrLbl.textContent = labels.power;
+    var terLbl = document.getElementById('st-obs-ter-lbl');
+    if (terLbl) terLbl.textContent = labels.territory;
+    var terBtnEl = document.getElementById('st-obs-ter-toggle');
+    if (terBtnEl) {
+      terBtnEl.textContent = labels.zones;
+      terBtnEl.title = labels.zonesTitle;
+      terBtnEl.classList.toggle('active', !!data.overlayEnabled);
+    }
+
+    var pwrBar = document.getElementById('st-obs-pwr-bar');
+    var terBar = document.getElementById('st-obs-ter-bar');
+    var pwrLead = document.getElementById('st-obs-pwr-lead');
+    var terVal = document.getElementById('st-obs-ter-val');
+    var playersWrap = document.getElementById('st-obs-players');
+
+    var pwrSegs = '';
+    var terSegs = '';
+    var chipsHtml = '';
+    var strongest = null;
+    var biggest = null;
+
+    for (var i = 0; i < data.players.length; i++) {
+      var p = data.players[i];
+      if (p.isStrongest) strongest = p;
+      if (p.isBiggestTerritory) biggest = p;
+      pwrSegs += '<div class="st-obs-bar-seg" style="width:' + p.powerSharePct + '%;background:' + p.color + '"></div>';
+      terSegs += '<div class="st-obs-bar-seg" style="width:' + p.territoryPct + '%;background:' + p.color + '"></div>';
+
+      var badges = '';
+      if (p.isStrongest) badges += '<span title="' + labels.strongest + '">&#9876;</span>';
+      if (p.isBiggestTerritory) badges += '<span title="' + labels.largest + '">&#9873;</span>';
+
+      var oreStr = p.hasLiveEco ? String(p.ore) : '—';
+      var carbStr = p.hasLiveEco ? String(p.carbon) : '—';
+      chipsHtml +=
+        '<div class="st-obs-chip' + (p.isStrongest ? ' leader' : '') + '" style="border-left-color:' + p.color + '">' +
+          '<div class="st-obs-chip-head">' +
+            '<span class="st-obs-name" style="color:' + p.color + '">' + escapeHtml(p.name) + '</span>' +
+            '<span class="st-obs-badges">' + badges + ' ' + Math.round(p.powerSharePct) + '%</span>' +
+          '</div>' +
+          '<div class="st-obs-row">' +
+            '<span class="st-obs-ore">' + oreStr + ' <span class="st-obs-rate">' + fmtRate(p.oreRate) + '/s</span></span>' +
+            '<span class="st-obs-carb">' + carbStr + ' <span class="st-obs-rate">' + fmtRate(p.carbonRate) + '/s</span></span>' +
+          '</div>' +
+          '<div class="st-obs-row st-obs-meta">' +
+            '<span>' + labels.upg + ': ' + p.wpnLv + '/' + p.armLv + '</span>' +
+            '<span>&#9632; ' + p.territoryPct + '%</span>' +
+          '</div>' +
+        '</div>';
+    }
+
+    if (pwrBar) pwrBar.innerHTML = pwrSegs;
+    if (terBar) terBar.innerHTML = terSegs;
+    if (pwrLead) pwrLead.textContent = strongest ? (Math.round(strongest.powerSharePct) + '%') : '';
+    if (terVal) terVal.textContent = biggest ? (biggest.territoryPct + '%') : (data.totalClaimedPct + '%');
+    if (playersWrap) playersWrap.innerHTML = chipsHtml;
+
+    syncTerritoryMinimapCanvas(eng, !!data.overlayEnabled && !menuOpen);
   }
 
   function bindGamesListSingleTap() {

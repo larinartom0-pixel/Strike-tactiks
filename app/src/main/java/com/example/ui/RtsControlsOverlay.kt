@@ -241,7 +241,7 @@ fun RtsControlsOverlay(
             exit = fadeOut(tween(180)),
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 6.dp, top = 46.dp)
+                .padding(start = 6.dp, top = 58.dp)
         ) {
             StrikeZoomSlider(
                 position = state.zoomPosition,

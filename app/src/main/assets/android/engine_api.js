@@ -143,12 +143,16 @@ window.STEngine = {
     } catch (e) {}
   },
   _getMiniMapBounds: function() {
-    if (typeof or === "undefined" || !or || typeof rr === "undefined" || !rr || typeof miniMap === "undefined" || !miniMap) {
+    if (typeof or === "undefined" || !or || typeof rr === "undefined" || !rr || typeof miniMap === "undefined" || !miniMap || !rr.visible) {
       return null;
     }
-    var zoom = (typeof n === "number" && n > 0) ? n : 1;
+    var baseH = Math.max(240, window.innerHeight || 380);
+    var camN = (typeof z !== "undefined" && z && z.camera && z.camera.height > 0)
+      ? (z.camera.height / baseH)
+      : ((typeof n === "number" && n > 0) ? n : 1);
+    if (!isFinite(camN) || camN <= 0) camN = 1;
     var ms = (typeof window.__ST_getMinimapScale === "function") ? window.__ST_getMinimapScale() : 1;
-    var s = zoom * ms;
+    var s = camN * ms;
     var ox = rr.fixedToCamera ? rr.cameraOffset.x : rr.x;
     var oy = rr.fixedToCamera ? rr.cameraOffset.y : rr.y;
     var size = (typeof renderWH === "number" && renderWH > 0 ? renderWH : 180) * s;
@@ -158,6 +162,47 @@ window.STEngine = {
       top: oy + miniMap.y * s,
       size: size
     };
+  },
+  getMiniMapScreenRect: function() {
+    try {
+      var b = this._getMiniMapBounds();
+      if (!b) return null;
+      var m = this._getCanvasMetrics();
+      if (!m || m.viewW <= 0 || m.viewH <= 0) return null;
+      var sx = m.width / m.viewW;
+      var sy = m.height / m.viewH;
+      return {
+        left: m.left + b.left * sx,
+        top: m.top + b.top * sy,
+        width: b.size * sx,
+        height: b.size * sy
+      };
+    } catch (e) {
+      return null;
+    }
+  },
+  syncMinimapGuard: function(menuOpen) {
+    try {
+      if (typeof or === "undefined" || !or || typeof rr === "undefined" || !rr) return;
+      var shouldShow = !menuOpen;
+      if (rr.visible !== shouldShow) {
+        rr.visible = shouldShow;
+      }
+      if (!shouldShow) return;
+      var baseH = Math.max(240, window.innerHeight || 380);
+      var camN = (typeof z !== "undefined" && z && z.camera && z.camera.height > 0)
+        ? (z.camera.height / baseH)
+        : ((typeof n === "number" && n > 0) ? n : 1);
+      if (!isFinite(camN) || camN <= 0) camN = 1;
+      var ms = (typeof window.__ST_getMinimapScale === "function") ? window.__ST_getMinimapScale() : 1;
+      var expectedS = camN * ms;
+      var expectedY = z.camera.height - 340 * expectedS;
+      var curS = (rr.scale && typeof rr.scale.x === "number") ? rr.scale.x : 0;
+      var curY = rr.fixedToCamera ? rr.cameraOffset.y : rr.y;
+      if (Math.abs(curS - expectedS) > 0.01 || Math.abs(curY - expectedY) > 2.5) {
+        this.refreshMinimap();
+      }
+    } catch (e) {}
   },
   _getCanvasMetrics: function() {
     var canvas = (typeof z !== "undefined" && z && z.canvas) ? z.canvas : document.querySelector("#game canvas");
@@ -259,7 +304,6 @@ window.STEngine = {
       z.renderer.resize(w, h);
       if (z.scale) {
         z.scale.scaleMode = Phaser.ScaleManager.EXACT_FIT;
-        z.scale.refresh();
       }
       var padB = (typeof xh === "number") ? xh : 300;
       var maxX = Math.max(0, z.world.width + padB - w);
@@ -1394,6 +1438,484 @@ window.STEngine = {
         });
       }
       return snap;
+    } catch (e) {
+      return null;
+    }
+  },
+  isObserver: function() {
+    try {
+      return !!(typeof T !== "undefined" && T);
+    } catch (e) {
+      return false;
+    }
+  },
+  getMatchTimerText: function() {
+    try {
+      var gt = document.getElementById("game_timer");
+      if (gt && gt.textContent) {
+        var txt = gt.textContent.trim();
+        if (txt) {
+          var parts = txt.split(":");
+          if (parts.length === 2) {
+            var mm = parseInt(parts[0], 10);
+            var ss = parseInt(parts[1], 10);
+            if (isFinite(mm) && isFinite(ss)) {
+              return mm + ":" + (ss < 10 ? "0" : "") + ss;
+            }
+          }
+          return txt;
+        }
+      }
+      if (typeof z !== "undefined" && z && z.time && typeof z.time.totalElapsedSeconds === "function") {
+        var sec = Math.max(0, Math.floor(z.time.totalElapsedSeconds()));
+        var m2 = Math.floor(sec / 60);
+        var s2 = sec % 60;
+        return m2 + ":" + (s2 < 10 ? "0" : "") + s2;
+      }
+    } catch (e) {}
+    return "0:00";
+  },
+  _hexToRgb: function(hexStr) {
+    var clean = String(hexStr || "0x8ea9c4").replace(/^0x/i, "").replace(/^#/, "");
+    while (clean.length < 6) clean = "0" + clean;
+    var num = parseInt(clean.slice(0, 6), 16);
+    if (!isFinite(num)) num = 0x8ea9c4;
+    return {
+      hex: "#" + clean.slice(0, 6),
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  },
+  _getPlayerColorInfo: function(slot) {
+    var idx = Math.max(1, parseInt(slot, 10) || 1);
+    var raw = "0x8ea9c4";
+    try {
+      if (typeof playerColors !== "undefined" && playerColors) {
+        var entry = playerColors[idx] || playerColors[((idx - 1) % 4) + 1] || playerColors[0];
+        if (entry && entry.hex) raw = entry.hex;
+      }
+    } catch (e) {}
+    return this._hexToRgb(raw);
+  },
+  exportObserverStats: function() {
+    try {
+      if (typeof F === "undefined" || !F || !F.players) return null;
+      var out = { ts: Date.now(), players: {} };
+      for (var k in F.players) {
+        var p = F.players[k];
+        if (!p || typeof p !== "object" || p.team == 0 || p.isObserver) continue;
+        var res = p.resources || {};
+        var cum = (p.stats && p.stats.cum) ? p.stats.cum : {};
+        var dm = (typeof p.dm === "number" && isFinite(p.dm)) ? p.dm : 1;
+        var dr = (typeof p.dr === "number" && isFinite(p.dr)) ? p.dr : 1;
+        var wpnLv = Math.max(0, Math.round((dm - 1) * 10));
+        var armLv = Math.max(0, Math.round((1 - dr) * 10));
+        out.players[k] = {
+          ore: Math.max(0, Math.round(Number(res.ore) || 0)),
+          carbon: Math.max(0, Math.round(Number(res.carbon) || 0)),
+          energy: Math.max(0, Math.round(Number(res.energy) || 0)),
+          dm: Math.round(dm * 100) / 100,
+          dr: Math.round(dr * 100) / 100,
+          wpnLv: wpnLv,
+          armLv: armLv,
+          techCount: wpnLv + armLv,
+          oreCum: Math.max(0, Math.round(Number(cum["Ore Collected"]) || 0)),
+          carbonCum: Math.max(0, Math.round(Number(cum["Carbon Collected"]) || 0)),
+          energyCum: Math.max(0, Math.round(Number(cum["Energy Collected"]) || 0))
+        };
+      }
+      return out;
+    } catch (e) {
+      return null;
+    }
+  },
+  _ensureObsState: function() {
+    if (!window.__ST_obsState) {
+      window.__ST_obsState = {
+        overlayEnabled: false,
+        prevCum: {},
+        emaRate: {},
+        gridSize: 32,
+        canvas: null,
+        ctx: null,
+        mmCanvas: null,
+        sprite: null,
+        baseTexture: null,
+        lastOwners: null,
+        lastColors: null
+      };
+    }
+    return window.__ST_obsState;
+  },
+  isTerritoryOverlayEnabled: function() {
+    return !!this._ensureObsState().overlayEnabled;
+  },
+  clearTerritoryOverlay: function() {
+    var st = this._ensureObsState();
+    try {
+      if (st.sprite) {
+        st.sprite.visible = false;
+        if (!this.isInGame()) {
+          if (st.sprite.parent) st.sprite.parent.removeChild(st.sprite);
+          try { st.sprite.destroy(true); } catch (de) {}
+          st.sprite = null;
+          st.baseTexture = null;
+        }
+      }
+    } catch (e) {}
+  },
+  toggleTerritoryOverlay: function(forceState) {
+    var st = this._ensureObsState();
+    st.overlayEnabled = (typeof forceState === "boolean") ? forceState : !st.overlayEnabled;
+    if (!st.overlayEnabled) {
+      this.clearTerritoryOverlay();
+    } else {
+      this.getObserverStats();
+    }
+    return st.overlayEnabled;
+  },
+  getTerritoryCanvas: function() {
+    var st = this._ensureObsState();
+    return st.mmCanvas || null;
+  },
+  _renderTerritoryCanvases: function(gridSize, owners, alphas, colorMap) {
+    var st = this._ensureObsState();
+    var cellPx = 4;
+    var w = gridSize * cellPx;
+    if (!st.canvas) {
+      st.canvas = document.createElement("canvas");
+      st.canvas.width = w;
+      st.canvas.height = w;
+      st.ctx = st.canvas.getContext("2d");
+    }
+    if (!st.mmCanvas) {
+      st.mmCanvas = document.createElement("canvas");
+      st.mmCanvas.width = gridSize;
+      st.mmCanvas.height = gridSize;
+    }
+    var ctx = st.ctx;
+    var mmCtx = st.mmCanvas.getContext("2d");
+    if (!ctx || !mmCtx) return;
+
+    ctx.clearRect(0, 0, w, w);
+    mmCtx.clearRect(0, 0, gridSize, gridSize);
+
+    for (var gy = 0; gy < gridSize; gy++) {
+      for (var gx = 0; gx < gridSize; gx++) {
+        var idx = gy * gridSize + gx;
+        var owner = owners[idx];
+        if (owner < 0) continue;
+        var col = colorMap[owner];
+        if (!col) continue;
+        var dom = alphas[idx];
+        var fillA = 0.16 + Math.min(1, dom) * 0.24;
+        ctx.fillStyle = "rgba(" + col.r + "," + col.g + "," + col.b + "," + fillA.toFixed(3) + ")";
+        ctx.fillRect(gx * cellPx, gy * cellPx, cellPx, cellPx);
+
+        // Crisp frontier border between different owners
+        var isEdgeL = gx > 0 && owners[idx - 1] !== owner;
+        var isEdgeR = gx < gridSize - 1 && owners[idx + 1] !== owner;
+        var isEdgeT = gy > 0 && owners[idx - gridSize] !== owner;
+        var isEdgeB = gy < gridSize - 1 && owners[idx + gridSize] !== owner;
+        if (isEdgeL || isEdgeR || isEdgeT || isEdgeB) {
+          ctx.fillStyle = "rgba(" + col.r + "," + col.g + "," + col.b + ",0.72)";
+          if (isEdgeL) ctx.fillRect(gx * cellPx, gy * cellPx, 1, cellPx);
+          if (isEdgeR) ctx.fillRect(gx * cellPx + cellPx - 1, gy * cellPx, 1, cellPx);
+          if (isEdgeT) ctx.fillRect(gx * cellPx, gy * cellPx, cellPx, 1);
+          if (isEdgeB) ctx.fillRect(gx * cellPx, gy * cellPx + cellPx - 1, cellPx, 1);
+        }
+
+        var mmA = (isEdgeL || isEdgeR || isEdgeT || isEdgeB) ? 0.85 : (0.34 + Math.min(1, dom) * 0.26);
+        mmCtx.fillStyle = "rgba(" + col.r + "," + col.g + "," + col.b + "," + mmA.toFixed(3) + ")";
+        mmCtx.fillRect(gx, gy, 1, 1);
+      }
+    }
+
+    if (st.overlayEnabled && typeof z !== "undefined" && z && z.world && typeof PIXI !== "undefined" && PIXI.Texture && PIXI.Texture.fromCanvas) {
+      try {
+        if (!st.sprite || !st.sprite.parent) {
+          var tex = PIXI.Texture.fromCanvas(st.canvas);
+          if (tex && tex.baseTexture && typeof PIXI.scaleModes !== "undefined") {
+            tex.baseTexture.scaleMode = PIXI.scaleModes.LINEAR;
+          }
+          st.baseTexture = tex ? tex.baseTexture : null;
+          st.sprite = new Phaser.Sprite(z, 0, 0, tex);
+          st.sprite.width = z.world.width || 4000;
+          st.sprite.height = z.world.height || 4000;
+          st.sprite.alpha = 0.85;
+          st.sprite.inputEnabled = false;
+          // Insert directly beneath shadows/units so battlefield stays razor-sharp
+          var insertIdx = 0;
+          if (typeof shadows !== "undefined" && shadows && shadows.parent === z.world) {
+            insertIdx = Math.max(0, z.world.getChildIndex(shadows));
+          } else if (typeof U !== "undefined" && U && U.parent === z.world) {
+            insertIdx = Math.max(0, z.world.getChildIndex(U));
+          }
+          z.world.addChildAt(st.sprite, insertIdx);
+        } else {
+          st.sprite.width = z.world.width || 4000;
+          st.sprite.height = z.world.height || 4000;
+          st.sprite.visible = true;
+          if (st.baseTexture && typeof st.baseTexture.dirty === "function") {
+            st.baseTexture.dirty();
+          }
+        }
+      } catch (se) {}
+    } else if (st.sprite) {
+      st.sprite.visible = false;
+    }
+  },
+  getObserverStats: function() {
+    try {
+      if (!this.isInGame() || typeof F === "undefined" || !F || !F.players) {
+        this.clearTerritoryOverlay();
+        return null;
+      }
+      var st = this._ensureObsState();
+      var now = Date.now();
+      var remote = (window.__ST_obsRemoteStats && window.__ST_obsRemoteStats.players)
+        ? window.__ST_obsRemoteStats.players
+        : null;
+      var playerList = [];
+      var keyToIdx = {};
+      var colorMap = [];
+
+      for (var k in F.players) {
+        var fp = F.players[k];
+        if (!fp || typeof fp !== "object" || fp.team == 0 || fp.isObserver) continue;
+        var slot = parseInt(fp.player, 10) || (playerList.length + 1);
+        var col = this._getPlayerColorInfo(slot);
+        var rStat = remote ? remote[k] : null;
+        var localRes = fp.resources || {};
+        var localCum = (fp.stats && fp.stats.cum) ? fp.stats.cum : {};
+
+        var ore = rStat ? rStat.ore : Math.max(0, Math.round(Number(localRes.ore) || 0));
+        var carbon = rStat ? rStat.carbon : Math.max(0, Math.round(Number(localRes.carbon) || 0));
+        var energy = rStat ? rStat.energy : Math.max(0, Math.round(Number(localRes.energy) || 0));
+        var dm = (rStat && typeof rStat.dm === "number") ? rStat.dm : ((typeof fp.dm === "number" && isFinite(fp.dm)) ? fp.dm : 1);
+        var dr = (rStat && typeof rStat.dr === "number") ? rStat.dr : ((typeof fp.dr === "number" && isFinite(fp.dr)) ? fp.dr : 1);
+        var wpnLv = Math.max(0, Math.round((dm - 1) * 10));
+        var armLv = Math.max(0, Math.round((1 - dr) * 10));
+        var oreCum = rStat ? rStat.oreCum : Math.max(0, Math.round(Number(localCum["Ore Collected"]) || 0));
+        var carbonCum = rStat ? rStat.carbonCum : Math.max(0, Math.round(Number(localCum["Carbon Collected"]) || 0));
+        var energyCum = rStat ? rStat.energyCum : Math.max(0, Math.round(Number(localCum["Energy Collected"]) || 0));
+
+        var hasCum = !!(rStat || (fp.stats && fp.stats.cum));
+        var prev = st.prevCum[k];
+        var ema = st.emaRate[k] || { ore: 0, carbon: 0, energy: 0 };
+        if (hasCum && prev && now - prev.ts >= 900) {
+          var dt = Math.max(0.5, (now - prev.ts) / 1000);
+          var instOre = Math.max(0, (oreCum - prev.ore) / dt);
+          var instCarb = Math.max(0, (carbonCum - prev.carbon) / dt);
+          var instEng = Math.max(0, (energyCum - prev.energy) / dt);
+          if (instOre < 500 && instCarb < 500 && instEng < 500) {
+            ema.ore = ema.ore * 0.65 + instOre * 0.35;
+            ema.carbon = ema.carbon * 0.65 + instCarb * 0.35;
+            ema.energy = ema.energy * 0.65 + instEng * 0.35;
+            st.emaRate[k] = ema;
+          }
+          st.prevCum[k] = { ts: now, ore: oreCum, carbon: carbonCum, energy: energyCum };
+        } else if (hasCum && !prev) {
+          st.prevCum[k] = { ts: now, ore: oreCum, carbon: carbonCum, energy: energyCum };
+        }
+
+        var idx = playerList.length;
+        keyToIdx[k] = idx;
+        colorMap.push(col);
+        playerList.push({
+          key: k,
+          name: String(fp.playerName || k).replace(/\s*\(AI\)\s*$/i, " (AI)"),
+          slot: slot,
+          team: parseInt(fp.team, 10) || slot,
+          isAI: !!fp.isAI,
+          color: col.hex,
+          rgb: col,
+          ore: ore,
+          carbon: carbon,
+          energy: energy,
+          hasLiveEco: !!rStat || (!!fp.resources && (!!fp.isAI || k === (typeof playerName !== "undefined" ? playerName : ""))),
+          hasCumRate: hasCum && ema.ore + ema.carbon + ema.energy > 0.05,
+          oreRate: ema.ore,
+          carbonRate: ema.carbon,
+          energyRate: ema.energy,
+          dm: dm,
+          dr: dr,
+          wpnLv: wpnLv,
+          armLv: armLv,
+          techCount: wpnLv + armLv,
+          units: 0,
+          droids: 0,
+          miningDroids: 0,
+          military: 0,
+          buildings: 0,
+          armyValue: 0,
+          territoryRaw: 0,
+          territoryPct: 0,
+          powerScore: 0,
+          powerSharePct: 0,
+          isStrongest: false,
+          isBiggestTerritory: false
+        });
+      }
+
+      if (playerList.length === 0) {
+        this.clearTerritoryOverlay();
+        return null;
+      }
+
+      var G = st.gridSize;
+      var totalCells = G * G;
+      var cellInf = new Float32Array(totalCells * playerList.length);
+      var worldW = Math.max(500, (typeof z !== "undefined" && z && z.world && z.world.width) ? z.world.width : 4000);
+      var worldH = Math.max(500, (typeof z !== "undefined" && z && z.world && z.world.height) ? z.world.height : 4000);
+      var cellW = worldW / G;
+      var cellH = worldH / G;
+      var defaultLos = (typeof Ss === "number" && Ss > 0) ? Ss : 800;
+
+      if (typeof U !== "undefined" && U && typeof U.forEachAlive === "function") {
+        U.forEachAlive(function(u) {
+          if (!u || !u.playerKey) return;
+          var pIdx = keyToIdx[u.playerKey];
+          if (pIdx === undefined) return;
+          var pl = playerList[pIdx];
+          pl.units++;
+          var isBldg = (u.unitType === "building" || u.objectType === "building");
+          var isDroid = (u.unitName === "droid");
+          if (isDroid) {
+            pl.droids++;
+            if (u.plantPoint || u.targetingSilo) pl.miningDroids++;
+          } else if (isBldg) {
+            pl.buildings++;
+          } else {
+            pl.military++;
+          }
+
+          var cost = (typeof I !== "undefined" && I && u.unitName && I[u.unitName] && I[u.unitName].cost) ? I[u.unitName].cost : null;
+          var baseVal = cost
+            ? ((Number(cost.ore) || 0) + (Number(cost.carbon) || 0) + (Number(cost.energy) || 0) * 0.5)
+            : (isBldg ? 180 : (isDroid ? 50 : 120));
+          var valMult = isBldg ? 0.55 : (isDroid ? 0.85 : 1.0);
+          pl.armyValue += baseVal * valMult;
+
+          // Vision/territory influence in grid cells around unit position
+          var los = (typeof u.lineOfSight === "number" && u.lineOfSight > 100) ? u.lineOfSight : defaultLos;
+          var R = isBldg ? los * 1.15 : los;
+          var R2 = R * R;
+          var weight = isBldg ? 1.35 : (isDroid ? 0.85 : 1.0);
+          var gxMin = Math.max(0, Math.floor((u.x - R) / cellW));
+          var gxMax = Math.min(G - 1, Math.floor((u.x + R) / cellW));
+          var gyMin = Math.max(0, Math.floor((u.y - R) / cellH));
+          var gyMax = Math.min(G - 1, Math.floor((u.y + R) / cellH));
+          var pCount = playerList.length;
+          for (var gy = gyMin; gy <= gyMax; gy++) {
+            var cy = (gy + 0.5) * cellH;
+            var dy = cy - u.y;
+            var dy2 = dy * dy;
+            var rowOff = gy * G;
+            for (var gx = gxMin; gx <= gxMax; gx++) {
+              var cx = (gx + 0.5) * cellW;
+              var dx = cx - u.x;
+              var d2 = dx * dx + dy2;
+              if (d2 >= R2) continue;
+              var d = Math.sqrt(d2);
+              var infVal = (1 - d / R) * weight;
+              cellInf[(rowOff + gx) * pCount + pIdx] += infVal;
+            }
+          }
+        });
+      }
+
+      var owners = new Int8Array(totalCells);
+      var alphas = new Float32Array(totalCells);
+      var pCount = playerList.length;
+      for (var ci = 0; ci < totalCells; ci++) {
+        var base = ci * pCount;
+        var sumInf = 0;
+        var bestIdx = -1;
+        var bestInf = 0;
+        var secondInf = 0;
+        for (var pi = 0; pi < pCount; pi++) {
+          var v = cellInf[base + pi];
+          if (v <= 0) continue;
+          sumInf += v;
+          if (v > bestInf) {
+            secondInf = bestInf;
+            bestInf = v;
+            bestIdx = pi;
+          } else if (v > secondInf) {
+            secondInf = v;
+          }
+        }
+        if (bestIdx < 0 || sumInf <= 0) {
+          owners[ci] = -1;
+          alphas[ci] = 0;
+          continue;
+        }
+        owners[ci] = bestIdx;
+        var dom = bestInf / sumInf;
+        alphas[ci] = dom;
+        // Split contested territory proportionally among nearby players
+        if (secondInf > bestInf * 0.35) {
+          for (var pj = 0; pj < pCount; pj++) {
+            var vj = cellInf[base + pj];
+            if (vj > 0) playerList[pj].territoryRaw += vj / sumInf;
+          }
+        } else {
+          playerList[bestIdx].territoryRaw += 1;
+        }
+      }
+
+      var totalPower = 0;
+      var totalClaimed = 0;
+      var bestPower = -1;
+      var bestPowerIdx = -1;
+      var bestTerr = -1;
+      var bestTerrIdx = -1;
+      for (var j = 0; j < playerList.length; j++) {
+        var pl = playerList[j];
+        if (!pl.hasCumRate) {
+          // Estimate income/sec from active harvesting droids when cumulative delta isn't ready
+          pl.oreRate = pl.miningDroids * 2.2;
+          pl.carbonRate = pl.miningDroids * 2.2;
+        }
+        var upgMult = 1 + pl.wpnLv * 0.10 + pl.armLv * 0.10;
+        var ecoRate = pl.oreRate + pl.carbonRate + pl.energyRate * 0.5;
+        pl.powerScore = Math.round(pl.armyValue * upgMult + ecoRate * 14 + pl.techCount * 220);
+        pl.territoryPct = Math.round((pl.territoryRaw / totalCells) * 1000) / 10;
+        totalPower += pl.powerScore;
+        totalClaimed += pl.territoryRaw;
+        if (pl.powerScore > bestPower) {
+          bestPower = pl.powerScore;
+          bestPowerIdx = j;
+        }
+        if (pl.territoryRaw > bestTerr) {
+          bestTerr = pl.territoryRaw;
+          bestTerrIdx = j;
+        }
+      }
+
+      for (var j2 = 0; j2 < playerList.length; j2++) {
+        var p2 = playerList[j2];
+        p2.powerSharePct = totalPower > 0 ? Math.round((p2.powerScore / totalPower) * 1000) / 10 : Math.round(1000 / playerList.length) / 10;
+        p2.territoryClaimSharePct = totalClaimed > 0 ? Math.round((p2.territoryRaw / totalClaimed) * 1000) / 10 : Math.round(1000 / playerList.length) / 10;
+        p2.oreRate = Math.round(p2.oreRate * 10) / 10;
+        p2.carbonRate = Math.round(p2.carbonRate * 10) / 10;
+        p2.energyRate = Math.round(p2.energyRate * 10) / 10;
+        p2.isStrongest = (j2 === bestPowerIdx && bestPower > 0);
+        p2.isBiggestTerritory = (j2 === bestTerrIdx && bestTerr > 0);
+      }
+
+      if (st.overlayEnabled) {
+        this._renderTerritoryCanvases(G, owners, alphas, colorMap);
+      }
+
+      return {
+        timer: this.getMatchTimerText(),
+        players: playerList,
+        totalClaimedPct: Math.round((totalClaimed / totalCells) * 1000) / 10,
+        overlayEnabled: !!st.overlayEnabled
+      };
     } catch (e) {
       return null;
     }

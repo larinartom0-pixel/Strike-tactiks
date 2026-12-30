@@ -114,6 +114,41 @@
     } catch (e) {}
   }
 
+  var observerStatsTimer = null;
+
+  function broadcastObserverStatsTick() {
+    if (!inMatch || !p2pActive() || !p2pIsHost()) return;
+    if (!window.STP2P || typeof window.STP2P.sendToPeer !== 'function') return;
+    if (!window.STEngine || typeof window.STEngine.exportObserverStats !== 'function') return;
+    var r = rooms[getHostRoomIdx()];
+    if (!r || !r.players) return;
+    var obsPeerIds = [];
+    Object.keys(r.players).forEach(function (k) {
+      var p = r.players[k];
+      if (p && typeof p === 'object' && p.peerId && (p.isObserver || Number(p.team) === 0)) {
+        obsPeerIds.push(p.peerId);
+      }
+    });
+    if (obsPeerIds.length === 0) return;
+    var payload = window.STEngine.exportObserverStats();
+    if (!payload) return;
+    var json = JSON.stringify(payload);
+    obsPeerIds.forEach(function (pid) {
+      try {
+        window.STP2P.sendToPeer(pid, {
+          st_s2c: true,
+          n: 'st_observer_stats',
+          params: [json]
+        });
+      } catch (e) {}
+    });
+  }
+
+  function ensureObserverStatsTimer() {
+    if (observerStatsTimer) return;
+    observerStatsTimer = setInterval(broadcastObserverStatsTick, 2500);
+  }
+
   function deliverAllPlayersReadyWhenReady(attempt) {
     if (deliveredAllReady) return;
     var tries = attempt || 0;
@@ -472,6 +507,7 @@
     var wasActive = inMatch || !!currentLocalRoomIdx || p2pActive();
     clearAllAiTimers();
     if (hostResumeFallbackTimer) { clearTimeout(hostResumeFallbackTimer); hostResumeFallbackTimer = null; }
+    window.__ST_obsRemoteStats = null;
     showOfflineBanner(false);
     subHostActive = false;
     inMatch = false;
@@ -818,6 +854,15 @@
               if (window.__STLog) window.__STLog('NET', 'Received spectate snapshot (' + uc + ' units)');
             } catch (e) {}
             sendToMainClient(msg.n, msg.params || []);
+            return;
+          }
+          if (msg.n === 'st_observer_stats') {
+            try {
+              var parsedObs = JSON.parse((msg.params && msg.params[0]) || '{}');
+              if (parsedObs && parsedObs.players) {
+                window.__ST_obsRemoteStats = parsedObs;
+              }
+            } catch (e) {}
             return;
           }
           if (msg.n === 'end_game_from_server') {
@@ -1661,6 +1706,7 @@
   ShimmedWebSocket.CLOSING = 2;
   ShimmedWebSocket.CLOSED = 3;
 
+  ensureObserverStatsTimer();
   window.WebSocket = ShimmedWebSocket;
   window.__STMockReady = true;
 })();
