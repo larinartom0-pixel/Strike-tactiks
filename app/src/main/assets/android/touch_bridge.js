@@ -1023,6 +1023,10 @@
       syncBuildMenuSafety(eng, inGame);
       syncPauseAndMinimapGuard(eng, inGame);
       syncObserverHud(eng, inGame, now);
+      if (inGame && eng && typeof eng.syncUnitTypeCounts === 'function' && (!window.__ST_lastUnitSyncMs || now - window.__ST_lastUnitSyncMs >= 1200)) {
+        window.__ST_lastUnitSyncMs = now;
+        eng.syncUnitTypeCounts();
+      }
 
       if (inGame && eng && typeof eng.scrubGhostGrid === 'function' && now - lastGhostScrubMs > 10000) {
         lastGhostScrubMs = now;

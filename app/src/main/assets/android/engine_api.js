@@ -1926,6 +1926,47 @@ window.STEngine = {
     } catch (e) {
       return null;
     }
+  },
+  syncUnitTypeCounts: function() {
+    try {
+      if (!this.isInGame() || typeof U === "undefined" || !U || typeof U.forEachAlive !== "function") return;
+      var root = document.getElementById("unit_types");
+      if (!root) return;
+      var isObs = this.isObserver();
+      var myPlayer = (!isObs && typeof F !== "undefined" && F && F.players && typeof playerName !== "undefined" && F.players[playerName])
+        ? F.players[playerName].player
+        : -1;
+      var counts = {};
+      U.forEachAlive(function(u) {
+        if (!u || u.crashing || u.unitType === "building" || u.objectType === "building" || !u.unitName) return;
+        if (!isObs && u.player != myPlayer) return;
+        var key = String(u.player) + ":" + u.unitName;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      var containers = root.querySelectorAll(".unit_container");
+      for (var i = containers.length - 1; i >= 0; i--) {
+        var el = containers[i];
+        var pSlot = el.getAttribute("data-player");
+        var uName = "";
+        var cls = el.className ? el.className.split(/\s+/) : [];
+        for (var ci = 0; ci < cls.length; ci++) {
+          if (cls[ci] && cls[ci] !== "unit_container") {
+            uName = cls[ci];
+            break;
+          }
+        }
+        if (!uName || pSlot == null) continue;
+        var cnt = counts[String(pSlot) + ":" + uName] || 0;
+        if (cnt <= 0) {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        } else {
+          var span = el.querySelector("." + uName + "_count");
+          if (span && span.textContent !== String(cnt)) {
+            span.textContent = String(cnt);
+          }
+        }
+      }
+    } catch (e) {}
   }
 };
 

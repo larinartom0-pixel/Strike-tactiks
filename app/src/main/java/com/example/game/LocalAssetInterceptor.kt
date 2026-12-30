@@ -663,6 +663,14 @@ object LocalAssetInterceptor {
         """enemyPlayers[n].filters=null;"""
     private const val UNLOCK_UNTINT_PATCHED =
         """enemyPlayers[n].filters=null;enemyPlayers[n].tint=16777215;enemyPlayers[n].alpha=1;"""
+    private const val H0_PY_OBS_ORIGINAL =
+        """if(O){if(e.player==F.players[playerName].player){Py(e.unitName,false)}}"""
+    private const val H0_PY_OBS_PATCHED =
+        """if(O){if(T||(F&&F.players&&F.players[playerName]&&e.player==F.players[playerName].player)){Py(e.unitName,false,e.player)}}"""
+    private const val PY_SAFE_ORIGINAL =
+        """function Py(e,t,i){if(T){var n="#unit_types_"+i+" "}else{var n=""}var a=$(n+"."+e+"_count").text();if(t){a++}else{a--}if(a==0){$("#unit_types "+n+"."+e).remove();return}$(n+"."+e+"_count").text(a)}"""
+    private const val PY_SAFE_PATCHED =
+        """function Py(e,t,i){if(T){var n="#unit_types_"+i+" "}else{var n=""}var el=$(n+"."+e+"_count");if(el.length<1){return}var a=parseInt(el.text(),10)||0;if(t){a++}else{a--}if(a<=0){$("#unit_types "+n+"."+e).remove();return}el.text(a)}"""
     private const val ID_PAUSE_MENU_ORIGINAL =
         """open:function(e,t){if(!C&&O){z.paused=true}},close:function(e,t){if(!C&&O){z.paused=false}}"""
     private const val ID_PAUSE_MENU_PATCHED =
@@ -906,7 +914,7 @@ object LocalAssetInterceptor {
                 val ghostMenuPatched = js.contains(ND_FIX_ORIGINAL) && js.contains(DOLLAR0_FIX_ORIGINAL)
                 val perfWorkerPatched = js.contains(HP_LOCK_ORIGINAL) && js.contains(HP_WAIT_LOCK_ORIGINAL) && js.contains(SPAWN_LOCK_ORIGINAL) && js.contains(HM_NO_LEAK_ORIGINAL) && js.contains(PY_NO_TWEEN_ORIGINAL) && js.contains(SP_SAFE_ORIGINAL) && js.contains(EV_DROID_ORIGINAL) && js.contains(RV_DROID_ORIGINAL) && js.contains(WV_CLAMP_ORIGINAL) && js.contains(WV_CLAMP_L_ORIGINAL)
                 val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_KN_MODE_ORIGINAL) && js.contains(SHADOW_GROUP_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(SHADOW_VV_DIRTY_ORIGINAL) && js.contains(SHADOW_YV_DIRTY_ORIGINAL) && js.contains(SHADOW_LOOP_BAKE_ORIGINAL) && js.contains(SHADOW_REVIVE_ORIGINAL) && js.contains(SHADOW_KILL_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
-                val uiZoomFixPatched = js.contains(YG_KEEP_ZOOM_ORIGINAL) && js.contains(ID_PAUSE_MENU_ORIGINAL) && js.contains(WEBGL_RESIZE_SYNC_RES_ORIGINAL) && js.contains(GRAY_CORPSE_1_ORIGINAL) && js.contains(GRAY_CORPSE_2_ORIGINAL) && js.contains(GRAY_LOCKED_ORIGINAL) && js.contains(REVIVE_UNTINT_ORIGINAL) && js.contains(UNLOCK_UNTINT_ORIGINAL)
+                val uiZoomFixPatched = js.contains(YG_KEEP_ZOOM_ORIGINAL) && js.contains(ID_PAUSE_MENU_ORIGINAL) && js.contains(WEBGL_RESIZE_SYNC_RES_ORIGINAL) && js.contains(GRAY_CORPSE_1_ORIGINAL) && js.contains(GRAY_CORPSE_2_ORIGINAL) && js.contains(GRAY_LOCKED_ORIGINAL) && js.contains(REVIVE_UNTINT_ORIGINAL) && js.contains(UNLOCK_UNTINT_ORIGINAL) && js.contains(H0_PY_OBS_ORIGINAL) && js.contains(PY_SAFE_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -1059,6 +1067,8 @@ object LocalAssetInterceptor {
                 js = js.replace(GRAY_LOCKED_ORIGINAL, GRAY_LOCKED_PATCHED)
                 js = js.replace(REVIVE_UNTINT_ORIGINAL, REVIVE_UNTINT_PATCHED)
                 js = js.replace(UNLOCK_UNTINT_ORIGINAL, UNLOCK_UNTINT_PATCHED)
+                js = js.replace(H0_PY_OBS_ORIGINAL, H0_PY_OBS_PATCHED)
+                js = js.replace(PY_SAFE_ORIGINAL, PY_SAFE_PATCHED)
                 js = js.replace(ID_PAUSE_MENU_ORIGINAL, ID_PAUSE_MENU_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
