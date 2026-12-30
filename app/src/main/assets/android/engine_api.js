@@ -371,6 +371,565 @@ window.__ST_tickUnitSeparation = function() {
     }
   } catch (e) {}
 };
+window.__ST_AI = {
+  _states: {},
+  _gridN: 24,
+  _getState: function(pk) {
+    if (!this._states[pk]) {
+      this._states[pk] = {
+        explored: new Uint8Array(this._gridN * this._gridN),
+        knownTargets: {},
+        scouts: {},
+        lastStandAt: 0,
+        lastRebalanceAt: 0,
+        homeX: 0,
+        homeY: 0,
+        homeSet: false,
+        lastUpdateAt: 0,
+        lastElapsed: 0
+      };
+    }
+    return this._states[pk];
+  },
+  reset: function() {
+    this._states = {};
+  },
+  _getWorldSize: function() {
+    var ww = (typeof z !== "undefined" && z && z.world && z.world.width > 0) ? z.world.width : 4000;
+    var wh = (typeof z !== "undefined" && z && z.world && z.world.height > 0) ? z.world.height : 4000;
+    return [ww, wh];
+  },
+  _getVisionRadius: function() {
+    return (typeof Ss === "number" && Ss > 0) ? Ss : 800;
+  },
+  _isVisibleByPointList: function(x, y, pts, rad) {
+    var r2 = rad * rad;
+    for (var i = 0; i < pts.length; i++) {
+      var dx = x - pts[i][0];
+      var dy = y - pts[i][1];
+      if (dx * dx + dy * dy <= r2) return true;
+    }
+    return false;
+  },
+  _isCheapScout: function(u) {
+    if (!u || !u.alive || u.crashing || u.unitType === "building" || u.unitName === "droid") return false;
+    if (u.unitName === "scout" || u.unitName === "gnat" || u.unitName === "manta") return true;
+    var cfg = (typeof I !== "undefined" && I && I[u.unitName]) ? I[u.unitName] : null;
+    if (!cfg || !cfg.cost) return true;
+    var totalCost = (Number(cfg.cost.ore) || 0) + (Number(cfg.cost.carbon) || 0);
+    return totalCost <= 320;
+  },
+  _getScoutCost: function(u) {
+    if (!u) return 99999;
+    if (u.unitName === "scout") return 1;
+    var cfg = (typeof I !== "undefined" && I && I[u.unitName]) ? I[u.unitName] : null;
+    if (!cfg || !cfg.cost) return 500;
+    return (Number(cfg.cost.ore) || 0) + (Number(cfg.cost.carbon) || 0);
+  },
+  _moveUnitTo: function(u, tx, ty) {
+    if (!u || !u.alive || u.crashing) return;
+    var ws = this._getWorldSize();
+    var pad = 120;
+    var cx = Math.max(pad, Math.min(ws[0] - pad, Math.round(tx)));
+    var cy = Math.max(pad, Math.min(ws[1] - pad, Math.round(ty)));
+    if (u.unitType === "vehicle" && typeof Yf === "function" && typeof staticGrid !== "undefined" && staticGrid) {
+      var col = Math.floor(cx / G);
+      var row = Math.floor(cy / G);
+      if (staticGrid.nodes && staticGrid.nodes[row] && staticGrid.nodes[row][col]) {
+        if (!staticGrid.nodes[row][col].walkable || staticGrid.nodes[row][col].isWater || staticGrid.nodes[row][col].isMapStatic) {
+          if (typeof window.__ST_findFreeTile === "function") {
+            var ft = window.__ST_findFreeTile(col, row, u, staticGrid);
+            if (ft) { cx = ft[0] * G + G / 2; cy = ft[1] * G + G / 2; }
+          }
+        }
+      }
+      u.followingUnit = null;
+      Yf(u, cx, cy, staticGrid, 0, false, true);
+    } else {
+      u.followingUnit = null;
+      u.goToTarget = { x: cx, y: cy };
+    }
+  },
+  _pickUnexploredPoint: function(st, fromX, fromY) {
+    var ws = this._getWorldSize();
+    var N = this._gridN;
+    var cw = ws[0] / N;
+    var ch = ws[1] / N;
+    var candidates = [];
+    for (var gy = 1; gy < N - 1; gy++) {
+      for (var gx = 1; gx < N - 1; gx++) {
+        if (st.explored[gy * N + gx]) continue;
+        var px = (gx + 0.5) * cw;
+        var py = (gy + 0.5) * ch;
+        var dhx = px - st.homeX;
+        var dhy = py - st.homeY;
+        if (dhx * dhx + dhy * dhy < 650 * 650) continue;
+        candidates.push([px, py]);
+      }
+    }
+    if (candidates.length === 0) {
+      // Fall back to a random point across the map away from own base
+      for (var a = 0; a < 8; a++) {
+        var rx = 200 + Math.random() * Math.max(200, ws[0] - 400);
+        var ry = 200 + Math.random() * Math.max(200, ws[1] - 400);
+        var d2 = (rx - st.homeX) * (rx - st.homeX) + (ry - st.homeY) * (ry - st.homeY);
+        if (d2 > 600 * 600) return [rx, ry];
+      }
+      return [ws[0] * 0.5, ws[1] * 0.5];
+    }
+    var pick = candidates[Math.floor(Math.random() * candidates.length)];
+    return pick;
+  },
+  updateVision: function(pk, stats) {
+    if (typeof F === "undefined" || !F || !F.players || !F.players[pk] || typeof U === "undefined" || !U) return;
+    var st = this._getState(pk);
+    var elapsed = (typeof z !== "undefined" && z && z.time) ? z.time.totalElapsedSeconds() : 0;
+    if (elapsed + 5 < st.lastElapsed) {
+      delete this._states[pk];
+      st = this._getState(pk);
+    }
+    st.lastElapsed = elapsed;
+    var myTeam = F.players[pk].team;
+    var visR = this._getVisionRadius();
+    var ws = this._getWorldSize();
+    var N = this._gridN;
+    var cw = ws[0] / N;
+    var ch = ws[1] / N;
+    var now = Date.now();
+
+    var pts = [];
+    var liveByUid = {};
+    var enemies = [];
+    var sumX = 0, sumY = 0, sumN = 0;
+    var hasCc = false;
+
+    for (var i = 0; i < U.children.length; i++) {
+      var u = U.children[i];
+      if (!u || !u.alive || u.crashing) continue;
+      if (u.uid != null) liveByUid[u.uid] = u;
+      if (u.playerKey === pk) {
+        pts.push([u.x, u.y]);
+        if (u.unitName === "command_center" && !hasCc) {
+          st.homeX = u.x; st.homeY = u.y; st.homeSet = true; hasCc = true;
+        } else if (!st.homeSet) {
+          sumX += u.x; sumY += u.y; sumN++;
+        }
+        // Mark explored coarse cells inside vision radius
+        var minGx = Math.max(0, Math.floor((u.x - visR) / cw));
+        var maxGx = Math.min(N - 1, Math.floor((u.x + visR) / cw));
+        var minGy = Math.max(0, Math.floor((u.y - visR) / ch));
+        var maxGy = Math.min(N - 1, Math.floor((u.y + visR) / ch));
+        var vr2 = visR * visR;
+        for (var gy = minGy; gy <= maxGy; gy++) {
+          var cy = (gy + 0.5) * ch;
+          for (var gx = minGx; gx <= maxGx; gx++) {
+            var cx = (gx + 0.5) * cw;
+            if ((cx - u.x) * (cx - u.x) + (cy - u.y) * (cy - u.y) <= vr2) {
+              st.explored[gy * N + gx] = 1;
+            }
+          }
+        }
+      } else if (u.team !== myTeam && u.team !== 0) {
+        enemies.push(u);
+      }
+    }
+    if (!st.homeSet && sumN > 0) {
+      st.homeX = sumX / sumN;
+      st.homeY = sumY / sumN;
+      st.homeSet = true;
+    }
+
+    // Spot enemies strictly inside Fog of War vision radius
+    for (var ei = 0; ei < enemies.length; ei++) {
+      var en = enemies[ei];
+      if (!this._isVisibleByPointList(en.x, en.y, pts, visR)) continue;
+      st.knownTargets[en.uid] = {
+        uid: en.uid,
+        x: en.x,
+        y: en.y,
+        unitName: en.unitName,
+        unitType: en.unitType,
+        isWorker: en.unitName === "droid",
+        isBuilding: en.unitType === "building",
+        isCombat: en.unitType !== "building" && en.unitName !== "droid" && en.unitName !== "scout",
+        lastSeenAt: now
+      };
+    }
+
+    // Forget entries only when destroyed OR re-observed empty at last known coordinates
+    var toDrop = [];
+    for (var k in st.knownTargets) {
+      var kt = st.knownTargets[k];
+      var live = liveByUid[kt.uid];
+      if (!live || !live.alive || live.crashing) {
+        toDrop.push(k);
+        continue;
+      }
+      if (this._isVisibleByPointList(kt.x, kt.y, pts, visR * 0.92)) {
+        var mdx = live.x - kt.x;
+        var mdy = live.y - kt.y;
+        if (mdx * mdx + mdy * mdy > 140 * 140) {
+          toDrop.push(k);
+        }
+      }
+    }
+    for (var di = 0; di < toDrop.length; di++) {
+      delete st.knownTargets[toDrop[di]];
+    }
+    st.lastUpdateAt = now;
+  },
+  _findBestKnownTarget: function(pk, fromX, fromY, preferBuildings) {
+    var st = this._getState(pk);
+    var best = null;
+    var bestScore = Infinity;
+    for (var k in st.knownTargets) {
+      var t = st.knownTargets[k];
+      var dx = t.x - fromX;
+      var dy = t.y - fromY;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var score = d;
+      if (preferBuildings && t.isBuilding) score *= 0.65;
+      else if (!preferBuildings && t.isWorker) score *= 0.85;
+      if (score < bestScore) {
+        bestScore = score;
+        best = t;
+      }
+    }
+    return best;
+  },
+  _countKnownBuildings: function(pk) {
+    var st = this._getState(pk);
+    var cnt = 0;
+    for (var k in st.knownTargets) {
+      if (st.knownTargets[k].isBuilding) cnt++;
+    }
+    return cnt;
+  },
+  commandAttack: function(unit, minTime) {
+    try {
+      if (!unit || !unit.alive || unit.crashing || !unit.playerKey) return;
+      if (typeof k !== "undefined" && k) return;
+      var elapsed = (typeof z !== "undefined" && z && z.time) ? z.time.totalElapsedSeconds() : 0;
+      if (elapsed < (minTime || 0)) return;
+      var pk = unit.playerKey;
+      var st = this._getState(pk);
+      var target = this._findBestKnownTarget(pk, unit.x, unit.y, false);
+      if (target) {
+        var live = null;
+        if (typeof U !== "undefined" && U) {
+          for (var i = 0; i < U.children.length; i++) {
+            if (U.children[i] && U.children[i].uid === target.uid && U.children[i].alive && !U.children[i].crashing) {
+              live = U.children[i];
+              break;
+            }
+          }
+        }
+        var visR = this._getVisionRadius();
+        var distNow = Math.sqrt((target.x - unit.x) * (target.x - unit.x) + (target.y - unit.y) * (target.y - unit.y));
+        if (live && distNow <= visR) {
+          unit.goToTarget = live;
+          unit.followingUnit = live;
+        } else {
+          this._moveUnitTo(unit, target.x, target.y);
+        }
+      } else {
+        // Nothing scouted yet — explore an unknown part of the map instead of cheating through fog
+        var exp = this._pickUnexploredPoint(st, unit.x, unit.y);
+        this._moveUnitTo(unit, exp[0], exp[1]);
+      }
+    } catch (e) {}
+  },
+  onUnitReady: function(unit, diff) {
+    try {
+      if (!unit || !unit.alive || !unit.playerKey || typeof ai === "undefined" || !ai) return;
+      var pk = unit.playerKey;
+      var st = this._getState(pk);
+      var cfg = ai[diff] || ai.medium;
+      var chance = cfg ? (cfg.randomSendToAttack || 0.4) : 0.4;
+      var activeScouts = Object.keys(st.scouts).length;
+      var knownBldgs = this._countKnownBuildings(pk);
+      if (this._isCheapScout(unit) && (activeScouts === 0 || (activeScouts < 2 && knownBldgs < 2 && Math.random() < 0.6))) {
+        this._assignScout(pk, unit);
+        return;
+      }
+      if (Math.random() <= chance) {
+        this.commandAttack(unit, cfg ? cfg.minFirstAttackTime : 0);
+      } else if (typeof i_ === "function") {
+        i_(unit, 4000);
+      }
+    } catch (e) {}
+  },
+  _assignScout: function(pk, unit) {
+    var st = this._getState(pk);
+    var exp = this._pickUnexploredPoint(st, unit.x, unit.y);
+    st.scouts[unit.uid] = {
+      mode: "explore",
+      targetX: exp[0],
+      targetY: exp[1],
+      lastHp: unit.health,
+      assignedAt: Date.now(),
+      personality: (function() {
+        var r = Math.random();
+        if (r < 0.30) return "peek";
+        if (r < 0.58) return "flank";
+        if (r < 0.82) return "retreat";
+        return "deep";
+      })()
+    };
+    this._moveUnitTo(unit, exp[0], exp[1]);
+  },
+  _tickScouts: function(pk, stats) {
+    var st = this._getState(pk);
+    var visR = this._getVisionRadius();
+    var now = Date.now();
+    var myTeam = (F && F.players && F.players[pk]) ? F.players[pk].team : 0;
+
+    // Clean up dead scouts
+    var liveScouts = {};
+    for (var ui = 0; ui < stats.militaryUnits.length; ui++) {
+      var mu = stats.militaryUnits[ui];
+      if (mu && mu.alive && !mu.crashing && st.scouts[mu.uid]) {
+        liveScouts[mu.uid] = mu;
+      }
+    }
+    for (var suid in st.scouts) {
+      if (!liveScouts[suid]) delete st.scouts[suid];
+    }
+
+    // Keep at least 1 scout active when enemy base isn't thoroughly scouted yet
+    var knownBldgs = this._countKnownBuildings(pk);
+    if (Object.keys(st.scouts).length === 0 && knownBldgs < 2 && stats.militaryUnits.length >= 1) {
+      var best = null;
+      var bestCost = Infinity;
+      for (var ci = 0; ci < stats.militaryUnits.length; ci++) {
+        var cand = stats.militaryUnits[ci];
+        if (!cand || !cand.alive || cand.crashing) continue;
+        var cVal = this._getScoutCost(cand);
+        if (this._isCheapScout(cand) && cVal < bestCost) {
+          bestCost = cVal;
+          best = cand;
+        }
+      }
+      if (!best && stats.militaryUnits.length >= 2) {
+        best = stats.militaryUnits[0];
+      }
+      if (best) this._assignScout(pk, best);
+    }
+
+    // Update each active scout's behavior
+    for (var sid in st.scouts) {
+      var sc = st.scouts[sid];
+      var u = liveScouts[sid];
+      if (!u) continue;
+      var hpNow = Number(u.health) || 0;
+      var tookDamage = (sc.lastHp != null && hpNow < sc.lastHp - 0.5);
+      sc.lastHp = hpNow;
+      var maxHp = Math.max(1, Number(u.totalHealth) || hpNow || 1);
+      var lowHp = hpNow / maxHp < 0.35;
+
+      // Scan visible threats around this scout
+      var nearWorker = null, nearWorkerD = Infinity;
+      var nearThreat = null, nearThreatD = Infinity;
+      if (typeof U !== "undefined" && U) {
+        for (var j = 0; j < U.children.length; j++) {
+          var e = U.children[j];
+          if (!e || !e.alive || e.crashing || e.team === myTeam || e.team === 0) continue;
+          var dx = e.x - u.x;
+          var dy = e.y - u.y;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          if (d > visR) continue;
+          if (e.unitName === "droid" && d < nearWorkerD) {
+            nearWorkerD = d;
+            nearWorker = e;
+          } else if (e.unitName !== "scout" && d < nearThreatD) {
+            nearThreatD = d;
+            nearThreat = e;
+          }
+        }
+      }
+
+      if (tookDamage || lowHp) {
+        if (sc.personality === "peek" && !lowHp && Math.random() < 0.45) {
+          // Stubborn scout holds edge of sight
+          continue;
+        }
+        sc.mode = "retreat";
+        var rx = st.homeX + (Math.random() - 0.5) * 320;
+        var ry = st.homeY + (Math.random() - 0.5) * 320;
+        this._moveUnitTo(u, rx, ry);
+        sc.targetX = rx; sc.targetY = ry;
+        sc.assignedAt = now;
+        continue;
+      }
+
+      if (nearWorker && (!nearThreat || nearThreatD > 420) && u.unitName !== "scout") {
+        sc.mode = "raid";
+        u.goToTarget = nearWorker;
+        u.followingUnit = nearWorker;
+        sc.assignedAt = now;
+        continue;
+      }
+
+      if (nearThreat && sc.mode === "explore") {
+        var mode = sc.personality;
+        sc.mode = mode;
+        var ang = Math.atan2(u.y - nearThreat.y, u.x - nearThreat.x);
+        if (mode === "peek") {
+          // Hold at edge of vision radius so target stays spotted!
+          var holdR = visR * 0.84;
+          var hx = nearThreat.x + Math.cos(ang) * holdR;
+          var hy = nearThreat.y + Math.sin(ang) * holdR;
+          this._moveUnitTo(u, hx, hy);
+          sc.targetX = hx; sc.targetY = hy;
+        } else if (mode === "flank") {
+          var side = Math.random() < 0.5 ? 1 : -1;
+          var fang = ang + Math.PI + side * 1.15;
+          var fx = nearThreat.x + Math.cos(fang) * (visR * 0.75);
+          var fy = nearThreat.y + Math.sin(fang) * (visR * 0.75);
+          this._moveUnitTo(u, fx, fy);
+          sc.targetX = fx; sc.targetY = fy;
+        } else if (mode === "retreat") {
+          var rtx = st.homeX + (Math.random() - 0.5) * 300;
+          var rty = st.homeY + (Math.random() - 0.5) * 300;
+          this._moveUnitTo(u, rtx, rty);
+          sc.targetX = rtx; sc.targetY = rty;
+        } else {
+          // "deep" — press straight past into the enemy base
+          var dx2 = nearThreat.x + Math.cos(ang + Math.PI) * 380;
+          var dy2 = nearThreat.y + Math.sin(ang + Math.PI) * 380;
+          this._moveUnitTo(u, dx2, dy2);
+          sc.targetX = dx2; sc.targetY = dy2;
+        }
+        sc.assignedAt = now;
+        continue;
+      }
+
+      if (sc.mode === "retreat") {
+        var dh = Math.sqrt((u.x - st.homeX) * (u.x - st.homeX) + (u.y - st.homeY) * (u.y - st.homeY));
+        if (dh < 420 || now - sc.assignedAt > 14000) {
+          sc.mode = "explore";
+          var np = this._pickUnexploredPoint(st, u.x, u.y);
+          sc.targetX = np[0]; sc.targetY = np[1];
+          sc.assignedAt = now;
+          this._moveUnitTo(u, np[0], np[1]);
+        }
+        continue;
+      }
+
+      var distGoal = Math.sqrt((u.x - sc.targetX) * (u.x - sc.targetX) + (u.y - sc.targetY) * (u.y - sc.targetY));
+      if ((sc.mode === "explore" && (distGoal < 180 || now - sc.assignedAt > 18000)) ||
+          ((sc.mode === "flank" || sc.mode === "deep" || sc.mode === "raid") && !nearThreat && !nearWorker && now - sc.assignedAt > 12000)) {
+        sc.mode = "explore";
+        var np2 = this._pickUnexploredPoint(st, u.x, u.y);
+        sc.targetX = np2[0]; sc.targetY = np2[1];
+        sc.assignedAt = now;
+        this._moveUnitTo(u, np2[0], np2[1]);
+      }
+    }
+  },
+  pickResource: function(pk, stats) {
+    var s = (typeof F !== "undefined" && F && F.players && F.players[pk]) ? F.players[pk].resources : null;
+    if (!s) return "carbon";
+    var ore = Number(s.ore) || 0;
+    var carbon = Number(s.carbon) || 0;
+    var nOre = stats ? stats.harvestingOre.length : 0;
+    var nCarb = stats ? stats.harvestingCarbon.length : 0;
+    if (ore < 100 && ore < carbon * 0.55) return "ore";
+    if (carbon < 140 && carbon < ore * 0.75) return "carbon";
+    // Healthy default: slightly favor carbon since units tend to need more carbon than ore
+    var targetOreShare = (ore < carbon * 0.6) ? 0.45 : (carbon < ore * 0.8 ? 0.25 : 0.35);
+    var total = nOre + nCarb;
+    if (total === 0) return "carbon";
+    return (nOre / total < targetOreShare) ? "ore" : "carbon";
+  },
+  rebalanceWorkers: function(pk, stats) {
+    if (!stats || stats.droidsHarvesting.length < 3 || typeof l_ !== "function") return;
+    var st = this._getState(pk);
+    var now = Date.now();
+    if (now - st.lastRebalanceAt < 12000) return;
+    var s = (F && F.players && F.players[pk]) ? F.players[pk].resources : null;
+    if (!s) return;
+    var ore = Number(s.ore) || 0;
+    var carbon = Number(s.carbon) || 0;
+    var nOre = stats.harvestingOre.length;
+    var nCarb = stats.harvestingCarbon.length;
+    var total = stats.droidsHarvesting.length;
+
+    // Only shift 1 worker when genuinely imbalanced — leave workers alone when both resources are healthy!
+    if (ore < 60 && carbon > 220 && nCarb >= 2 && nOre < Math.max(2, Math.floor(total * 0.45))) {
+      var d1 = stats.harvestingCarbon[stats.harvestingCarbon.length - 1];
+      if (d1 && d1.alive) {
+        st.lastRebalanceAt = now;
+        l_(d1, "ore");
+      }
+    } else if (carbon < 80 && ore > 220 && nOre >= 2 && nCarb < Math.max(2, Math.floor(total * 0.55))) {
+      var d2 = stats.harvestingOre[stats.harvestingOre.length - 1];
+      if (d2 && d2.alive) {
+        st.lastRebalanceAt = now;
+        l_(d2, "carbon");
+      }
+    }
+  },
+  checkSurrender: function(pk, stats) {
+    var st = this._getState(pk);
+    var elapsed = (typeof z !== "undefined" && z && z.time) ? z.time.totalElapsedSeconds() : 0;
+    if (elapsed < 10) return false;
+    var hasWorkers = stats.all_droids.length > 0;
+    var finishedCC = null;
+    var buildingDroid = false;
+    for (var i = 0; i < stats.all_command_centers.length; i++) {
+      var cc = stats.all_command_centers[i];
+      if (cc && cc.alive && !cc.crashing) {
+        if (cc.computerCreatingUnit) buildingDroid = true;
+        if (cc.finishedBuilding && !finishedCC) finishedCC = cc;
+      }
+    }
+    var canAffordDroid = !!(finishedCC && typeof C_ === "function" && C_(finishedCC, "droid"));
+    var unrecoverable = !hasWorkers && !buildingDroid && (!finishedCC || !canAffordDroid);
+    if (!unrecoverable) {
+      st.lastStandAt = 0;
+      return false;
+    }
+    var now = Date.now();
+    if (stats.militaryUnits.length === 0) {
+      if (typeof r_ === "function") r_(pk);
+      return true;
+    }
+    if (!st.lastStandAt) {
+      st.lastStandAt = now;
+      for (var mi = 0; mi < stats.militaryUnits.length; mi++) {
+        var mu = stats.militaryUnits[mi];
+        if (!mu || !mu.alive || mu.crashing) continue;
+        var tgt = this._findBestKnownTarget(pk, mu.x, mu.y, true);
+        if (tgt) {
+          this._moveUnitTo(mu, tgt.x, tgt.y);
+        } else {
+          var exp = this._pickUnexploredPoint(st, mu.x, mu.y);
+          this._moveUnitTo(mu, exp[0], exp[1]);
+        }
+      }
+      return false;
+    }
+    if (now - st.lastStandAt >= 30000) {
+      if (typeof r_ === "function") r_(pk);
+      return true;
+    }
+    return false;
+  },
+  tick: function(pk, stats) {
+    try {
+      this.updateVision(pk, stats);
+      if (this.checkSurrender(pk, stats)) return true;
+      var st = this._getState(pk);
+      if (st.lastStandAt > 0) return false;
+      this.rebalanceWorkers(pk, stats);
+      this._tickScouts(pk, stats);
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+};
 window.STEngine = {
   isReady: function() {
     return typeof z !== "undefined" && !!z && typeof z.camera !== "undefined";

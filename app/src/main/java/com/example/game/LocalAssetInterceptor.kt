@@ -687,6 +687,34 @@ object LocalAssetInterceptor {
         """update:function(){yc();if(${'$'}s!=undefined){${'$'}s()}}"""
     private const val PLAY_UPDATE_SEP_PATCHED =
         """update:function(){yc();if(${'$'}s!=undefined){${'$'}s()}if(O&&!z.paused&&window.__ST_tickUnitSeparation){window.__ST_tickUnitSeparation()}}"""
+    private const val AI_FAIR_RESOURCES_ORIGINAL =
+        """medium:{targetCommandCenterCount:1,targetDroidsHarvestingPer50Seconds:1,targetMaxDroidsHarvesting:20,targetGeneratorCount:0,targetLaserTurrets:3,targetBombards:2,targetMilitaryCount:20,targetAirstripCount:1,targetFactoryCount:2,targetTankFactoryCount:1,targetTechLabCount:1,randomSendToAttack:.5,sendAllToAttackTime:100,targetDisruptorCount:1,startResources:{ore:100,carbon:300,energy:300},minFirstAttackTime:200,minFirstAllAttackTime:300},hard:{targetCommandCenterCount:1,targetDroidsHarvestingPer50Seconds:1,targetMaxDroidsHarvesting:30,targetGeneratorCount:0,targetLaserTurrets:3,targetBombards:2,targetMilitaryCount:35,targetAirstripCount:2,targetFactoryCount:2,targetTankFactoryCount:2,targetTechLabCount:1,randomSendToAttack:.6,sendAllToAttackTime:100,startResources:{ore:500,carbon:700,energy:700},minFirstAttackTime:0,minFirstAllAttackTime:200,targetDisruptorCount:2}"""
+    private const val AI_FAIR_RESOURCES_PATCHED =
+        """medium:{targetCommandCenterCount:1,targetDroidsHarvestingPer50Seconds:1,targetMaxDroidsHarvesting:20,targetGeneratorCount:0,targetLaserTurrets:3,targetBombards:2,targetMilitaryCount:20,targetAirstripCount:1,targetFactoryCount:2,targetTankFactoryCount:1,targetTechLabCount:1,randomSendToAttack:.5,sendAllToAttackTime:100,targetDisruptorCount:1,startResources:Fe,minFirstAttackTime:200,minFirstAllAttackTime:300},hard:{targetCommandCenterCount:1,targetDroidsHarvestingPer50Seconds:1,targetMaxDroidsHarvesting:30,targetGeneratorCount:0,targetLaserTurrets:3,targetBombards:2,targetMilitaryCount:35,targetAirstripCount:2,targetFactoryCount:2,targetTankFactoryCount:2,targetTechLabCount:1,randomSendToAttack:.6,sendAllToAttackTime:100,startResources:Fe,minFirstAttackTime:0,minFirstAllAttackTime:200,targetDisruptorCount:2}"""
+    private const val AI_POP_HONEST_ORIGINAL =
+        """if((v.unitName=="silo"||v.unitName=="command_center")&&(v.finishedBuilding||F.players[v.playerKey].isAI))"""
+    private const val AI_POP_HONEST_PATCHED =
+        """if((v.unitName=="silo"||v.unitName=="command_center")&&v.finishedBuilding)"""
+    private const val AI_DRONE_BATCH_FIX_ORIGINAL =
+        """if(l.unitName=="command_center"&&!l.computerCreatingUnit){var u=Math.floor(z.time.totalElapsedSeconds()/50);var d=Me+u*ai[e].targetDroidsHarvestingPer50Seconds;var c=d-t.all_droids.length;if(t.all_droids.length<h&&c>0&&C_(l,"droid")){for(var n=0;n<c;n++){f_(l,I["droid"].buildTime,b,"droid")}}}"""
+    private const val AI_DRONE_BATCH_FIX_PATCHED =
+        """if(l.unitName=="command_center"&&!l.computerCreatingUnit){var _u=Math.floor(z.time.totalElapsedSeconds()/50);var _d=Me+_u*ai[e].targetDroidsHarvestingPer50Seconds;if(t.all_droids.length<h&&t.all_droids.length<_d&&C_(l,"droid")){f_(l,I["droid"].buildTime,b,"droid")}}"""
+    private const val AI_SURRENDER_HOOK_ORIGINAL =
+        """if(k&&t.all_command_centers.length<1||x>35&&t.buildings.length<5&&t.all_droids.length<5&&t.militaryUnits.length<5){r_(b);clearInterval(w);return}"""
+    private const val AI_SURRENDER_HOOK_PATCHED =
+        """if(k&&t.all_command_centers.length<1){r_(b);clearInterval(w);return}if(window.__ST_AI&&window.__ST_AI.tick(b,t)){clearInterval(w);return}"""
+    private const val AI_ATTACK_FOW_ORIGINAL =
+        """function c_(e,t){if(k){return}var i=z.time.totalElapsedSeconds();if(i<t){return}e.goToTarget=v0(e,U.children,false,999999,undefined,true);if(e.goToTarget!=undefined){e.followingUnit=e.goToTarget}}"""
+    private const val AI_ATTACK_FOW_PATCHED =
+        """function c_(e,t){if(window.__ST_AI){window.__ST_AI.commandAttack(e,t);return}if(k){return}var i=z.time.totalElapsedSeconds();if(i<t){return}e.goToTarget=v0(e,U.children,false,999999,undefined,true);if(e.goToTarget!=undefined){e.followingUnit=e.goToTarget}}"""
+    private const val AI_SCOUT_READY_ORIGINAL =
+        """if(n<=i*10||B=="Survival"){var a=ai[t].minFirstAttackTime;if(B=="Survival"){var a=0}c_(e,a)}else{i_(e,4e3)}"""
+    private const val AI_SCOUT_READY_PATCHED =
+        """if(B!="Survival"&&window.__ST_AI){window.__ST_AI.onUnitReady(e,t)}else if(n<=i*10||B=="Survival"){var a=ai[t].minFirstAttackTime;if(B=="Survival"){var a=0}c_(e,a)}else{i_(e,4e3)}"""
+    private const val AI_DYN_ECO_ORIGINAL =
+        """if(t.idleDroids.length>1){if(r>=percentCarbonToHarvest){var y="ore"}else{var y="carbon"}if(t.idleDroids[n].plantPoint==undefined)l_(t.idleDroids[n],y)}"""
+    private const val AI_DYN_ECO_PATCHED =
+        """if(t.idleDroids.length>0){var y=(window.__ST_AI&&window.__ST_AI.pickResource)?window.__ST_AI.pickResource(b,t):(r>=percentCarbonToHarvest?"ore":"carbon");if(t.idleDroids[n].plantPoint==undefined)l_(t.idleDroids[n],y)}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -928,6 +956,7 @@ object LocalAssetInterceptor {
                 val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_KN_MODE_ORIGINAL) && js.contains(SHADOW_GROUP_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(SHADOW_VV_DIRTY_ORIGINAL) && js.contains(SHADOW_YV_DIRTY_ORIGINAL) && js.contains(SHADOW_LOOP_BAKE_ORIGINAL) && js.contains(SHADOW_REVIVE_ORIGINAL) && js.contains(SHADOW_KILL_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
                 val uiZoomFixPatched = js.contains(YG_KEEP_ZOOM_ORIGINAL) && js.contains(ID_PAUSE_MENU_ORIGINAL) && js.contains(WEBGL_RESIZE_SYNC_RES_ORIGINAL) && js.contains(GRAY_CORPSE_1_ORIGINAL) && js.contains(GRAY_CORPSE_2_ORIGINAL) && js.contains(GRAY_LOCKED_ORIGINAL) && js.contains(REVIVE_UNTINT_ORIGINAL) && js.contains(UNLOCK_UNTINT_ORIGINAL) && js.contains(H0_PY_OBS_ORIGINAL) && js.contains(PY_SAFE_ORIGINAL)
                 val lobbyUiFixPatched = js.contains(UX_INIT_SELECTS_ORIGINAL) && js.contains(MW_SORT_ROWS_ORIGINAL) && js.contains(PLAY_UPDATE_SEP_ORIGINAL)
+                val aiOverhaulPatched = js.contains(AI_FAIR_RESOURCES_ORIGINAL) && js.contains(AI_POP_HONEST_ORIGINAL) && js.contains(AI_DRONE_BATCH_FIX_ORIGINAL) && js.contains(AI_SURRENDER_HOOK_ORIGINAL) && js.contains(AI_ATTACK_FOW_ORIGINAL) && js.contains(AI_SCOUT_READY_ORIGINAL) && js.contains(AI_DYN_ECO_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -1086,11 +1115,18 @@ object LocalAssetInterceptor {
                 js = js.replace(UX_INIT_SELECTS_ORIGINAL, UX_INIT_SELECTS_PATCHED)
                 js = js.replace(MW_SORT_ROWS_ORIGINAL, MW_SORT_ROWS_PATCHED)
                 js = js.replace(PLAY_UPDATE_SEP_ORIGINAL, PLAY_UPDATE_SEP_PATCHED)
+                js = js.replace(AI_FAIR_RESOURCES_ORIGINAL, AI_FAIR_RESOURCES_PATCHED)
+                js = js.replace(AI_POP_HONEST_ORIGINAL, AI_POP_HONEST_PATCHED)
+                js = js.replace(AI_DRONE_BATCH_FIX_ORIGINAL, AI_DRONE_BATCH_FIX_PATCHED)
+                js = js.replace(AI_SURRENDER_HOOK_ORIGINAL, AI_SURRENDER_HOOK_PATCHED)
+                js = js.replace(AI_ATTACK_FOW_ORIGINAL, AI_ATTACK_FOW_PATCHED)
+                js = js.replace(AI_SCOUT_READY_ORIGINAL, AI_SCOUT_READY_PATCHED)
+                js = js.replace(AI_DYN_ECO_ORIGINAL, AI_DYN_ECO_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched, rp=$renderPerfPatched, uz=$uiZoomFixPatched, lf=$lobbyUiFixPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched, rp=$renderPerfPatched, uz=$uiZoomFixPatched, lf=$lobbyUiFixPatched, aio=$aiOverhaulPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs
