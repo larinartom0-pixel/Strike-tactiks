@@ -198,7 +198,7 @@ object LocalAssetInterceptor {
     private const val START_POS_SETTINGS_ORIGINAL =
         """var i=c1(L[F.url].settings.start_positions).length;"""
     private const val START_POS_SETTINGS_PATCHED =
-        """var _ms=(L[F.url]&&L[F.url].settings)||F.mapSettings;var i=(_ms&&_ms.start_positions)?c1(_ms.start_positions).length:Math.max(2,F.maxPlayers||4);"""
+        """var _ms=(L[F.url]&&L[F.url].settings)||F.mapSettings;var _spLen=(_ms&&_ms.start_positions)?c1(_ms.start_positions).length:0;var i=Math.max(_spLen,Number(F.maxPlayers)||0,(F.players&&F.players[e]&&Number(F.players[e].team))||0,2);"""
     private const val LOBBY_HEX_1_ORIGINAL =
         """else{m=playerColors[F.players[h].player].hex}m=m.split("x");"""
     private const val LOBBY_HEX_1_PATCHED =
@@ -478,11 +478,11 @@ object LocalAssetInterceptor {
     private const val YF_GHOST_ORIGINAL =
         """if(n.nodes[g][p].walkable==false){var m=zp(p,g,n,undefined,undefined,true,e);if(m==undefined){console.log("there are none");return}g=m[1];p=m[0]}if(e.nextWalkToNode!=undefined){e.nextWalkToNode.walkable=true}if(n.nodes[g]!=undefined&&n.nodes[g][p]!=undefined){n.nodes[g][p].walkable=false;e.goToMatrixNode=n.nodes[g][p]}"""
     private const val YF_GHOST_PATCHED =
-        """if(l===G&&window.__ST_clearIfGhostNode){window.__ST_clearIfGhostNode(p,g,e);window.__ST_clearIfGhostNode(c,f,e)}if(n.nodes[g][p].walkable==false){var m=zp(p,g,n,undefined,undefined,true,e);if(m==undefined){console.log("there are none");return}g=m[1];p=m[0]}if(e.nextWalkToNode!=undefined){if(window.__ST_releaseNode){window.__ST_releaseNode(e.nextWalkToNode)}else{e.nextWalkToNode.walkable=true}e.nextWalkToNode=undefined}if(l===G&&n.nodes[g]!=undefined&&n.nodes[g][p]!=undefined&&!n.nodes[g][p].isWater&&!n.nodes[g][p].isMapStatic){n.nodes[g][p].walkable=false;e.goToMatrixNode=n.nodes[g][p];if(window.__ST_lockNode){window.__ST_lockNode(n.nodes[g][p])}}"""
+        """if(l===G&&window.__ST_clearIfGhostNode){window.__ST_clearIfGhostNode(p,g,e);window.__ST_clearIfGhostNode(c,f,e)}if(n.nodes[g][p].walkable==false){var m=zp(p,g,n,undefined,undefined,true,e);if(m==undefined){console.log("there are none");return}g=m[1];p=m[0]}if(l===G&&window.__ST_isTileOccupiedByGround&&window.__ST_findFreeTile&&window.__ST_isTileOccupiedByGround(p,g,e)){var _stFt=window.__ST_findFreeTile(p,g,e,n);if(_stFt){p=_stFt[0];g=_stFt[1]}}if(e.nextWalkToNode!=undefined){if(window.__ST_releaseNode){window.__ST_releaseNode(e.nextWalkToNode)}else{e.nextWalkToNode.walkable=true}e.nextWalkToNode=undefined}if(l===G&&n.nodes[g]!=undefined&&n.nodes[g][p]!=undefined&&!n.nodes[g][p].isWater&&!n.nodes[g][p].isMapStatic){n.nodes[g][p].walkable=false;e.goToMatrixNode=n.nodes[g][p];if(window.__ST_lockNode){window.__ST_lockNode(n.nodes[g][p])}}"""
     private const val VF_RETRY_ORIGINAL =
         """var u=dh.findPath(a,r,o,s,h);if(u[0]==undefined){tp(n);np(n);n.animations.currentAnim.stop();return;"""
     private const val VF_RETRY_PATCHED =
-        """var u=dh.findPath(a,r,o,s,h);if(u[0]==undefined){var _stC=0;if(t===G&&window.__ST_scrubGhostGrid){_stC=window.__ST_scrubGhostGrid(true)}var _stFix=(h.nodes[r]&&h.nodes[r][a]&&!h.nodes[r][a].walkable)||(h.nodes[s]&&h.nodes[s][o]&&!h.nodes[s][o].walkable);if(_stC>0||_stFix){if(_stC>0&&t===G){h=staticGrid.clone();h=Xf(h)}if(h.nodes[r]&&h.nodes[r][a]){h.nodes[r][a].walkable=true}if(h.nodes[s]&&h.nodes[s][o]){h.nodes[s][o].walkable=true}u=dh.findPath(a,r,o,s,h)}}if(u[0]==undefined){tp(n);np(n);if(n.animations&&n.animations.currentAnim){n.animations.currentAnim.stop()}return;"""
+        """var _stBlk=(t===G&&window.__ST_markStandingUnits)?window.__ST_markStandingUnits(h,n,a,r,o,s):false;var u=dh.findPath(a,r,o,s,h);if(u[0]==undefined&&_stBlk){h=l.clone();h=Xf(h);if(h.nodes[r]&&h.nodes[r][a]){h.nodes[r][a].walkable=true}if(h.nodes[s]&&h.nodes[s][o]){h.nodes[s][o].walkable=true}u=dh.findPath(a,r,o,s,h)}if(u[0]==undefined){var _stC=0;if(t===G&&window.__ST_scrubGhostGrid){_stC=window.__ST_scrubGhostGrid(true)}var _stFix=(h.nodes[r]&&h.nodes[r][a]&&!h.nodes[r][a].walkable)||(h.nodes[s]&&h.nodes[s][o]&&!h.nodes[s][o].walkable);if(_stC>0||_stFix){if(_stC>0&&t===G){h=staticGrid.clone();h=Xf(h)}if(h.nodes[r]&&h.nodes[r][a]){h.nodes[r][a].walkable=true}if(h.nodes[s]&&h.nodes[s][o]){h.nodes[s][o].walkable=true}u=dh.findPath(a,r,o,s,h)}}if(u[0]==undefined){tp(n);np(n);if(n.animations&&n.animations.currentAnim){n.animations.currentAnim.stop()}return;"""
     private const val VF_FINAL_NODE_ORIGINAL =
         """var y=q(Phaser.Math.snapToFloor(n.endOfPath[1],t)/t);var b=q(Phaser.Math.snapToFloor(n.endOfPath[0],t)/t);if(staticGrid.nodes[y]!=undefined&&staticGrid.nodes[y][b]!=undefined){staticGrid.nodes[y][b].walkable=false;n.finalNode=staticGrid.nodes[y][b]}"""
     private const val VF_FINAL_NODE_PATCHED =
@@ -638,7 +638,7 @@ object LocalAssetInterceptor {
     private const val YG_KEEP_ZOOM_ORIGINAL =
         """function yg(){if(!z.isRunning){return}var e=$(window).height();var t=$(window).width();n=1;cg(t,e);z.renderer.resize(t,e);_g()}"""
     private const val YG_KEEP_ZOOM_PATCHED =
-        """function yg(){if(!z.isRunning){return}if(window.__ST_menuOpen){return}var e=Math.max(200,$(window).height()||window.innerHeight||400);var t=Math.max(320,$(window).width()||window.innerWidth||800);var curN=(typeof n==="number"&&isFinite(n)&&n>0)?Math.max(0.55,Math.min(2.5,n)):1;n=curN;var w=Math.max(320,Math.round(t*curN));var h=Math.max(200,Math.round(e*curN));if(z.renderer){var tr=Math.max(0.42,Math.min(1.0,1.05/Math.max(1.0,curN)));z.renderer.resolution=tr;if(z.renderer.renderSession){z.renderer.renderSession.resolution=tr}}cg(w,h);z.renderer.resize(w,h);_g();if(typeof wg==="function"){wg()}}"""
+        """function yg(){if(!z.isRunning){return}if(window.__ST_menuOpen){return}var e=Math.max(200,$(window).height()||window.innerHeight||400);var t=Math.max(320,$(window).width()||window.innerWidth||800);var curN=(typeof n==="number"&&isFinite(n)&&n>0)?Math.max(0.55,Math.min(2.5,n)):1;n=curN;var w=Math.max(320,Math.round(t*curN));var h=Math.max(200,Math.round(e*curN));if(z.renderer){var tr=Math.max(0.42,Math.min(2.0,1.05/curN));z.renderer.resolution=tr;if(z.renderer.renderSession){z.renderer.renderSession.resolution=tr}}cg(w,h);z.renderer.resize(w,h);_g();if(typeof wg==="function"){wg()}}"""
     private const val WEBGL_RESIZE_SYNC_RES_ORIGINAL =
         """O.WebGLRenderer.prototype.resize=function(e,t){this.width=e*this.resolution;this.height=t*this.resolution;"""
     private const val WEBGL_RESIZE_SYNC_RES_PATCHED =
@@ -675,6 +675,18 @@ object LocalAssetInterceptor {
         """open:function(e,t){if(!C&&O){z.paused=true}},close:function(e,t){if(!C&&O){z.paused=false}}"""
     private const val ID_PAUSE_MENU_PATCHED =
         """open:function(e,t){window.__ST_menuOpen=true;window.__ST_savedZoomN=(typeof n==="number"&&isFinite(n)&&n>0)?n:1;try{document.body.classList.add("st-menu-open");if(typeof rr!=="undefined"&&rr){rr.visible=false}if(window.$)$("#mini_map_container").hide()}catch(_oe){}if(!C&&O){z.paused=true}},close:function(e,t){window.__ST_menuOpen=false;try{document.body.classList.remove("st-menu-open");if(typeof or!=="undefined"&&or){if(typeof rr!=="undefined"&&rr){rr.visible=true}if(window.$)$("#mini_map_container").show()}}catch(_ce){}if(!C&&O){z.paused=false}try{var _sz=window.__ST_savedZoomN;if(O&&typeof _sz==="number"&&isFinite(_sz)&&_sz>0&&Math.abs((n||1)-_sz)>0.02&&window.STEngine&&window.STEngine.setZoom){window.STEngine.setZoom(_sz)}else{if(typeof _g==="function")_g();if(typeof wg==="function")wg()}}catch(_ze){}}"""
+    private const val UX_INIT_SELECTS_ORIGINAL =
+        """$("#"+o).append(b);$(".difficulty_select").val(ha);Nx();Fx();"""
+    private const val UX_INIT_SELECTS_PATCHED =
+        """$("#"+o).append(b);if(F.players[h].isAI){$("."+f+" select.difficulty_select").val(c||ha)}Nx();Fx();jx(u,d,c);"""
+    private const val MW_SORT_ROWS_ORIGINAL =
+        """while(a>s){$("tr.empty_player").first().remove();a=$("tr.empty_player").length}}"""
+    private const val MW_SORT_ROWS_PATCHED =
+        """while(a>s){$("tr.empty_player").first().remove();a=$("tr.empty_player").length}var _stb=$(".player_list tbody").length>0?$(".player_list tbody"):$(".player_list");if(_stb.length>0){var _used={};_stb.find("tr:not(.empty_player)").each(function(){var _pn=parseInt($(this).find(".player_num").text(),10);if(_pn>0)_used[_pn]=true});var _free=[];for(var _sl=1;_sl<=n;_sl++){if(!_used[_sl])_free.push(_sl)}var _ei=0;_stb.find("tr.empty_player").each(function(){var _fs=_free[_ei]!=null?_free[_ei]:(n+_ei+1);_ei++;$(this).attr("data-slot",String(_fs));$(this).find(".player_num").text(String(_fs))});var _rows=_stb.children("tr").get();var _sorted=_rows.slice().sort(function(_ra,_rb){var _sa=parseInt($(_ra).hasClass("empty_player")?$(_ra).attr("data-slot"):$(_ra).find(".player_num").text(),10)||999;var _sb=parseInt($(_rb).hasClass("empty_player")?$(_rb).attr("data-slot"):$(_rb).find(".player_num").text(),10)||999;return _sa-_sb});var _diff=false;for(var _ri=0;_ri<_rows.length;_ri++){if(_rows[_ri]!==_sorted[_ri]){_diff=true;break}}if(_diff){for(var _rj=0;_rj<_sorted.length;_rj++){_stb.append(_sorted[_rj])}}}}"""
+    private const val PLAY_UPDATE_SEP_ORIGINAL =
+        """update:function(){yc();if(${'$'}s!=undefined){${'$'}s()}}"""
+    private const val PLAY_UPDATE_SEP_PATCHED =
+        """update:function(){yc();if(${'$'}s!=undefined){${'$'}s()}if(O&&!z.paused&&window.__ST_tickUnitSeparation){window.__ST_tickUnitSeparation()}}"""
     private val missingAllShiftedRegex = Regex("""^game_vx/assets/game_objects/all_shifted/all-(\d+)\.png$""")
     private val techIconFallbacks = mapOf(
         "game_vx/css/images/dt/sort_both.png" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 3l4 5H5zM9 15l4-5H5z" fill="#8ea9c4" opacity="0.65"/></svg>""",
@@ -915,6 +927,7 @@ object LocalAssetInterceptor {
                 val perfWorkerPatched = js.contains(HP_LOCK_ORIGINAL) && js.contains(HP_WAIT_LOCK_ORIGINAL) && js.contains(SPAWN_LOCK_ORIGINAL) && js.contains(HM_NO_LEAK_ORIGINAL) && js.contains(PY_NO_TWEEN_ORIGINAL) && js.contains(SP_SAFE_ORIGINAL) && js.contains(EV_DROID_ORIGINAL) && js.contains(RV_DROID_ORIGINAL) && js.contains(WV_CLAMP_ORIGINAL) && js.contains(WV_CLAMP_L_ORIGINAL)
                 val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_KN_MODE_ORIGINAL) && js.contains(SHADOW_GROUP_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(SHADOW_VV_DIRTY_ORIGINAL) && js.contains(SHADOW_YV_DIRTY_ORIGINAL) && js.contains(SHADOW_LOOP_BAKE_ORIGINAL) && js.contains(SHADOW_REVIVE_ORIGINAL) && js.contains(SHADOW_KILL_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
                 val uiZoomFixPatched = js.contains(YG_KEEP_ZOOM_ORIGINAL) && js.contains(ID_PAUSE_MENU_ORIGINAL) && js.contains(WEBGL_RESIZE_SYNC_RES_ORIGINAL) && js.contains(GRAY_CORPSE_1_ORIGINAL) && js.contains(GRAY_CORPSE_2_ORIGINAL) && js.contains(GRAY_LOCKED_ORIGINAL) && js.contains(REVIVE_UNTINT_ORIGINAL) && js.contains(UNLOCK_UNTINT_ORIGINAL) && js.contains(H0_PY_OBS_ORIGINAL) && js.contains(PY_SAFE_ORIGINAL)
+                val lobbyUiFixPatched = js.contains(UX_INIT_SELECTS_ORIGINAL) && js.contains(MW_SORT_ROWS_ORIGINAL) && js.contains(PLAY_UPDATE_SEP_ORIGINAL)
                 js = js.replace(HN_ORIGINAL, HN_PATCHED)
                 js = js.replace(EDITOR_ORIGINAL, EDITOR_PATCHED)
                 js = js.replace(FULLSCREEN_BTN_ORIGINAL, FULLSCREEN_BTN_PATCHED)
@@ -1070,11 +1083,14 @@ object LocalAssetInterceptor {
                 js = js.replace(H0_PY_OBS_ORIGINAL, H0_PY_OBS_PATCHED)
                 js = js.replace(PY_SAFE_ORIGINAL, PY_SAFE_PATCHED)
                 js = js.replace(ID_PAUSE_MENU_ORIGINAL, ID_PAUSE_MENU_PATCHED)
+                js = js.replace(UX_INIT_SELECTS_ORIGINAL, UX_INIT_SELECTS_PATCHED)
+                js = js.replace(MW_SORT_ROWS_ORIGINAL, MW_SORT_ROWS_PATCHED)
+                js = js.replace(PLAY_UPDATE_SEP_ORIGINAL, PLAY_UPDATE_SEP_PATCHED)
 
                 val closingIdx = js.lastIndexOf("})();")
                 if (closingIdx != -1) {
                     js = js.substring(0, closingIdx) + "\n" + apiJs + "\n})();\n"
-                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched, rp=$renderPerfPatched, uz=$uiZoomFixPatched)")
+                    onLog?.invoke("INFO", "Patched st16.js (hn=$hnPatched, ed=$edPatched, mm=$mmPatched, fs=$fsPatched, zx=$zxPatched, sb=$sbPatched, ob=$obPatched, mt=$mtPatched, pc=$pcPatched, pc0=$pc0Patched, sk=$skPatched, mh=$mhPatched, rm=$rmPatched, cl=$clPatched, uo=$uoPatched, mw=$mwPatched, dg=$dgPatched, nw=$nwPatched, xe=$xePatched, tp=$touchPatched, ai=$aiPatched, gr=$gunPatched, eg=$egPatched, dw=$dwPatched, obs=$obsAiPatched, i18n=$wI18nPatched, tut=$tutBoxPatched/$tutDonePatched/$tutSkipPatched, dlg=$dlgPatched, sj=$safeJoinPatched, jg=$joinGuardPatched, ux=$uxExtrasPatched, ag=$animGuardPatched, g1=$g1Patched, ss=$specSyncPatched, rl=$reloadPatched, ns=$netSafePatched, sa=$syncArchPatched, st=$safeStatsPatched, zw=$safeZwPatched, un=$safeUnitNamePatched, lp=$lobbyP2pPatched, pf=$pathFixPatched, gm=$ghostMenuPatched, pw=$perfWorkerPatched, rp=$renderPerfPatched, uz=$uiZoomFixPatched, lf=$lobbyUiFixPatched)")
                 } else {
                     onLog?.invoke("WARN", "st16.js closing IIFE not found; appending STEngine at EOF")
                     js = js + "\n" + apiJs

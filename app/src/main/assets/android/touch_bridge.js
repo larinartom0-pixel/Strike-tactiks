@@ -258,6 +258,28 @@
           }
         }
       }
+      var tbody = table.tBodies && table.tBodies[0] ? table.tBodies[0] : table;
+      var allRows = Array.prototype.slice.call(tbody.children).filter(function (el) {
+        return el.tagName === 'TR';
+      });
+      var sortedRows = allRows.slice().sort(function (a, b) {
+        var sa = a.classList.contains('empty_player')
+          ? parseInt(a.getAttribute('data-slot'), 10)
+          : parseInt((a.querySelector('.player_num') || {}).textContent, 10);
+        var sb = b.classList.contains('empty_player')
+          ? parseInt(b.getAttribute('data-slot'), 10)
+          : parseInt((b.querySelector('.player_num') || {}).textContent, 10);
+        return (isNaN(sa) ? 999 : sa) - (isNaN(sb) ? 999 : sb);
+      });
+      var outOfOrder = false;
+      for (var ri = 0; ri < allRows.length; ri++) {
+        if (allRows[ri] !== sortedRows[ri]) { outOfOrder = true; break; }
+      }
+      if (outOfOrder) {
+        for (var rj = 0; rj < sortedRows.length; rj++) {
+          tbody.appendChild(sortedRows[rj]);
+        }
+      }
     }
 
     // Separate Observers section right below the active player table

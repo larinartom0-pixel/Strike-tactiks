@@ -946,15 +946,16 @@ body.st-menu-open #st-territory-mm-canvas {
 #game_room_browser_dialog_parent.not_lobby #current_room {
   display: flex !important;
   flex-direction: column !important;
-  gap: 6px !important;
+  gap: 4px !important;
   width: 100% !important;
-  max-height: 68% !important;
+  max-height: 78% !important;
+  min-height: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
   float: none !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
-  flex: 0 0 auto !important;
+  flex: 1 1 auto !important;
   box-sizing: border-box !important;
 }
 
@@ -997,7 +998,7 @@ body.st-menu-open #st-territory-mm-canvas {
 
 #game_room_browser_dialog_parent.not_lobby #current_room table td,
 #game_room_browser_dialog_parent.not_lobby #current_room table th {
-  padding: 5px 8px !important;
+  padding: 3px 6px !important;
   vertical-align: middle !important;
   white-space: nowrap !important;
 }
@@ -1042,8 +1043,8 @@ body.st-menu-open #st-territory-mm-canvas {
 }
 
 #game_room_browser_dialog_parent.not_lobby #lobby_right #messages {
-  flex: 1 1 auto !important;
-  min-height: 32px !important;
+  flex: 0 1 56px !important;
+  min-height: 28px !important;
   height: auto !important;
   width: 100% !important;
   margin: 0 !important;

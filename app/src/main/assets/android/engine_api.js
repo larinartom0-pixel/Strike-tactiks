@@ -111,6 +111,266 @@ window.__ST_scrubGhostGrid = function(forRetry) {
     return 0;
   }
 };
+window.__ST_isGroundStanding = function(u) {
+  if (!u || !u.alive || u.crashing || u.unitType !== "vehicle") return false;
+  if (u.path && u.path.length > 0) return false;
+  if (u.moveTween && u.moveTween.isRunning) return false;
+  if (u.lookingForPathInWorldGrid) return false;
+  return true;
+};
+window.__ST_isTileOccupiedByGround = function(col, row, ignoreUnit) {
+  try {
+    if (typeof Mn === "undefined" || !Mn || typeof G !== "number" || G <= 0) return false;
+    for (var i = 0; i < Mn.length; i++) {
+      var u = Mn[i];
+      if (!u || u === ignoreUnit || !u.alive || u.crashing || u.unitType !== "vehicle") continue;
+      if (Math.floor(u.x / G) === col && Math.floor(u.y / G) === row) {
+        if (window.__ST_isGroundStanding(u)) return true;
+      }
+      if (u.goToMatrixNode && u.goToMatrixNode.x === col && u.goToMatrixNode.y === row) {
+        if ((u.path && u.path.length > 0) || u.lookingForPathInWorldGrid) return true;
+      }
+      if (u.finalNode && u.finalNode.x === col && u.finalNode.y === row) {
+        if ((u.path && u.path.length > 0) || u.lookingForPathInWorldGrid) return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+};
+window.__ST_findFreeTile = function(col, row, ignoreUnit, grid, occMap, claimedMap) {
+  try {
+    var g = grid || (typeof staticGrid !== "undefined" ? staticGrid : null);
+    if (!g || !g.nodes || typeof G !== "number" || G <= 0) return null;
+    var rows = g.nodes.length;
+    var cols = rows > 0 && g.nodes[0] ? g.nodes[0].length : 0;
+    if (rows === 0 || cols === 0) return null;
+    var occ = occMap;
+    if (!occ) {
+      occ = {};
+      if (typeof Mn !== "undefined" && Mn) {
+        for (var i = 0; i < Mn.length; i++) {
+          var u = Mn[i];
+          if (!u || u === ignoreUnit || !u.alive || u.crashing || u.unitType !== "vehicle") continue;
+          if (window.__ST_isGroundStanding(u)) {
+            occ[Math.floor(u.x / G) + "," + Math.floor(u.y / G)] = true;
+          }
+          if ((u.path && u.path.length > 0) || u.lookingForPathInWorldGrid) {
+            if (u.goToMatrixNode) occ[u.goToMatrixNode.x + "," + u.goToMatrixNode.y] = true;
+            if (u.finalNode) occ[u.finalNode.x + "," + u.finalNode.y] = true;
+          }
+        }
+      }
+    }
+    var refX = ignoreUnit ? ignoreUnit.x : (col * G + G / 2);
+    var refY = ignoreUnit ? ignoreUnit.y : (row * G + G / 2);
+    for (var rad = 1; rad <= 4; rad++) {
+      var best = null;
+      var bestDist = Infinity;
+      for (var dy = -rad; dy <= rad; dy++) {
+        for (var dx = -rad; dx <= rad; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+          var nc = col + dx;
+          var nr = row + dy;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+          var node = g.nodes[nr][nc];
+          if (!node || !node.walkable || node.isWater || node.isMapStatic) continue;
+          var key = nc + "," + nr;
+          if (occ[key]) continue;
+          if (claimedMap && claimedMap[key]) continue;
+          var wx = nc * G + G / 2;
+          var wy = nr * G + G / 2;
+          var d2 = (wx - refX) * (wx - refX) + (wy - refY) * (wy - refY);
+          if (d2 < bestDist) {
+            bestDist = d2;
+            best = [nc, nr];
+          }
+        }
+      }
+      if (best) return best;
+    }
+  } catch (e) {}
+  return null;
+};
+window.__ST_markStandingUnits = function(cloneGrid, ignoreUnit, startCol, startRow, targetCol, targetRow) {
+  try {
+    if (!cloneGrid || !cloneGrid.nodes || typeof Mn === "undefined" || !Mn || typeof G !== "number" || G <= 0) {
+      return false;
+    }
+    var marked = false;
+    var rows = cloneGrid.nodes.length;
+    for (var i = 0; i < Mn.length; i++) {
+      var u = Mn[i];
+      if (!u || u === ignoreUnit || !window.__ST_isGroundStanding(u)) continue;
+      var uc = Math.floor(u.x / G);
+      var ur = Math.floor(u.y / G);
+      if (uc === startCol && ur === startRow) continue;
+      if (uc === targetCol && ur === targetRow) continue;
+      if (ur >= 0 && ur < rows && cloneGrid.nodes[ur] && cloneGrid.nodes[ur][uc]) {
+        if (cloneGrid.nodes[ur][uc].walkable) {
+          cloneGrid.nodes[ur][uc].walkable = false;
+          marked = true;
+        }
+      }
+    }
+    return marked;
+  } catch (e) {
+    return false;
+  }
+};
+window.__ST_lastAirSepMs = 0;
+window.__ST_lastGroundSepMs = 0;
+window.__ST_tickUnitSeparation = function() {
+  try {
+    if (typeof O === "undefined" || !O || typeof z === "undefined" || !z || z.paused) return;
+    if (typeof Mn === "undefined" || !Mn || Mn.length < 2) return;
+    var now = Date.now();
+    var wb = (z.world && z.world.bounds) ? z.world.bounds : null;
+    var minX = wb ? wb.x + 20 : 20;
+    var minY = wb ? wb.y + 20 : 20;
+    var maxX = wb ? wb.x + wb.width - 20 : 8000;
+    var maxY = wb ? wb.y + wb.height - 20 : 8000;
+
+    // 1. Flying / aircraft soft collision & gentle separation (~20 Hz)
+    if (now - (window.__ST_lastAirSepMs || 0) >= 50) {
+      window.__ST_lastAirSepMs = now;
+      var cell = 80;
+      var airBuckets = {};
+      var airList = [];
+      for (var ai = 0; ai < Mn.length; ai++) {
+        var au = Mn[ai];
+        if (!au || !au.alive || au.crashing || au.unitType !== "aircraft") continue;
+        // Avoid jittering worker droids actively docked at a silo or ore node
+        if (au.unitName === "droid") {
+          if (au.targetingSilo && au.targetingSilo.alive !== false) {
+            var dsx = au.x - au.targetingSilo.x;
+            var dsy = au.y - au.targetingSilo.y;
+            if (dsx * dsx + dsy * dsy < 3844) continue;
+          }
+          if (au.plantPoint && au.plantPoint.plant) {
+            var dpx = au.x - (au.plantPoint.x || au.plantPoint.plant.x || 0);
+            var dpy = au.y - (au.plantPoint.y || au.plantPoint.plant.y || 0);
+            if (dpx * dpx + dpy * dpy < 3844) continue;
+          }
+        }
+        var ac = Math.floor(au.x / cell);
+        var ar = Math.floor(au.y / cell);
+        var ak = ac + "," + ar;
+        if (!airBuckets[ak]) airBuckets[ak] = [];
+        airBuckets[ak].push(au);
+        airList.push({ u: au, c: ac, r: ar });
+      }
+      if (airList.length >= 2) {
+        var nudges = [];
+        var idxMap = new Map();
+        for (var ii = 0; ii < airList.length; ii++) {
+          idxMap.set(airList[ii].u, ii);
+          nudges.push([0, 0]);
+        }
+        for (var li = 0; li < airList.length; li++) {
+          var item = airList[li];
+          var a = item.u;
+          for (var oy = -1; oy <= 1; oy++) {
+            for (var ox = -1; ox <= 1; ox++) {
+              var list = airBuckets[(item.c + ox) + "," + (item.r + oy)];
+              if (!list) continue;
+              for (var bi = 0; bi < list.length; bi++) {
+                var b = list[bi];
+                var bj = idxMap.get(b);
+                if (bj === undefined || bj <= li) continue;
+                var dx = b.x - a.x;
+                var dy = b.y - a.y;
+                var minD = (a.unitName === "droid" || a.unitName === "gnat" || b.unitName === "droid" || b.unitName === "gnat") ? 44 : 58;
+                var d2 = dx * dx + dy * dy;
+                if (d2 >= minD * minD) continue;
+                var d = Math.sqrt(d2);
+                var nx, ny;
+                if (d < 0.05) {
+                  var ang = (((a.uid || li) * 137.5) % 360) * Math.PI / 180;
+                  nx = Math.cos(ang);
+                  ny = Math.sin(ang);
+                } else {
+                  nx = dx / d;
+                  ny = dy / d;
+                }
+                var push = Math.min(3.6, (minD - d) * 0.16);
+                nudges[li][0] -= nx * push;
+                nudges[li][1] -= ny * push;
+                nudges[bj][0] += nx * push;
+                nudges[bj][1] += ny * push;
+              }
+            }
+          }
+        }
+        for (var ni = 0; ni < airList.length; ni++) {
+          var nu = airList[ni].u;
+          if (nu.isAuth === false) continue;
+          var pdx = nudges[ni][0];
+          var pdy = nudges[ni][1];
+          if (Math.abs(pdx) < 0.08 && Math.abs(pdy) < 0.08) continue;
+          var mag = Math.sqrt(pdx * pdx + pdy * pdy);
+          if (mag > 4.2) {
+            pdx = pdx * 4.2 / mag;
+            pdy = pdy * 4.2 / mag;
+          }
+          nu.x = Math.max(minX, Math.min(maxX, nu.x + pdx));
+          nu.y = Math.max(minY, Math.min(maxY, nu.y + pdy));
+          nu.__stShDirty = true;
+        }
+      }
+    }
+
+    // 2. Ground unit tile-stacking resolver (~4.5 Hz)
+    if (now - (window.__ST_lastGroundSepMs || 0) >= 220) {
+      window.__ST_lastGroundSepMs = now;
+      if (typeof G !== "number" || G <= 0 || typeof staticGrid === "undefined" || !staticGrid || !staticGrid.nodes || typeof Yf !== "function") {
+        return;
+      }
+      var occ = {};
+      var standingTiles = {};
+      for (var gi = 0; gi < Mn.length; gi++) {
+        var gu = Mn[gi];
+        if (!gu || !gu.alive || gu.crashing || gu.unitType !== "vehicle") continue;
+        if (!window.__ST_isGroundStanding(gu)) {
+          if (gu.goToMatrixNode) occ[gu.goToMatrixNode.x + "," + gu.goToMatrixNode.y] = true;
+          if (gu.finalNode) occ[gu.finalNode.x + "," + gu.finalNode.y] = true;
+          continue;
+        }
+        var gc = Math.floor(gu.x / G);
+        var gr = Math.floor(gu.y / G);
+        var gk = gc + "," + gr;
+        occ[gk] = true;
+        if (!standingTiles[gk]) standingTiles[gk] = [];
+        standingTiles[gk].push(gu);
+      }
+      var claimed = {};
+      for (var tk in standingTiles) {
+        var stack = standingTiles[tk];
+        if (stack.length < 2) continue;
+        // Prefer keeping remote/non-auth unit anchored so host & client converge smoothly
+        var anchorIdx = 0;
+        for (var si = 0; si < stack.length; si++) {
+          if (stack[si].isAuth === false) { anchorIdx = si; break; }
+        }
+        var parts = tk.split(",");
+        var tCol = parseInt(parts[0], 10);
+        var tRow = parseInt(parts[1], 10);
+        for (var ui = 0; ui < stack.length; ui++) {
+          if (ui === anchorIdx) continue;
+          var extra = stack[ui];
+          if (extra.isAuth === false) continue;
+          if (now - (extra.__stSepAt || 0) < 750) continue;
+          var freeTile = window.__ST_findFreeTile(tCol, tRow, extra, staticGrid, occ, claimed);
+          if (!freeTile) continue;
+          var fk = freeTile[0] + "," + freeTile[1];
+          claimed[fk] = true;
+          occ[fk] = true;
+          extra.__stSepAt = now;
+          Yf(extra, freeTile[0] * G + G / 2, freeTile[1] * G + G / 2, staticGrid, 0, false, true);
+        }
+      }
+    }
+  } catch (e) {}
+};
 window.STEngine = {
   isReady: function() {
     return typeof z !== "undefined" && !!z && typeof z.camera !== "undefined";
@@ -300,8 +560,8 @@ window.STEngine = {
       var w = Math.max(320, Math.round(baseW * n));
       var h = Math.max(200, Math.round(baseH * n));
       if (z.renderer) {
-        // Keep GPU backing framebuffer near 1x screen CSS pixels even when zoomed out to 2.5x!
-        var targetRes = Math.max(0.42, Math.min(1.0, 1.05 / Math.max(1.0, n)));
+        // Keep GPU backing framebuffer at constant ~1.05x CSS screen pixels at ALL zoom levels (0.4x..1.8x)
+        var targetRes = Math.max(0.42, Math.min(2.0, 1.05 / n));
         z.renderer.resolution = targetRes;
         if (z.renderer.renderSession) {
           z.renderer.renderSession.resolution = targetRes;
