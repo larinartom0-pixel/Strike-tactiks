@@ -183,6 +183,10 @@ window.STEngine = {
   },
   syncMinimapGuard: function(menuOpen) {
     try {
+      if (typeof z !== "undefined" && z && z.renderer && z.renderer.renderSession &&
+          z.renderer.renderSession.resolution !== z.renderer.resolution) {
+        z.renderer.renderSession.resolution = z.renderer.resolution;
+      }
       if (typeof or === "undefined" || !or || typeof rr === "undefined" || !rr) return;
       var shouldShow = !menuOpen;
       if (rr.visible !== shouldShow) {
@@ -299,6 +303,9 @@ window.STEngine = {
         // Keep GPU backing framebuffer near 1x screen CSS pixels even when zoomed out to 2.5x!
         var targetRes = Math.max(0.42, Math.min(1.0, 1.05 / Math.max(1.0, n)));
         z.renderer.resolution = targetRes;
+        if (z.renderer.renderSession) {
+          z.renderer.renderSession.resolution = targetRes;
+        }
       }
       cg(w, h);
       z.renderer.resize(w, h);
