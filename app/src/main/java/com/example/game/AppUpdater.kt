@@ -72,7 +72,7 @@ sealed class UpdateState {
 
 object AppUpdater {
     const val GITHUB_OWNER = "larinartom0-pixel"
-    const val GITHUB_REPO = "Strike-tactiks"
+    const val GITHUB_REPO = "Strike-tactics"
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
     private const val DELTA_MANIFEST_NAME = "update-delta.json"
