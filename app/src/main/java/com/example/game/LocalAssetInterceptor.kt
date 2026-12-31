@@ -606,7 +606,11 @@ object LocalAssetInterceptor {
     private const val UNIT_DOTS_THROTTLE_ORIGINAL =
         """if(tr==1){if(or){unitDots.clear();Pg()}"""
     private const val UNIT_DOTS_THROTTLE_PATCHED =
-        """if(tr==1){if(or){var _dn=z.time.now;window.__ST_drawDots=!window.__ST_lastDotMs||(_dn-window.__ST_lastDotMs>=350);if(window.__ST_drawDots){window.__ST_lastDotMs=_dn;unitDots.clear();Pg()}}"""
+        """if(tr==1){if(or){var _dn=z.time.now;window.__ST_drawDots=!window.__ST_lastDotMs||_dn<window.__ST_lastDotMs||(_dn-window.__ST_lastDotMs>=150);if(window.__ST_drawDots){window.__ST_lastDotMs=_dn;unitDots.clear();Pg()}}"""
+    private const val FOW_FILL_SYNC_ORIGINAL =
+        """if(Zn&&jn&&or){var n=true;if(n){miniMap.fow.fill(0,0,0)}}"""
+    private const val FOW_FILL_SYNC_PATCHED =
+        """if(Zn&&jn&&or){var n=true;if(n&&window.__ST_drawDots){miniMap.fow.fill(0,0,0)}}"""
     private const val UNIT_DOTS_SG_ORIGINAL =
         """if(tr==1){if(or){Sg(v,n)}}"""
     private const val UNIT_DOTS_SG_PATCHED =
@@ -953,7 +957,7 @@ object LocalAssetInterceptor {
                 val pathFixPatched = js.contains(MAP_STATIC_TAG_ORIGINAL) && js.contains(HF_SAFE_ORIGINAL) && js.contains(LP_SAFE_ORIGINAL) && js.contains(HP_SAFE_ORIGINAL) && js.contains(YF_CLEAN_ORIGINAL) && js.contains(YF_GHOST_ORIGINAL) && js.contains(VF_RETRY_ORIGINAL) && js.contains(VF_FINAL_NODE_ORIGINAL) && js.contains(TP_RELEASE_ORIGINAL)
                 val ghostMenuPatched = js.contains(ND_FIX_ORIGINAL) && js.contains(DOLLAR0_FIX_ORIGINAL)
                 val perfWorkerPatched = js.contains(HP_LOCK_ORIGINAL) && js.contains(HP_WAIT_LOCK_ORIGINAL) && js.contains(SPAWN_LOCK_ORIGINAL) && js.contains(HM_NO_LEAK_ORIGINAL) && js.contains(PY_NO_TWEEN_ORIGINAL) && js.contains(SP_SAFE_ORIGINAL) && js.contains(EV_DROID_ORIGINAL) && js.contains(RV_DROID_ORIGINAL) && js.contains(WV_CLAMP_ORIGINAL) && js.contains(WV_CLAMP_L_ORIGINAL)
-                val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_KN_MODE_ORIGINAL) && js.contains(SHADOW_GROUP_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(SHADOW_VV_DIRTY_ORIGINAL) && js.contains(SHADOW_YV_DIRTY_ORIGINAL) && js.contains(SHADOW_LOOP_BAKE_ORIGINAL) && js.contains(SHADOW_REVIVE_ORIGINAL) && js.contains(SHADOW_KILL_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
+                val renderPerfPatched = js.contains(WEBGL_AA_OFF_ORIGINAL) && js.contains(WEBGL_OPAQUE_ORIGINAL) && js.contains(SHADOW_RT_INIT_ORIGINAL) && js.contains(SHADOW_KN_MODE_ORIGINAL) && js.contains(SHADOW_GROUP_ORIGINAL) && js.contains(SHADOW_CG_NO_RESIZE_ORIGINAL) && js.contains(SHADOW_CLEAR_SKIP_ORIGINAL) && js.contains(SHADOW_CORPSE_SKIP_ORIGINAL) && js.contains(SHADOW_FV_SKIP_ORIGINAL) && js.contains(SHADOW_VV_DIRTY_ORIGINAL) && js.contains(SHADOW_YV_DIRTY_ORIGINAL) && js.contains(SHADOW_LOOP_BAKE_ORIGINAL) && js.contains(SHADOW_REVIVE_ORIGINAL) && js.contains(SHADOW_KILL_ORIGINAL) && js.contains(TREE_TWEEN_SKIP_ORIGINAL) && js.contains(BOP_TWEEN_SKIP_ORIGINAL) && js.contains(UNIT_DOTS_THROTTLE_ORIGINAL) && js.contains(FOW_FILL_SYNC_ORIGINAL) && js.contains(UNIT_DOTS_SG_ORIGINAL) && js.contains(RV_SMOKE_THROTTLE_ORIGINAL) && js.contains(SV_SMOKE_THROTTLE_ORIGINAL) && js.contains(C0_PARTICLE_CAP_ORIGINAL) && js.contains(L0_THROTTLE_ORIGINAL) && js.contains(TV_SOUND_THROTTLE_ORIGINAL) && js.contains(UB_ROCKET_CLAMP_ORIGINAL)
                 val uiZoomFixPatched = js.contains(YG_KEEP_ZOOM_ORIGINAL) && js.contains(ID_PAUSE_MENU_ORIGINAL) && js.contains(WEBGL_RESIZE_SYNC_RES_ORIGINAL) && js.contains(GRAY_CORPSE_1_ORIGINAL) && js.contains(GRAY_CORPSE_2_ORIGINAL) && js.contains(GRAY_LOCKED_ORIGINAL) && js.contains(REVIVE_UNTINT_ORIGINAL) && js.contains(UNLOCK_UNTINT_ORIGINAL) && js.contains(H0_PY_OBS_ORIGINAL) && js.contains(PY_SAFE_ORIGINAL)
                 val lobbyUiFixPatched = js.contains(UX_INIT_SELECTS_ORIGINAL) && js.contains(MW_SORT_ROWS_ORIGINAL) && js.contains(PLAY_UPDATE_SEP_ORIGINAL)
                 val aiOverhaulPatched = js.contains(AI_FAIR_RESOURCES_ORIGINAL) && js.contains(AI_POP_HONEST_ORIGINAL) && js.contains(AI_DRONE_BATCH_FIX_ORIGINAL) && js.contains(AI_SURRENDER_HOOK_ORIGINAL) && js.contains(AI_ATTACK_FOW_ORIGINAL) && js.contains(AI_SCOUT_READY_ORIGINAL) && js.contains(AI_DYN_ECO_ORIGINAL)
@@ -1095,6 +1099,7 @@ object LocalAssetInterceptor {
                 js = js.replace(TREE_TWEEN_SKIP_ORIGINAL, TREE_TWEEN_SKIP_PATCHED)
                 js = js.replace(BOP_TWEEN_SKIP_ORIGINAL, BOP_TWEEN_SKIP_PATCHED)
                 js = js.replace(UNIT_DOTS_THROTTLE_ORIGINAL, UNIT_DOTS_THROTTLE_PATCHED)
+                js = js.replace(FOW_FILL_SYNC_ORIGINAL, FOW_FILL_SYNC_PATCHED)
                 js = js.replace(UNIT_DOTS_SG_ORIGINAL, UNIT_DOTS_SG_PATCHED)
                 js = js.replace(RV_SMOKE_THROTTLE_ORIGINAL, RV_SMOKE_THROTTLE_PATCHED)
                 js = js.replace(SV_SMOKE_THROTTLE_ORIGINAL, SV_SMOKE_THROTTLE_PATCHED)
