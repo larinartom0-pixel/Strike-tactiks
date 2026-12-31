@@ -177,7 +177,14 @@ fun StrikeWebView(
                         request: WebResourceRequest,
                         error: WebResourceError
                     ) {
-                        onLog("ERR", "WebError ${error.errorCode}: ${error.description} (${request.url.path})")
+                        val path = request.url.path ?: ""
+                        val isBgPoll = path.contains("/api/rooms/") && (path.contains("/signal/poll/") || path.endsWith("/heartbeat"))
+                        val isOfflineCode = error.errorCode == ERROR_HOST_LOOKUP || error.errorCode == ERROR_CONNECT || error.errorCode == ERROR_TIMEOUT
+                        if (isBgPoll && isOfflineCode) {
+                            onLog("INFO", "BgPoll offline (${error.description}): $path")
+                        } else {
+                            onLog("ERR", "WebError ${error.errorCode}: ${error.description} ($path)")
+                        }
                     }
 
                     override fun onReceivedHttpError(

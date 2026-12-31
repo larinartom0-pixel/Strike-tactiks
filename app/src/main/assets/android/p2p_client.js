@@ -132,6 +132,10 @@
     return typeof navigator !== 'undefined' && navigator.onLine === false;
   }
 
+  function hasRemotePeers() {
+    return Object.keys(peers).length > 0;
+  }
+
   function emitThrottledWarn(key, msg, minIntervalMs) {
     if (isDeviceOffline()) return;
     var now = Date.now();
@@ -709,7 +713,7 @@
   }
 
   function pollSignalsOnce() {
-    if (!activeRoom || pollInFlight) return;
+    if (!activeRoom || pollInFlight || isDeviceOffline()) return;
     pollInFlight = true;
     apiGet('/api/rooms/' + encodeURIComponent(activeRoom.id) + '/signal/poll/' + encodeURIComponent(playerId))
       .then(function (arr) {
@@ -730,8 +734,8 @@
       })
       .catch(function () {
         pollFailCount++;
-        if (isHostFlag && inMatchFlag && !hostOfflineFlag &&
-            ((typeof navigator !== 'undefined' && navigator.onLine === false) ||
+        if (isHostFlag && inMatchFlag && hasRemotePeers() && !hostOfflineFlag &&
+            (isDeviceOffline() ||
               pollFailCount >= 3 || (Date.now() - lastPollOkAt) > 6000)) {
           hostOfflineFlag = true;
           emitLog('WARN', 'Host connection lost during match — pausing');
@@ -810,9 +814,12 @@
   function scheduleNextPoll() {
     if (!activeRoom) return;
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
-    var delay = (isDeviceOffline() || pollFailCount >= 2)
-      ? 3000
-      : (isRelayNeeded() ? 550 : 1100);
+    var soloOffline = isHostFlag && inMatchFlag && !hasRemotePeers() && (isDeviceOffline() || pollFailCount >= 2);
+    var delay = soloOffline
+      ? 15000
+      : ((isDeviceOffline() || pollFailCount >= 2)
+        ? 3000
+        : (isRelayNeeded() ? 550 : 1100));
     pollTimer = setTimeout(function () {
       pollTimer = null;
       pollSignalsOnce();
@@ -1306,7 +1313,7 @@
   window.addEventListener('pagehide', onWindowUnload);
 
   window.addEventListener('offline', function () {
-    if (activeRoom && isHostFlag && inMatchFlag && !hostOfflineFlag) {
+    if (activeRoom && isHostFlag && inMatchFlag && hasRemotePeers() && !hostOfflineFlag) {
       hostOfflineFlag = true;
       if (typeof hostConnHandler === 'function') {
         try { hostConnHandler(false); } catch (e) {}
@@ -1314,6 +1321,7 @@
     }
   });
   window.addEventListener('online', function () {
+    pollFailCount = 0;
     if (activeRoom) pollSignalsOnce();
   });
 
@@ -1324,6 +1332,7 @@
     MATCH_TIMEOUT_MS: MATCH_TIMEOUT_MS,
     isActive: function () { return !!activeRoom; },
     isHost: function () { return !!activeRoom && isHostFlag; },
+    hasRemotePeers: hasRemotePeers,
     isSubHost: function () { return !!activeRoom && subHostId === playerId; },
     getSubHostId: function () { return subHostId; },
     isHostOffline: function () { return !!hostOfflineFlag; },

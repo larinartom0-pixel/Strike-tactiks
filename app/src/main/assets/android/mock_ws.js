@@ -719,12 +719,15 @@
       },
       onHostConnectionChange: function (isOnline) {
         if (!inMatch) return;
+        var hasRemote = !!(window.STP2P && typeof window.STP2P.hasRemotePeers === 'function' && window.STP2P.hasRemotePeers());
         if (!isOnline) {
+          if (!hasRemote) return;
           showOfflineBanner(true);
           if (window.STEngine && typeof window.STEngine.setPaused === 'function') {
             window.STEngine.setPaused(true);
           }
         } else {
+          if (!document.getElementById('st-offline-banner')) return;
           if (window.__STLog) window.__STLog('NET', 'Host back online — awaiting latest battle state');
           if (hostResumeFallbackTimer) clearTimeout(hostResumeFallbackTimer);
           hostResumeFallbackTimer = setTimeout(function () {
